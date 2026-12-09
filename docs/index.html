@@ -129,7 +129,7 @@
   /* Barre du bas */
   nav { position:fixed; left:0; right:0; bottom:0; background:rgba(255,255,255,.92); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
     border-top:1px solid #dbe9ed; padding:8px 8px calc(8px + env(safe-area-inset-bottom)); z-index:20; }
-  nav .dedans { max-width:560px; margin:0 auto; display:grid; grid-template-columns:repeat(7, 1fr); align-items:end; }
+  nav .dedans { max-width:560px; margin:0 auto; display:grid; grid-template-columns:1fr 1fr 1fr 1.2fr 1.5fr 1.5fr; align-items:end; }
   nav button { border:0; background:none; display:flex; flex-direction:column; align-items:center; gap:3px; font-size:10.5px; color:#9097a3; cursor:pointer; padding:4px 0; white-space:nowrap; }
   nav button svg { width:24px; height:24px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
   nav button.actif { color:var(--accent); font-weight:700; }
@@ -240,7 +240,6 @@
     <button type="button" class="plus" id="btnPlus" aria-label="Ajouter"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
     <button type="button" data-vue="Energie"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Énergie</button>
     <button type="button" data-vue="Echeances"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Échéances</button>
-    <button type="button" data-vue="Reglages"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Réglages</button>
   </div>
 </nav>
 
