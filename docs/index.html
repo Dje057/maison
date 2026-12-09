@@ -1137,7 +1137,6 @@
       '<h2>Données</h2><div class="liste">' +
       (D.url ? '<a class="ligne" href="' + h(D.url) + '" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><div class="ico" style="background:#16a34a22">📊</div><div class="milieu"><div class="titre">Ouvrir le fichier Google Sheets</div><div class="detail">Toutes les données de l\'appli</div></div></a>' : '') +
       '<a class="ligne" href="' + h(EDITEUR_SERVEUR) + '" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><div class="ico" style="background:#f59e0b22">🔑</div><div class="milieu"><div class="titre">Autoriser Drive</div><div class="detail" style="white-space:normal">Une seule fois si les PDF ne s\'ouvrent pas : lancer « autoriser »</div></div></a>' +
-      '<div class="ligne" id="btnActualiser"><div class="ico" style="background:#2563eb22">🔄</div><div class="milieu"><div class="titre">Actualiser</div><div class="detail">Recharger les données</div></div></div>' +
       '<div class="ligne" id="btnDeconnexion"><div class="ico" style="background:#e11d4822">🚪</div><div class="milieu"><div class="titre">Se déconnecter</div><div class="detail">' + h(lire('maisonEmail') || '') + '</div></div></div></div>' +
       '<h2>Sécurité</h2><div class="liste">' +
       '<div class="ligne" id="btnFaceId"><div class="ico" style="background:#16a34a22">🔒</div><div class="milieu"><div class="titre">Verrouillage Face ID</div><div class="detail">' + (lire('maisonVerrou') ? 'Activé sur cet appareil · toucher pour désactiver' : 'Désactivé · toucher pour activer') + '</div></div></div>' +
@@ -1157,7 +1156,6 @@
       if (v.lienDrive && !/^https:\/\//.test(v.lienDrive)) { message('Le lien doit commencer par https://'); return; }
       ecrireServeur('majReglages', [v], 'Réglages enregistrés', function (d) { Object.assign(d.reglages, v); });
     };
-    el('btnActualiser').onclick = function () { message('Actualisation…'); charger(true); };
     el('btnDeconnexion').onclick = function () { if (confirm('Se déconnecter de l\'appli Maison sur cet appareil ?')) { ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonVerrou', null); location.reload(); } };
     el('btnFaceId').onclick = function () {
       if (lire('maisonVerrou')) {
@@ -1727,12 +1725,34 @@
     try { ecrire('maisonEmail', atob(hs.get('jeton').split('.')[0].replace(/-/g, '+').replace(/_/g, '/')).split('|')[0]); } catch (e) {}
     history.replaceState(null, '', location.pathname);
   }
+  // Mise à jour automatique : nouvelle version de l'appli et données fraîches,
+  // à l'ouverture et à chaque retour dans l'appli (au plus une fois par minute).
+  var dernierControle = 0;
+  function empreinte(t) { var x = 0; for (var i = 0; i < t.length; i++) x = (x * 31 + t.charCodeAt(i)) | 0; return String(x); }
+  function verifierVersion() {
+    if (!window.fetch) return;
+    fetch('/maison/index.html?v=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : null; }).then(function (t) {
+      if (!t) return;
+      var e = empreinte(t), avant = lire('maisonVersion');
+      ecrire('maisonVersion', e);
+      if (avant && avant !== e && !envoisEnCours) location.reload();
+    }).catch(function () {});
+  }
+  function miseAJourAuto() {
+    if (Date.now() - dernierControle < 60000) return;
+    dernierControle = Date.now();
+    verifierVersion();
+    if (lire(K_JETON) && !verrouActif()) charger(true);
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) miseAJourAuto(); });
+  window.addEventListener('pageshow', function (ev) { if (ev.persisted) miseAJourAuto(); });
+
   if (!lire(K_JETON)) { connexionAuto(); return; }
   try { D = JSON.parse(lire(K_DONNEES) || 'null'); if (D) completer(D); } catch (e) { D = null; }
-  if (lire('maisonVerrou')) { montrerVerrou(); charger(); setTimeout(surveillerAppareils, 4000); return; }
+  if (lire('maisonVerrou')) { dernierControle = Date.now(); verifierVersion(); montrerVerrou(); charger(true); setTimeout(surveillerAppareils, 4000); return; }
   // Les données de la dernière visite s'affichent tout de suite ; la mise à jour arrive ensuite.
   if (D) { montrerAppli(); dessiner(); } else { el('ecranChargement').hidden = false; }
-  charger();
+  dernierControle = Date.now(); verifierVersion(); charger(true);
   setTimeout(surveillerAppareils, 4000);
 })();
 </script>
