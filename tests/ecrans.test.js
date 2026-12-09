@@ -173,11 +173,14 @@ async function capture(page, nom) { if (CAPTURES) await page.screenshot({ path: 
     await page.click('#vueAccueil [data-credit="credit"].carte');
     const t = await page.textContent('#vueCredit');
     assert.ok(/54\s?421,12/.test(t), 'capital banque');
-    assert.ok(/Taux \(estimé\)\s*2,6/.test(t), 'taux estimé');
+    assert.ok(/Taux\s*1,80 %/.test(t), 'taux de la banque');
+    assert.ok(/Intérêts restants\s*7\s?851,12/.test(t), 'intérêts identiques au tableau CIC : ' + t.slice(t.indexOf('Intérêts'), t.indexOf('Intérêts') + 40));
+    assert.ok(/Dernière mensualité \(montant\)\s*360,62/.test(t), 'dernière mensualité CIC');
     assert.ok(/Tableau d'amortissement/.test(t) && /2042/.test(t));
     await page.click('[data-amort="2027"]');
     const t2 = await page.textContent('#vueCredit table');
     assert.ok((t2.match(/janv\.|févr\./g) || []).length >= 2, 'détail par mois');
+    assert.ok(/5 janv\.\s*258,66\s*€\s*81,63\s*€\s*54\s?162,46/.test(t2), 'janvier 2027 comme le tableau CIC');
     await capture(page, '09-credit');
     await page.click('[data-choix-credit="creditauto"]');
     assert.ok(/377,82/.test(await page.textContent('#vueCredit')));

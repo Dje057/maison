@@ -582,7 +582,7 @@
     }
     var aVenir = echeances(auj), res = { type: type, nom: c.nom, ico: c.ico, rec: rc, M: M, fin: fin, jour: jour, n: aVenir.length, prochaine: aVenir[0] || '', reste: aVenir.length * M };
     res.debut = /^\d{4}-\d{2}-\d{2}$/.test(r[c.cle + 'Debut'] || '') ? r[c.cle + 'Debut'] : '';
-    res.montant = num(r[c.cle + 'Montant']); res.tauxSaisi = num(r[c.cle + 'Taux']);
+    res.montant = num(r[c.cle + 'Montant']); res.tauxSaisi = num(r[c.cle + 'Taux']); res.assurance = num(r[c.cle + 'Assurance']);
     if (res.debut) {
       res.nTotal = (Number(fin.slice(0, 4)) - Number(res.debut.slice(0, 4))) * 12 + Number(fin.slice(5, 7)) - Number(res.debut.slice(5, 7)) + 1;
       res.payes = Math.max(0, res.nTotal - res.n);
@@ -591,14 +591,16 @@
     // Tableau d'amortissement à partir du capital restant dû donné par la banque
     var C0 = num(r[c.cle + 'CapitalRestant']), d0 = r[c.cle + 'CapitalDate'];
     if (C0 > 0 && /^\d{4}-\d{2}-\d{2}$/.test(d0 || '')) {
-      var dates = echeances(d0), taux = res.tauxSaisi > 0 ? res.tauxSaisi / 100 / 12 : tauxImplicite(C0, M, dates.length);
-      var C = C0, lignes = [];
+      // Même calcul que la banque : intérêts arrondis au centime, assurance comprise dans la mensualité.
+      var A = res.assurance, dates = echeances(d0), taux = res.tauxSaisi > 0 ? res.tauxSaisi / 100 / 12 : tauxImplicite(C0, M - A, dates.length);
+      var C = C0, lignes = [], cent = function (x) { return Math.round(x * 100) / 100; };
       dates.forEach(function (d, i) {
-        var interet = C * taux, capital = Math.min(C, M - interet);
+        var interet = cent(C * taux), capital = cent(Math.min(C, M - A - interet));
         if (i === dates.length - 1) capital = C;
-        C = Math.max(0, C - capital);
-        lignes.push({ date: d, interet: interet, capital: capital, mensualite: capital + interet, reste: C });
+        C = Math.max(0, cent(C - capital));
+        lignes.push({ date: d, interet: interet, capital: capital, assurance: A, mensualite: cent(capital + interet + A), reste: C });
       });
+      res.derniere = lignes.length ? lignes[lignes.length - 1].mensualite : M;
       res.capitalBanque = C0; res.capitalDate = d0; res.tauxAnnuel = taux * 12 * 100; res.tauxEstime = !(res.tauxSaisi > 0);
       res.tableau = lignes;
       var passees = lignes.filter(function (l) { return l.date <= auj; });
@@ -770,11 +772,14 @@
       '<div class="info"><span>Total des mensualités restantes</span><b>' + euros(cr.reste) + '</b></div>' +
       (cr.capitalBanque ? '<div class="info"><span>Capital restant dû (banque, ' + h(dateLongue(cr.capitalDate)) + ')</span><b>' + euros(cr.capitalBanque) + '</b></div>' : '') +
       (cr.interets != null ? '<div class="info"><span>Intérêts restants</span><b>' + euros(cr.interets) + '</b></div>' : '') +
-      (cr.tauxAnnuel ? '<div class="info"><span>Taux' + (cr.tauxEstime ? ' (estimé)' : '') + '</span><b>' + nombre(cr.tauxAnnuel, 2) + ' %</b></div>' : '') +
+      (cr.assurance ? '<div class="info"><span>Assurance comprise dans la mensualité</span><b>' + euros(cr.assurance) + '</b></div>' : '') +
+      (cr.tableau && cr.derniere && Math.abs(cr.derniere - cr.M) > 0.005 ? '<div class="info"><span>Dernière mensualité (montant)</span><b>' + euros(cr.derniere) + '</b></div>' : '') +
+      (cr.tauxAnnuel ? '<div class="info"><span>Taux' + (cr.tauxEstime ? ' (estimé)' : '') + '</span><b>' + cr.tauxAnnuel.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' %</b></div>' : '') +
       (cr.debut ? '<div class="info"><span>Début du crédit</span><b>' + h(dateLongue(cr.debut)) + '</b></div>' : '') +
       (cr.montant ? '<div class="info"><span>Montant emprunté</span><b>' + euros(cr.montant, 0) + '</b></div>' : '') +
       '<div class="info"><span>Payé (enregistré dans l\'appli)</span><b>' + euros(payeAppli) + '</b></div>' +
       '</div>' +
+      blocDocsCredit(creditChoisi) +
       (cr.tauxEstime ? '<p class="petit" style="margin:10px 4px 0">Taux estimé à partir du capital restant dû et des mensualités. Si la mensualité comprend l\'assurance, le vrai taux est un peu plus bas : indiquez-le dans « Compléter les infos ».</p>' : '') +
       '<div class="actions" style="margin-top:14px"><button type="button" class="btn" id="btnInfosCredit">✏️ Compléter les infos</button>' +
       (cr.rec ? '<button type="button" class="btn" id="btnMensualite">🔁 Mensualité</button>' : '') + '</div>' +
@@ -789,7 +794,17 @@
     el('vueCredit').querySelectorAll('[data-choix-credit]').forEach(function (b) { b.onclick = function () { creditChoisi = b.getAttribute('data-choix-credit'); anneeOuverte = null; dessiner(); }; });
     el('vueCredit').querySelectorAll('[data-amort]').forEach(function (b) { b.onclick = function () { var a = b.getAttribute('data-amort'); anneeOuverte = anneeOuverte === a ? null : a; dessiner(); }; });
     el('btnInfosCredit').onclick = function () { formCredit(creditChoisi); };
+    el('vueCredit').querySelectorAll('[data-doc]').forEach(function (x) { x.onclick = function () { voirDocument(x.getAttribute('data-doc')); }; });
+    el('vueCredit').querySelectorAll('[data-doc-modif]').forEach(function (x) { x.onclick = function (ev) { ev.stopPropagation(); formDocument(trouver(D.documents, x.getAttribute('data-doc-modif'))); }; });
     if (cr.rec) el('btnMensualite').onclick = function () { formRecurrente(cr.rec); };
+  }
+  function blocDocsCredit(type) {
+    var docs = (D.documents || []).filter(function (d) { return d.energie === type; });
+    if (!docs.length) return '';
+    return '<h2>Documents de la banque</h2><div class="liste">' + docs.map(function (d) {
+      return '<div class="ligne" data-doc="' + h(d.id) + '"><div class="ico" style="background:#6366f122">📄</div><div class="milieu"><div class="titre" style="white-space:normal">' + h(d.nom) + '</div><div class="detail">' + h(dateLongue(d.date)) + '</div></div>' +
+        '<button type="button" class="rond petitRond" data-doc-modif="' + h(d.id) + '" aria-label="Modifier">✏️</button></div>';
+    }).join('') + '</div>';
   }
   function formCredit(type) {
     var r = D.reglages, c = CREDITS[type], k = c.cle;
@@ -799,7 +814,8 @@
       '<div class="champ"><label>À la date du</label><input id="fcCapDate" type="date" value="' + h(r[k + 'CapitalDate'] || aujourdhui()) + '"></div></div>' +
       '<div class="duo"><div class="champ"><label>Taux (%) — facultatif</label><input id="fcTaux" type="text" inputmode="decimal" placeholder="ex. 1,35" value="' + v('Taux') + '"></div>' +
       '<div class="champ"><label>Début du crédit</label><input id="fcDebut" type="date" value="' + h(r[k + 'Debut'] || '') + '"></div></div>' +
-      '<div class="champ"><label>Montant emprunté (€)</label><input id="fcMontant" type="text" inputmode="decimal" placeholder="facultatif" value="' + v('Montant') + '"></div>' +
+      '<div class="duo"><div class="champ"><label>Montant emprunté (€)</label><input id="fcMontant" type="text" inputmode="decimal" placeholder="facultatif" value="' + v('Montant') + '"></div>' +
+      '<div class="champ"><label>Assurance / mois (€)</label><input id="fcAssurance" type="text" inputmode="decimal" placeholder="comprise dans la mensualité" value="' + v('Assurance') + '"></div></div>' +
       '<p class="petit" style="margin:0 4px 14px">La mensualité et la date de fin se changent dans le prélèvement automatique « ' + h(c.nom) + ' ».</p>' +
       '<div class="actions"><button type="button" class="btn principal" id="fcOk">Enregistrer</button></div>');
     el('fcOk').onclick = function () {
@@ -809,6 +825,7 @@
       o[k + 'Taux'] = val('fcTaux').replace(',', '.');
       o[k + 'Debut'] = val('fcDebut');
       o[k + 'Montant'] = val('fcMontant').replace(/\s/g, '').replace(',', '.');
+      o[k + 'Assurance'] = val('fcAssurance').replace(/\s/g, '').replace(',', '.');
       ecrireServeur('majReglages', [o], 'Infos du crédit enregistrées', function (d) { Object.assign(d.reglages, o); });
     };
   }

@@ -48,9 +48,12 @@ const REGLAGES_DEFAUT = {
   creditMensualite: '361.45',
   creditFin: '2042-03-05',
   creditDebut: '',
-  creditMontant: '',
-  creditTaux: '',
-  creditCapitalRestant: '54421.12',   // donné par la banque le 08/12/2026
+  // Tableau d'amortissement CIC (prêt modulable, édité le 09/12/2026) : taux fixe 1,80 % hors assurance,
+  // assurance groupe 21,16 € comprise dans la mensualité de 361,45 €.
+  creditMontant: '167000',
+  creditTaux: '1.80',
+  creditAssurance: '21.16',
+  creditCapitalRestant: '54421.12',   // capital dû avant l'échéance du 05/01/2027
   creditCapitalDate: '2026-12-08',
   // Crédit auto
   creditAutoMensualite: '377.82',
@@ -58,6 +61,7 @@ const REGLAGES_DEFAUT = {
   creditAutoDebut: '',
   creditAutoMontant: '',
   creditAutoTaux: '',
+  creditAutoAssurance: '',
   creditAutoCapitalRestant: '',
   creditAutoCapitalDate: '',
   lienDrive: 'https://drive.google.com/drive/folders/' + DOSSIER_DOCUMENTS
@@ -462,7 +466,7 @@ function supprimerDocument(id) {
 // ---------- Fonctions appelées par l'appli ----------
 // La réponse complète est gardée en mémoire (6 h au plus) : l'ouverture de l'appli ne relit pas le fichier.
 // Toute modification faite par l'appli vide cette mémoire ; « Actualiser » la vide aussi.
-const CACHE_CLE_ = 'toutLire_v2';
+const CACHE_CLE_ = 'toutLire_v3';
 function lireCache_() {
   try {
     const c = CacheService.getScriptCache(), meta = c.get(CACHE_CLE_);
