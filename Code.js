@@ -431,6 +431,13 @@ function valeurCellule_(col, v) {
 function reglages_() {
   const r = Object.assign({}, REGLAGES_DEFAUT);
   lireTable_('reglages').forEach(x => { if (x.valeur !== '' || !(x.cle in REGLAGES_DEFAUT)) r[x.cle] = x.valeur; });
+  // Dates de début d'année (MM-JJ) que Google aurait transformées en date ou en nombre : remises au bon format.
+  ['debutAnneeGaz', 'debutAnneeElec', 'debutAnneeEau'].forEach(k => {
+    const v = String(r[k] || '');
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) r[k] = v.slice(5);
+    else if (/^\d{1,2}\.\d{1,2}$/.test(v)) { const [a, b] = v.split('.'); r[k] = ('0' + a).slice(-2) + '-' + (b.length === 1 ? b + '0' : b); }
+    if (!/^\d{2}-\d{2}$/.test(r[k])) r[k] = REGLAGES_DEFAUT[k];
+  });
   // Les prix qui avaient été mis par erreur avant le 09/12/2026 sont corrigés.
   if (r.prixEau === '4.34') r.prixEau = REGLAGES_DEFAUT.prixEau;
   return r;
@@ -710,10 +717,10 @@ function majReglages(valeurs) {
       if (!Object.prototype.hasOwnProperty.call(REGLAGES_DEFAUT, k)) return;
       const v = String(valeurs[k] == null ? '' : valeurs[k]).slice(0, 4000);
       const i = cles.indexOf(k);
-      if (i >= 0) f.getRange(i + 2, 2).setValue(v);
+      if (i >= 0) f.getRange(i + 2, 2).setNumberFormat('@').setValue(v);   // en texte : Google ne transforme plus 09-11 en date
       else ajouts.push([k, v]);
     });
-    if (ajouts.length) f.getRange(f.getLastRow() + 1, 1, ajouts.length, 2).setValues(ajouts);
+    if (ajouts.length) f.getRange(f.getLastRow() + 1, 1, ajouts.length, 2).setNumberFormat('@').setValues(ajouts);
     oublierTable_('reglages');
   });
   return toutLire();

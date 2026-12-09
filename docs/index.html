@@ -882,10 +882,13 @@
         : isFinite(o.min) && o.min < 0 ? '<div class="petit" style="margin-top:6px">Point le plus bas prévu : ' + euros(o.min) + (o.minDate ? ' le ' + h(dateLongue(o.minDate)) : '') + ' — dans la limite du découvert.</div>' : '') +
       '</div>';
   }
-  function formSoldeDepart(mois, dp) {
+  function formSoldeDepart(mois, dp, mouvementsAuj) {
     ouvrir('<h3>Solde au 1er ' + h(nomMoisLong(mois)) + '</h3>' +
       '<p class="petit" style="margin:0 4px 12px">Ce qu\'il y a sur votre compte au 1er du mois, avant le salaire et les prélèvements du mois. Mettez un signe moins si vous êtes à découvert (ex. -250). Les mois suivants reprendront ce chiffre automatiquement.</p>' +
       '<div class="champ"><label for="sdVal">Montant (€)</label><input id="sdVal" type="text" inputmode="decimal" placeholder="ex. -250 ou 1200" value="' + (dp.aucun ? '' : String(dp.valeur).replace('.', ',')) + '"></div>' +
+      (mouvementsAuj !== null && mouvementsAuj !== undefined ? '<p class="petit" style="margin:4px 4px 8px;text-align:center">— ou plus simple —</p>' +
+        '<div class="champ"><label for="sdBanque">Ce qu\'affiche ta banque aujourd\'hui (€)</label><input id="sdBanque" type="text" inputmode="decimal" placeholder="ex. -53,43"></div>' +
+        '<p class="petit" style="margin:-4px 4px 12px">L\'appli recalcule toute seule le solde du 1er à partir de ce chiffre et des mouvements déjà passés.</p>' : '') +
       '<div class="actions"><button type="button" class="btn principal" id="sdOk">Enregistrer</button>' + (dp.manuel ? '<button type="button" class="btn" id="sdEffacer">Revenir au report automatique</button>' : '') + '</div>');
     function sauver(val) {
       var S = soldesSaisis(); if (val === null) delete S[mois]; else S[mois] = val;
@@ -894,6 +897,11 @@
       fermer();
     }
     el('sdOk').onclick = function () {
+      var b = el('sdBanque') ? el('sdBanque').value.replace(/\s/g, '').replace('−', '-').replace(',', '.') : '';
+      if (b !== '') {
+        if (!/^-?\d+(\.\d{1,2})?$/.test(b)) { message('Écrivez un montant, ex. -53,43'); return; }
+        sauver(Math.round((Number(b) - mouvementsAuj) * 100) / 100); return;
+      }
       var t = el('sdVal').value.replace(/\s/g, '').replace('−', '-').replace(',', '.');
       if (!/^-?\d+(\.\d{1,2})?$/.test(t)) { message('Écrivez un montant, ex. -250 ou 1200,50'); return; }
       sauver(Number(t));
@@ -916,7 +924,7 @@
         '<h2>Au fil du mois</h2><div class="carte">' + courbeReste(o, mois) +
         '<div class="petit" style="margin-bottom:4px">Dernière colonne : ce qui reste après chaque mouvement. Touchez une ligne pour la modifier ou la supprimer.</div>' + listeReste(o) + '</div>'
         : '<div class="vide" style="margin-top:16px">Rien en ' + h(nomMoisLong(mois)) + ' pour l\'instant.</div>');
-    if (el('btnSoldeDepart')) el('btnSoldeDepart').onclick = function () { formSoldeDepart(mois, o.depart); };
+    if (el('btnSoldeDepart')) el('btnSoldeDepart').onclick = function () { formSoldeDepart(mois, o.depart, o.courant ? o.aujS - o.depart.valeur : null); };
     el('vueSolde').querySelectorAll('[data-smois]').forEach(function (b) { b.onclick = function () { moisSolde = decalerMois(moisSolde, Number(b.getAttribute('data-smois'))); dessiner(); }; });
   }
   function vueAccueil() {
