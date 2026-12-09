@@ -1159,7 +1159,7 @@
       }).join('') + '</tbody></table></div>';
   }
   function blocDocuments(e) {
-    var docs = (D.documents || []).filter(function (d) { return d.energie === e.id && String(d.date) >= DATE_MIN; })
+    var docs = (D.documents || []).filter(function (d) { return d.energie === e.id && (String(d.date) >= DATE_MIN || d.type === 'autre'); })
       .sort(function (a, b) { return String(a.date) < String(b.date) ? 1 : -1; });
     var nomType = { echeancier: 'Échéancier', facture: 'Facture', autre: 'Document' };
     return '<h2>Échéanciers et factures (PDF)</h2>' +
