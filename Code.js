@@ -123,6 +123,9 @@ function verifierJeton_(jeton) {
   // « Déconnecter tous les appareils » : les jetons créés avant cette date ne marchent plus.
   const limite = Number(proprietes_().JETONS_VALIDES_APRES || 0);
   if (limite && !(Number(p[2]) > limite)) return '';
+  // Appareil déconnecté un par un depuis « Appareils connectés » : son jeton ne marche plus.
+  let bloques = []; try { bloques = JSON.parse(proprietes_().APPAREILS_BLOQUES || '[]'); } catch (e) { bloques = []; }
+  if (bloques.indexOf(String(p[3] || 'ancien')) >= 0) return '';
   JETON_EN_COURS_.num = String(p[3] || 'ancien');
   JETON_EN_COURS_.cree = Number(p[2]) || 0;
   return email;
@@ -156,6 +159,20 @@ function appareils() {
   let liste = {}; try { liste = JSON.parse(proprietes_().APPAREILS || '{}'); } catch (e) { liste = {}; }
   return Object.keys(liste).map(n => ({ num: n, appareil: liste[n].appareil, premier: liste[n].premier, dernier: liste[n].dernier, moi: n === JETON_EN_COURS_.num }))
     .sort((a, b) => b.dernier - a.dernier);
+}
+function deconnecterAppareil(num) {
+  num = String(num || '');
+  if (!num) throw new Error('Appareil inconnu.');
+  verrou_(() => {
+    PROPS_.v = null;
+    let bloques = []; try { bloques = JSON.parse(proprietes_().APPAREILS_BLOQUES || '[]'); } catch (e) { bloques = []; }
+    if (bloques.indexOf(num) < 0) bloques.push(num);
+    ecrireProp_('APPAREILS_BLOQUES', JSON.stringify(bloques.slice(-100)));
+    let liste = {}; try { liste = JSON.parse(proprietes_().APPAREILS || '{}'); } catch (e) { liste = {}; }
+    delete liste[num];
+    ecrireProp_('APPAREILS', JSON.stringify(liste));
+  });
+  return appareils();
 }
 function deconnecterPartout() {
   const props = PropertiesService.getScriptProperties();
@@ -651,7 +668,7 @@ const API_ = { toutLire: toutLire, enregistrer: enregistrer, supprimer: supprime
   enregistrerRecurrente: enregistrerRecurrente, supprimerRecurrente: supprimerRecurrente,
   enregistrerAuto: enregistrerAuto, supprimerAuto: supprimerAuto,
   ajouterDocuments: ajouterDocuments, supprimerDocument: supprimerDocument, documentLire: documentLire,
-  appareils: appareils, deconnecterPartout: deconnecterPartout };
+  appareils: appareils, deconnecterAppareil: deconnecterAppareil, deconnecterPartout: deconnecterPartout };
 
 function doPost(e) {
   let rep;

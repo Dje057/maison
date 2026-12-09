@@ -404,13 +404,26 @@
   function dateHeure(ms) { var d = new Date(Number(ms)); return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
   function formAppareils() {
     ouvrir('<h3>Appareils connectés</h3><div id="listeAppareils"><div class="roue"></div></div>');
-    appel('appareils', []).then(function (l) {
+    function afficher(l) {
       if (!el('listeAppareils')) return;
-      el('listeAppareils').innerHTML = '<div class="liste">' + l.map(function (a) {
-        return '<div class="ligne"><div class="ico" style="background:#0e749022">' + (/iPhone|iPad|Android/.test(a.appareil) ? '📱' : '💻') + '</div><div class="milieu"><div class="titre">' + h(a.appareil) + (a.moi ? ' <span style="color:#16a34a">· cet appareil</span>' : '') + '</div>' +
-          '<div class="detail">Connecté le ' + dateHeure(a.premier) + '<br>Dernière utilisation le ' + dateHeure(a.dernier) + '</div></div></div>';
-      }).join('') + '</div><p class="info" style="margin-top:12px">Un appareil que vous ne connaissez pas ? Utilisez « Déconnecter tous les appareils ».</p>';
-    }).catch(function (e) { if (el('listeAppareils')) el('listeAppareils').textContent = e.message; });
+      el('listeAppareils').innerHTML = (l.length ? '<div class="liste">' + l.map(function (a, i) {
+        return '<div class="ligne" data-app="' + i + '" style="cursor:pointer"><div class="ico" style="background:#0e749022">' + (/iPhone|iPad|Android/.test(a.appareil) ? '📱' : '💻') + '</div><div class="milieu"><div class="titre">' + h(a.appareil) + (a.moi ? ' <span style="color:#16a34a">· cet appareil</span>' : '') + '</div>' +
+          '<div class="detail">Connecté le ' + dateHeure(a.premier) + '<br>Dernière utilisation le ' + dateHeure(a.dernier) + '</div></div><div class="droite" style="color:#e11d48;font-size:13px">Déconnecter</div></div>';
+      }).join('') + '</div>' : '<div class="vide">Aucun autre appareil.</div>') + '<p class="info" style="margin-top:12px">Touchez un appareil pour le déconnecter, lui seul. Il devra se reconnecter avec votre compte Google.</p>';
+      Array.prototype.forEach.call(el('listeAppareils').querySelectorAll('[data-app]'), function (ligne) {
+        ligne.onclick = function () {
+          var a = l[Number(ligne.getAttribute('data-app'))];
+          if (!confirm('Déconnecter « ' + a.appareil + ' » (connecté le ' + dateHeure(a.premier) + ') ?' + (a.moi ? '\n\nC\'est cet appareil : vous devrez vous reconnecter.' : ''))) return;
+          ligne.style.opacity = '.4';
+          appel('deconnecterAppareil', [a.num]).then(function (l2) {
+            message('Appareil déconnecté');
+            if (a.moi) { ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonVerrou', null); location.href = CONNEXION; return; }
+            afficher(l2);
+          }).catch(function (e) { ligne.style.opacity = ''; message(e.message); });
+        };
+      });
+    }
+    appel('appareils', []).then(afficher).catch(function (e) { if (el('listeAppareils')) el('listeAppareils').textContent = e.message; });
   }
   function surveillerAppareils() {
     var vu = Number(lire('maisonVuAppareils') || 0);

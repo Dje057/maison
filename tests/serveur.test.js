@@ -235,4 +235,18 @@ test('recette mensuelle : une recette chaque 15 du mois, modifiable pour l\'aven
   assert.ok(!d.recurrentes.some(r => r.id === rc.id));
 });
 
+test('déconnecter un seul appareil : son jeton est refusé, les autres marchent', () => {
+  const g = fauxGoogle(copie(), { proprietes: PROPS_REELLES });
+  const a = g.api.creerJeton_('djephx57@gmail.com', 'appareilA1234'), b = g.api.creerJeton_('djephx57@gmail.com', 'appareilB5678');
+  const appel = (jeton, fn, args) => JSON.parse(g.api.doPost({ postData: { contents: JSON.stringify({ jeton, fn, args: args || [], appareil: 'iPhone · Safari' }) } }).texte);
+  appel(a, 'toutLire'); appel(b, 'toutLire');
+  const liste = appel(a, 'appareils');
+  assert.ok(JSON.stringify(liste).includes('appareilB5678'), 'B dans la liste');
+  appel(a, 'deconnecterAppareil', ['appareilB5678']);
+  const rb = appel(b, 'toutLire');
+  assert.ok(rb.connexion || rb.erreur, 'B refusé : ' + JSON.stringify(rb).slice(0, 80));
+  const ra = appel(a, 'toutLire');
+  assert.ok(!ra.connexion && !ra.erreur, 'A marche encore');
+});
+
 console.log('\n' + n + ' tests réussis.');
