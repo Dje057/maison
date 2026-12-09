@@ -752,6 +752,32 @@
       '<div class="petit" style="margin-top:8px">' + cr.n + ' mensualités restantes · fin ' + h(moisAnnee(cr.fin)) + (cr.prochaine ? ' · prochaine le ' + h(dateCourte(cr.prochaine)) : '') + '</div></div>';
   }
 
+  // Ce qui reste dans le mois : recettes moins dépenses, au fil des prélèvements et des rentrées.
+  function blocReste(mois) {
+    var auj = aujourdhui();
+    var mv = D.recettes.filter(function (x) { return String(x.date).slice(0, 7) === mois; }).map(function (x) { return { date: x.date, lib: x.libelle || catRecette(x.categorie).nom, m: num(x.montant) }; })
+      .concat(D.depenses.filter(function (x) { return String(x.date).slice(0, 7) === mois; }).map(function (x) { return { date: x.date, lib: x.libelle || categorie(x.categorie).nom, m: -num(x.montant) }; }))
+      .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : b.m - a.m; });
+    if (!mv.length) return '';
+    var solde = 0, aujS = 0, entrees = 0, sorties = 0, coupe = false, lignes = '';
+    mv.forEach(function (x) {
+      solde += x.m; if (x.m > 0) entrees += x.m; else sorties -= x.m;
+      if (x.date <= auj) aujS = solde;
+      if (x.date > auj && !coupe) { coupe = true; lignes += '<div class="petit" style="text-align:center;padding:8px 0;color:var(--accent);font-weight:700">— aujourd\'hui —</div>'; }
+      var d = new Date(x.date + 'T12:00:00');
+      lignes += '<div style="display:flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap;padding:9px 0;border-bottom:1px solid var(--trait)' + (x.date > auj ? ';opacity:.6' : '') + '">' +
+        '<div class="petit" style="width:40px;line-height:1.15;white-space:normal">' + d.getDate() + ' ' + MOIS[d.getMonth()] + '</div>' +
+        '<div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + h(x.lib) + '</div>' +
+        '<div style="font-weight:600;' + (x.m > 0 ? 'color:#16a34a' : '') + '">' + (x.m > 0 ? '+' : '−') + euros(Math.abs(x.m)) + '</div>' +
+        '<div style="min-width:78px;text-align:right;font-weight:700;color:' + (solde < 0 ? '#e11d48' : '#16a34a') + '">' + euros(solde) + '</div></div>';
+    });
+    var nomMois = new Date(mois + '-15T12:00:00').toLocaleDateString('fr-FR', { month: 'long' });
+    return '<h2>Ce qui me reste en ' + nomMois + '</h2><div class="carte">' +
+      '<div class="tuiles deux" style="margin:0 0 10px"><div class="tuile"><div class="t">Aujourd\'hui</div><div class="v" style="color:' + (aujS < 0 ? '#e11d48' : '#16a34a') + '">' + euros(aujS) + '</div></div>' +
+      '<div class="tuile"><div class="t">Fin du mois (prévu)</div><div class="v" style="color:' + (solde < 0 ? '#e11d48' : '#16a34a') + '">' + euros(solde) + '</div></div></div>' +
+      '<div class="petit" style="margin-bottom:6px">Rentrées +' + euros(entrees) + ' · sorties −' + euros(sorties) + ' · dernière colonne = ce qui reste après chaque mouvement</div>' +
+      lignes + '</div>';
+  }
   function vueAccueil() {
     var r = D.reglages, mois = moisCle(0), total = totalMois(D.depenses, mois), avant = totalMois(D.depenses, moisCle(-1));
     var recMois = totalMois(D.recettes, mois);
@@ -792,7 +818,8 @@
       '<h2>Crédits</h2>' + carteCredit('credit') + carteCredit('creditauto') +
       '<h2>Voiture <span class="lien" data-aller="Auto">Carnet auto ›</span></h2>' + carteAuto() +
       '<h2>Prochaines échéances <span class="lien" data-aller="Echeances">Tout voir ›</span></h2>' +
-      (prochaines.length ? '<div class="liste">' + prochaines.map(function (x) { return x.html; }).join('') + '</div>' : '<div class="vide">Rien de prévu dans les 2 mois.</div>');
+      (prochaines.length ? '<div class="liste">' + prochaines.map(function (x) { return x.html; }).join('') + '</div>' : '<div class="vide">Rien de prévu dans les 2 mois.</div>') +
+      blocReste(mois);
     if (el('rappelFaceId')) el('rappelFaceId').onclick = function () {
       activerFaceId().then(function () { dessiner(); message('Verrouillage Face ID activé'); }).catch(function () { message('Activation annulée'); });
     };
