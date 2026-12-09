@@ -40,6 +40,7 @@ const REGLAGES_DEFAUT = {
   // Banque : découvert autorisé (en €, positif) et soldes de départ saisis par mois (JSON { "2027-01": -250 })
   decouvertAutorise: '',
   soldesDepart: '{}',
+  seuilOrange: '200',   // en dessous de ce montant (mais au-dessus de 0), le reste s'affiche en orange
   prixElec: '0.1662',   // prix moyen TTC hors abonnement (facture UEM 2025-2026), pour les anciens relevés sans couleurs
   prixGaz: '0.1053',    // € TTC par kWh, hors abonnement (facture Engie du 08/02/2026)
   prixEau: '3.22',      // € TTC par m³, hors abonnement (factures Veolia avril et octobre 2026)

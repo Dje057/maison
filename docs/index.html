@@ -818,7 +818,11 @@
     });
     return o;
   }
-  function couleurSolde(v) { return v < 0 ? '#e11d48' : '#16a34a'; }
+  // Vert : tout va bien · orange : on se rapproche de 0 (sous le seuil des Réglages) · rouge : en dessous de 0
+  function couleurSolde(v) {
+    var seuil = num(D.reglages && D.reglages.seuilOrange); if (!(seuil >= 0)) seuil = 200;
+    return v < 0 ? '#e11d48' : v < seuil ? '#d97706' : '#16a34a';
+  }
   function courbeReste(o, mois) {
     if (o.mv.length < 2) return '';
     var y = Number(mois.slice(0, 4)), m = Number(mois.slice(5, 7)), nbJ = new Date(y, m, 0).getDate();
@@ -873,7 +877,7 @@
     var dispo = (o.courant ? o.aujS : o.depart.valeur) + lim;
     return '<div class="carte" style="margin-bottom:12px;' + (o.depasse ? 'border:2px solid #e11d48' : '') + '">' +
       '<div style="display:flex;justify-content:space-between;align-items:baseline"><div class="petit">Encore disponible (découvert de ' + euros(lim, 0) + ' compris)</div></div>' +
-      '<div style="font-size:22px;font-weight:800;color:' + (dispo < 0 ? '#e11d48' : '#16a34a') + '">' + euros(dispo) + '</div>' +
+      '<div style="font-size:22px;font-weight:800;color:' + couleurSolde(dispo) + '">' + euros(dispo) + '</div>' +
       (o.depasse ? '<div style="color:#e11d48;font-weight:700;margin-top:6px">⚠️ Attention : avec les prélèvements prévus, vous dépasseriez le découvert autorisé le ' + h(dateLongue(o.depasse)) + '.</div>'
         : isFinite(o.min) && o.min < 0 ? '<div class="petit" style="margin-top:6px">Point le plus bas prévu : ' + euros(o.min) + (o.minDate ? ' le ' + h(dateLongue(o.minDate)) : '') + ' — dans la limite du découvert.</div>' : '') +
       '</div>';
@@ -1340,8 +1344,8 @@
       '<h2>Gaz et eau</h2><div class="carte"><div class="duo">' + champ('prixGaz', 'Gaz (€ par kWh)', 'number') + champ('coefGaz', 'Gaz : kWh par m³', 'number') + '</div>' +
       '<p class="petit" style="margin:-4px 4px 12px">La facture Engie compte en kWh ; le compteur en m³. Soit ≈ ' + nombre(num(r.prixGaz) * num(r.coefGaz), 3) + ' € par m³.</p>' +
       champ('prixEau', 'Eau (€ par m³, hors abonnement)', 'number') + '</div>' +
-      '<h2>Banque</h2><div class="carte">' + champ('decouvertAutorise', 'Découvert autorisé (€)', 'number', 'ex. 500 — laisser vide si aucun') +
-      '<p class="petit" style="margin:-4px 4px 4px">Sert à l\'onglet « Reste à vivre » : ce qui reste disponible et l\'alerte si vous risquez de le dépasser.</p></div>' +
+      '<h2>Banque</h2><div class="carte">' + '<div class="duo">' + champ('decouvertAutorise', 'Découvert autorisé (€)', 'number', 'ex. 500 — vide si aucun') + champ('seuilOrange', 'Orange en dessous de (€)', 'number', 'ex. 200') + '</div>' +
+      '<p class="petit" style="margin:-4px 4px 4px">Sert à l\'onglet « Reste à vivre » : vert quand tout va bien, orange quand le reste passe sous le seuil, rouge en dessous de 0, et alerte si vous risquez de dépasser le découvert.</p></div>' +
       '<h2>Années comptables des échéanciers</h2><div class="carte"><p class="petit" style="margin:0 4px 12px">Date de début de chaque année (jour/mois), pour les calculs de l\'écran Énergie.</p>' +
       '<div class="duo">' + champMD('debutAnneeGaz', '🔥 Gaz (Engie)') + champMD('debutAnneeElec', '⚡ Électricité (UEM)') + '</div>' + champMD('debutAnneeEau', '💧 Eau (Veolia)') + '</div>' +
       '<div class="actions" style="margin-top:18px"><button type="button" class="btn principal" id="btnSauver">Enregistrer</button></div>' +
@@ -1356,7 +1360,7 @@
       '<div class="ligne" id="btnPartout"><div class="ico" style="background:#e11d4822">⛔</div><div class="milieu"><div class="titre">Déconnecter tous les appareils</div><div class="detail">En cas de doute ou de téléphone perdu</div></div></div></div>' +
       '<p class="synchro">Maison · données dans le Google Drive de djephx57</p>';
     el('btnSauver').onclick = function () {
-      var v = {}, nums = ['decouvertAutorise', 'prixElec', 'prixGaz', 'prixEau', 'coefGaz', 'prixBleuHP', 'prixBleuHC', 'prixBlancHP', 'prixBlancHC', 'prixRougeHP', 'prixRougeHC'];
+      var v = {}, nums = ['decouvertAutorise', 'seuilOrange', 'prixElec', 'prixGaz', 'prixEau', 'coefGaz', 'prixBleuHP', 'prixBleuHC', 'prixBlancHP', 'prixBlancHC', 'prixRougeHP', 'prixRougeHC'];
       ['prenom', 'nom', 'adresse', 'lienDrive'].concat(nums).forEach(function (k) { v[k] = el('rg_' + k).value.trim(); if (nums.indexOf(k) >= 0) v[k] = v[k].replace(/\s/g, '').replace(',', '.'); });
       var mauvais = '';
       ['debutAnneeGaz', 'debutAnneeElec', 'debutAnneeEau'].forEach(function (k) {
