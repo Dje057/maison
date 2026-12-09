@@ -209,7 +209,7 @@ async function capture(page, nom) { if (CAPTURES) await page.screenshot({ path: 
     await page.click('[data-aller="Reglages"]');
     const t = await page.textContent('#vueReglages');
     assert.ok(/Rouge heures pleines/.test(t));
-    assert.strictEqual(await page.inputValue('#rg_prixRougeHP'), '0,7295');
+    assert.strictEqual(await page.inputValue('#rg_prixRougeHP'), '0,7562');
     assert.strictEqual(await page.inputValue('#rg_debutAnneeGaz'), '09/02');
     await page.fill('#rg_prixEau', '3,30');
     await page.click('#btnSauver');

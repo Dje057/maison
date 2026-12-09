@@ -33,10 +33,10 @@ const REGLAGES_DEFAUT = {
   nom: 'Metz',
   adresse: '',
   prenom: '',
-  // Électricité UEM, contrat Tempo : prix TTC du kWh au 1er août 2026 (facture UEM du 14/09/2026 : prix HT + accise 0,03062 €, + TVA 20 %).
-  prixBleuHP: '0.1654', prixBleuHC: '0.1356',
-  prixBlancHP: '0.1921', prixBlancHC: '0.1536',
-  prixRougeHP: '0.7295', prixRougeHC: '0.1615',
+  // Électricité UEM, contrat Tempo : prix TTC du kWh (conditions particulières du contrat UEM du 09/12/2026). Abonnement 6 kVA : 161,07 € TTC par an.
+  prixBleuHP: '0.1609', prixBleuHC: '0.1296',
+  prixBlancHP: '0.1894', prixBlancHC: '0.1486',
+  prixRougeHP: '0.7562', prixRougeHC: '0.1568',
   prixElec: '0.1662',   // prix moyen TTC hors abonnement (facture UEM 2025-2026), pour les anciens relevés sans couleurs
   prixGaz: '0.1053',    // € TTC par kWh, hors abonnement (facture Engie du 08/02/2026)
   prixEau: '3.22',      // € TTC par m³, hors abonnement (factures Veolia avril et octobre 2026)
