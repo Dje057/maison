@@ -201,18 +201,19 @@ test('connexion renouvelée toute seule, même appareil', () => {
 
 test('carnet auto : véhicule, dépense, échéance ; liens gardés ; suppression', () => {
   const g = fauxGoogle(copie(), { proprietes: PROPS_REELLES });
+  const avant = g.api.toutLire().auto.length;
   let d = g.api.enregistrerAuto([
     { id: 'v_test1', kind: 'veh', name: 'VITO', km: 1000, energy: 'Diesel' },
     { id: 'r_test1', kind: 'rem', vid: 'v_test1', label: 'Vidange + filtre à huile', everyKm: 15000, everyMonths: 12, lastDate: '', lastKm: '' },
     { id: 'e_test1', kind: 'ent', vid: 'v_test1', cat: 'fuel', amount: 110.01, date: '2026-11-30', liters: 55.28, place: 'TOTAL AUTOROUTE', done: [] }]);
-  assert.strictEqual(d.auto.length, 3);
+  assert.strictEqual(d.auto.length, avant + 3);
   const e = d.auto.find(x => x.id === 'e_test1');
   assert.strictEqual(e.amount, 110.01); assert.strictEqual(e.vid, 'v_test1'); assert.strictEqual(e.place, 'TOTAL AUTOROUTE');
   d = g.api.enregistrerAuto([Object.assign({}, d.auto.find(x => x.id === 'v_test1'), { km: 1500 })]);
   assert.strictEqual(d.auto.find(x => x.id === 'v_test1').km, 1500);
-  assert.strictEqual(d.auto.length, 3, 'modifié, pas dupliqué');
+  assert.strictEqual(d.auto.length, avant + 3, 'modifié, pas dupliqué');
   d = g.api.supprimerAuto(['e_test1']);
-  assert.strictEqual(d.auto.length, 2);
+  assert.strictEqual(d.auto.length, avant + 2);
   assert.throws(() => g.api.enregistrerAuto([{ id: 'mauvais id', kind: 'veh' }]), /Rien/);
 });
 
