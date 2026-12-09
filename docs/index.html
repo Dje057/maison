@@ -1761,7 +1761,10 @@
       if (!t) return;
       var e = empreinte(t), avant = lire('maisonVersion');
       ecrire('maisonVersion', e);
-      if (avant && avant !== e && !envoisEnCours) location.reload();
+      if (avant && avant !== e && !envoisEnCours && location.search.indexOf('v=' + e) < 0) {
+        // Adresse neuve (?v=…) : le téléphone ne peut pas reprendre l'ancienne page gardée en mémoire.
+        location.replace(location.pathname + '?v=' + e + location.hash);
+      }
     }).catch(function () {});
   }
   function miseAJourAuto() {
