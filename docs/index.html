@@ -228,6 +228,7 @@
   <section class="page" id="vueReglages" hidden></section>
   <section class="page" id="vueCredit" hidden></section>
   <section class="page" id="vuePrelevements" hidden></section>
+  <section class="page" id="vueRecettesMens" hidden></section>
   <section class="page" id="vueAuto" hidden></section>
 </main>
 
@@ -655,11 +656,11 @@
     '</svg>';
 
   // ---------- Vues ----------
-  var VUES = ['Accueil', 'Depenses', 'Recettes', 'Energie', 'Echeances', 'Reglages', 'Credit', 'Prelevements', 'Auto'];
+  var VUES = ['Accueil', 'Depenses', 'Recettes', 'Energie', 'Echeances', 'Reglages', 'Credit', 'Prelevements', 'Auto', 'RecettesMens'];
   function dessiner() {
     if (!D) return;
     try {
-      ({ Accueil: vueAccueil, Depenses: vueDepenses, Recettes: vueRecettes, Energie: vueEnergie, Echeances: vueEcheances, Reglages: vueReglages, Credit: vueCredit, Prelevements: vuePrelevements, Auto: vueAuto })[vue]();
+      ({ Accueil: vueAccueil, Depenses: vueDepenses, Recettes: vueRecettes, Energie: vueEnergie, Echeances: vueEcheances, Reglages: vueReglages, Credit: vueCredit, Prelevements: vuePrelevements, Auto: vueAuto, RecettesMens: vueRecettesMens })[vue]();
     } catch (e) {
       // Jamais d'écran blanc : le message s'affiche, avec un bouton pour tout recharger depuis le serveur.
       console.error(e);
@@ -672,7 +673,7 @@
     if (nouveauId) setTimeout(function () { nouveauId = null; }, 3000);
   }
   function aller(v) {
-    if (v !== vue && (v === 'Credit' || v === 'Prelevements' || v === 'Reglages')) retourVue = vue === 'Reglages' ? 'Accueil' : vue;
+    if (v !== vue && (v === 'Credit' || v === 'Prelevements' || v === 'RecettesMens' || v === 'Reglages')) retourVue = vue === 'Reglages' ? 'Accueil' : vue;
     vue = v;
     VUES.forEach(function (x) { el('vue' + x).hidden = x !== v; });
     dessiner();
@@ -903,7 +904,7 @@
     var total = somme(liste);
     var auj = aujourdhui(), dejaPaye = somme(liste.filter(function (x) { return x.date <= auj; }));
     var parMois = MOIS.map(function (_, i) { return totalMois(D.depenses, a + '-' + ('0' + (i + 1)).slice(-2)); });
-    var nbRec = (D.recurrentes || []).filter(function (r) { return r.actif !== 'non'; }).length;
+    var nbRec = (D.recurrentes || []).filter(function (r) { return r.actif !== 'non' && !estRecetteMens(r); }).length;
     el('vueDepenses').innerHTML =
       '<h1>Dépenses</h1><p class="sous">' + h(D.reglages.nom || 'Metz') + '</p>' +
       selecteurAnnee(a, 'annee') +
@@ -936,7 +937,7 @@
       '<div class="tuile"><div class="t">Moyenne par mois</div><div class="v">' + euros(total / moisEcoules) + '</div></div>' +
       '<div class="tuile"><div class="t">Dépenses payées ' + a + '</div><div class="v">' + euros(dep) + '</div></div>' +
       '<div class="tuile"><div class="t">Solde ' + a + '</div><div class="v ' + (total - dep >= 0 ? 'vert' : 'rouge') + '">' + euros(total - dep) + '</div></div></div>' +
-      '<button type="button" class="btn principal" id="btnNouvelleRec" style="width:100%;margin-top:14px">+ Nouvelle recette</button>' +
+      '<div class="actions" style="margin-top:14px"><button type="button" class="btn principal" id="btnNouvelleRec">+ Recette</button><button type="button" class="btn" data-aller="RecettesMens">🔁 Mensuelles (' + (D.recurrentes || []).filter(function (r) { return r.actif !== 'non' && estRecetteMens(r); }).length + ')</button></div>' +
       '<h2>Par mois</h2><div class="carte">' + graphBarres(parMois, '#16a34a', function (v) { return euros(v, 0); }, MOIS.map(function (m) { return m.charAt(0).toUpperCase(); }), a === new Date().getFullYear() ? new Date().getMonth() : -1) + '</div>' +
       blocCategories(D.recettes, catRecette, modeCatRec, moisCatRec, 'r', a) +
       (liste.length ? listeParMois(liste, ligneRecette, '+') : '<div class="vide" style="margin-top:16px">Aucune recette en ' + a + '.<br>Touchez « + Nouvelle recette » pour en ajouter une.</div>');
@@ -1099,20 +1100,33 @@
     if (r.dates) { var l = String(r.dates).split(/[\s,;]+/).filter(Boolean); return l.length + ' date' + (l.length > 1 ? 's' : '') + ' : ' + l.map(dateCourte).slice(0, 3).join(', ') + (l.length > 3 ? '…' : '') + ' ' + (l.length ? l[l.length - 1].slice(0, 4) : ''); }
     return 'le ' + Number(String(r.debut).slice(8, 10)) + ' de chaque mois' + (r.fin ? ' jusqu\'en ' + moisAnnee(r.fin) : ', sans fin') + (r.debut ? ' · depuis ' + moisAnnee(r.debut) : '');
   }
+  function estRecetteMens(r) { return r.sens === 'recette'; }
+  function ligneMensuel(r) {
+    var c = estRecetteMens(r) ? catRecette(r.categorie) : categorie(r.categorie);
+    return '<div class="ligne" data-recur="' + h(r.id) + '"' + (r.actif === 'non' ? ' style="opacity:.5"' : '') + '><div class="ico" style="background:' + c.coul + '22">' + c.ico + '</div>' +
+      '<div class="milieu"><div class="titre">' + h(r.libelle) + '</div><div class="detail" style="white-space:normal">' + h(texteRecurrente(r)) + (r.actif === 'non' ? ' · en pause' : '') + '</div></div>' +
+      '<div class="droite"' + (estRecetteMens(r) ? ' style="color:#16a34a"' : '') + '>' + (estRecetteMens(r) ? '+' : '') + euros(r.montant) + '</div></div>';
+  }
+  function vueRecettesMens() {
+    var recs = (D.recurrentes || []).filter(estRecetteMens).sort(function (a, b) { return (a.actif === 'non') - (b.actif === 'non') || num(b.montant) - num(a.montant); });
+    var mensuel = recs.filter(function (r) { return r.actif !== 'non' && !r.dates; }).reduce(function (s, r) { return s + num(r.montant); }, 0);
+    el('vueRecettesMens').innerHTML =
+      '<div class="haut"><h1 style="margin:0">Recettes mensuelles</h1>' + retour('btnRetourRecM', 'Recettes') + '</div>' +
+      '<p class="sous">Ajoutées automatiquement dans les recettes. Modifier une recette mensuelle change les mois à venir, pas les mois passés.</p>' +
+      '<div class="tuile" style="margin-bottom:14px"><div class="t">Recettes mensuelles</div><div class="v vert">' + euros(mensuel) + ' / mois</div></div>' +
+      '<button type="button" class="btn principal" id="btnNouvelleRecM" style="width:100%;margin-bottom:14px">+ Nouvelle recette mensuelle</button>' +
+      (recs.length ? '<div class="liste">' + recs.map(ligneMensuel).join('') + '</div>' : '<div class="vide">Aucune recette mensuelle.</div>');
+    el('btnNouvelleRecM').onclick = function () { formRecurrente({ sens: 'recette', categorie: 'salaire' }); };
+  }
   function vuePrelevements() {
-    var recs = (D.recurrentes || []).slice().sort(function (a, b) { return (a.actif === 'non') - (b.actif === 'non') || num(b.montant) - num(a.montant); });
+    var recs = (D.recurrentes || []).filter(function (r) { return !estRecetteMens(r); }).sort(function (a, b) { return (a.actif === 'non') - (b.actif === 'non') || num(b.montant) - num(a.montant); });
     var mensuel = recs.filter(function (r) { return r.actif !== 'non' && !r.dates; }).reduce(function (s, r) { return s + num(r.montant); }, 0);
     el('vuePrelevements').innerHTML =
       '<div class="haut"><h1 style="margin:0">Prélèvements</h1>' + retour('btnRetourPrel', 'Depenses') + '</div>' +
       '<p class="sous">Créés automatiquement dans les dépenses. Modifier un prélèvement change les mois à venir, pas les mois passés.</p>' +
       '<div class="tuile" style="margin-bottom:14px"><div class="t">Prélèvements mensuels</div><div class="v">' + euros(mensuel) + ' / mois</div></div>' +
       '<button type="button" class="btn principal" id="btnNouveauPrel" style="width:100%;margin-bottom:14px">+ Nouveau prélèvement</button>' +
-      (recs.length ? '<div class="liste">' + recs.map(function (r) {
-        var c = categorie(r.categorie);
-        return '<div class="ligne" data-recur="' + h(r.id) + '"' + (r.actif === 'non' ? ' style="opacity:.5"' : '') + '><div class="ico" style="background:' + c.coul + '22">' + c.ico + '</div>' +
-          '<div class="milieu"><div class="titre">' + h(r.libelle) + '</div><div class="detail" style="white-space:normal">' + h(texteRecurrente(r)) + (r.actif === 'non' ? ' · en pause' : '') + '</div></div>' +
-          '<div class="droite">' + euros(r.montant) + '</div></div>';
-      }).join('') + '</div>' : '<div class="vide">Aucun prélèvement.</div>');
+      (recs.length ? '<div class="liste">' + recs.map(ligneMensuel).join('') + '</div>' : '<div class="vide">Aucun prélèvement.</div>');
     el('btnNouveauPrel').onclick = function () { formRecurrente({}); };
   }
 
@@ -1589,19 +1603,19 @@
     return { dates: res.sort(), mauvaise: mauvaise };
   }
   function formRecurrente(x) {
-    var neuf = !x.id, precis = !!x.dates;
+    var neuf = !x.id, precis = !!x.dates, rec = x.sens === 'recette', CATS = rec ? CAT_RECETTES : CATEGORIES;
     var datesTexte = x.dates ? String(x.dates).split(/[\s,;]+/).filter(Boolean).map(function (d) { return d.split('-').reverse().join('/'); }).join(', ') : '';
-    ouvrir('<h3>' + (neuf ? 'Nouveau prélèvement' : 'Modifier le prélèvement') + '</h3>' +
-      '<div class="champ"><label>Libellé</label><input id="pLib" type="text" placeholder="ex. MAAF, Netflix" value="' + h(x.libelle || '') + '"></div>' +
+    ouvrir('<h3>' + (rec ? (neuf ? 'Nouvelle recette mensuelle' : 'Modifier la recette mensuelle') : (neuf ? 'Nouveau prélèvement' : 'Modifier le prélèvement')) + '</h3>' +
+      '<div class="champ"><label>Libellé</label><input id="pLib" type="text" placeholder="' + (rec ? 'ex. Salaire, Partage frais maison' : 'ex. MAAF, Netflix') + '" value="' + h(x.libelle || '') + '"></div>' +
       '<div class="duo"><div class="champ"><label>Montant (€)</label><input id="pMontant" type="text" inputmode="decimal" placeholder="0,00" value="' + texteNombre(x.montant) + '"></div>' +
-      '<div class="champ"><label>Catégorie</label><select id="pCat">' + CATEGORIES.map(function (c) { return '<option value="' + c.id + '"' + (c.id === (x.categorie || 'autre') ? ' selected' : '') + '>' + c.ico + ' ' + h(c.nom) + '</option>'; }).join('') + '</select></div></div>' +
+      '<div class="champ"><label>Catégorie</label><select id="pCat">' + CATS.map(function (c) { return '<option value="' + c.id + '"' + (c.id === (x.categorie || 'autre') ? ' selected' : '') + '>' + c.ico + ' ' + h(c.nom) + '</option>'; }).join('') + '</select></div></div>' +
       '<div class="bascule" style="margin-bottom:12px"><button type="button" id="pMensuel" class="' + (precis ? '' : 'actif') + '">Chaque mois</button><button type="button" id="pPrecis" class="' + (precis ? 'actif' : '') + '">Dates précises</button></div>' +
-      '<div id="pBlocMensuel"' + (precis ? ' hidden' : '') + '><div class="duo"><div class="champ"><label>Premier prélèvement</label><input id="pDebut" type="date" value="' + h(x.debut || aujourdhui()) + '"></div>' +
-      '<div class="champ"><label>Dernier (vide = sans fin)</label><input id="pFin" type="date" value="' + h(x.fin || '') + '"></div></div></div>' +
+      '<div id="pBlocMensuel"' + (precis ? ' hidden' : '') + '><div class="duo"><div class="champ"><label>' + (rec ? 'Première fois' : 'Premier prélèvement') + '</label><input id="pDebut" type="date" value="' + h(x.debut || aujourdhui()) + '"></div>' +
+      '<div class="champ"><label>' + (rec ? 'Dernière fois' : 'Dernier') + ' (vide = sans fin)</label><input id="pFin" type="date" value="' + h(x.fin || '') + '"></div></div></div>' +
       '<div id="pBlocPrecis"' + (precis ? '' : ' hidden') + '><div class="champ"><label>Dates (jj/mm/aaaa, séparées par des virgules)</label><textarea id="pDates" placeholder="22/01/2027, 22/02/2027">' + h(datesTexte) + '</textarea></div></div>' +
       '<div class="duo"><div class="champ"><label>État</label><select id="pActif"><option value="oui"' + (x.actif !== 'non' ? ' selected' : '') + '>Actif</option><option value="non"' + (x.actif === 'non' ? ' selected' : '') + '>En pause</option></select></div>' +
       '<div class="champ"><label>Note</label><input id="pNote" type="text" placeholder="facultatif" value="' + h(x.note || '') + '"></div></div>' +
-      '<p class="petit" style="margin:0 4px 12px">Les dépenses à venir sont créées ou mises à jour automatiquement ; les mois déjà passés ne changent pas.</p>' +
+      '<p class="petit" style="margin:0 4px 12px">Les ' + (rec ? 'recettes' : 'dépenses') + ' à venir sont créées ou mises à jour automatiquement ; les mois déjà passés ne changent pas.</p>' +
       '<div class="actions">' + (neuf ? '' : '<button type="button" class="btn danger" id="pSuppr">Supprimer</button>') + '<button type="button" class="btn principal" id="pOk">' + (neuf ? 'Ajouter' : 'Enregistrer') + '</button></div>');
     var modePrecis = precis;
     el('pMensuel').onclick = function () { modePrecis = false; el('pMensuel').className = 'actif'; el('pPrecis').className = ''; el('pBlocMensuel').hidden = false; el('pBlocPrecis').hidden = true; };
@@ -1610,7 +1624,7 @@
       var m = nombreSaisi('pMontant');
       if (!val('pLib')) { message('Indiquez un libellé.'); return; }
       if (m === null || !isFinite(m)) { message('Indiquez un montant.'); return; }
-      var o = { id: x.id || '', libelle: val('pLib'), montant: m, categorie: val('pCat'), actif: val('pActif'), note: val('pNote'), debut: '', fin: '', dates: '' };
+      var o = { sens: rec ? 'recette' : '', id: x.id || '', libelle: val('pLib'), montant: m, categorie: val('pCat'), actif: val('pActif'), note: val('pNote'), debut: '', fin: '', dates: '' };
       if (modePrecis) {
         var l = lireDates(val('pDates'));
         if (l.mauvaise) { message('Date non comprise : ' + l.mauvaise); return; }
@@ -1621,10 +1635,10 @@
         o.debut = val('pDebut'); o.fin = val('pFin');
         if (o.fin && o.fin < o.debut) { message('Le dernier prélèvement est avant le premier.'); return; }
       }
-      ecrireServeur('enregistrerRecurrente', [o], neuf ? 'Prélèvement ajouté' : 'Prélèvement modifié');
+      ecrireServeur('enregistrerRecurrente', [o], rec ? (neuf ? 'Recette mensuelle ajoutée' : 'Recette mensuelle modifiée') : (neuf ? 'Prélèvement ajouté' : 'Prélèvement modifié'));
     };
     if (!neuf) el('pSuppr').onclick = function () {
-      if (confirm('Supprimer le prélèvement « ' + x.libelle + ' » ?\nLes dépenses déjà passées restent ; celles à venir sont retirées.')) ecrireServeur('supprimerRecurrente', [x.id], 'Prélèvement supprimé');
+      if (confirm('Supprimer « ' + x.libelle + ' » ?\nLes ' + (rec ? 'recettes' : 'dépenses') + ' déjà passées restent ; celles à venir sont retirées.')) ecrireServeur('supprimerRecurrente', [x.id], rec ? 'Recette mensuelle supprimée' : 'Prélèvement supprimé');
     };
   }
 

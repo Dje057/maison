@@ -217,4 +217,22 @@ test('carnet auto : véhicule, dépense, échéance ; liens gardés ; suppressio
   assert.throws(() => g.api.enregistrerAuto([{ id: 'mauvais id', kind: 'veh' }]), /Rien/);
 });
 
+test('recette mensuelle : une recette chaque 15 du mois, modifiable pour l\'avenir', () => {
+  const g = fauxGoogle(copie(), { proprietes: PROPS_REELLES });
+  const avant = g.api.toutLire();
+  const depAvant = avant.depenses.length;
+  let d = g.api.enregistrerRecurrente({ sens: 'recette', libelle: 'Partage frais maison', categorie: 'autre', montant: 190, debut: '2026-12-15', fin: '', dates: '', actif: 'oui', note: '' });
+  const rc = d.recurrentes.find(r => r.libelle === 'Partage frais maison');
+  assert.strictEqual(rc.sens, 'recette');
+  const mens = d.recettes.filter(x => x.rec === rc.id);
+  assert.ok(mens.length >= 12, 'au moins 12 mois : ' + mens.length);
+  assert.ok(mens.every(x => x.date.slice(8) === '15' && x.montant === 190));
+  assert.strictEqual(d.depenses.length, depAvant, 'aucune dépense créée');
+  d = g.api.enregistrerRecurrente(Object.assign({}, rc, { montant: 200 }));
+  const apres = d.recettes.filter(x => x.rec === rc.id);
+  assert.ok(apres.filter(x => x.date > '2026-12-31').every(x => x.montant === 200), 'mois à venir changés');
+  d = g.api.supprimerRecurrente(rc.id);
+  assert.ok(!d.recurrentes.some(r => r.id === rc.id));
+});
+
 console.log('\n' + n + ' tests réussis.');

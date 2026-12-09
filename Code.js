@@ -18,10 +18,10 @@ const TAILLE_MAX_PDF = 15 * 1024 * 1024;
 // Les nouvelles colonnes sont toujours ajoutées à la fin, pour que les anciennes lignes restent justes.
 const TABLES = {
   depenses:    ['id', 'date', 'categorie', 'libelle', 'montant', 'note', 'cree', 'rec'],
-  recettes:    ['id', 'date', 'categorie', 'libelle', 'montant', 'note', 'cree'],
+  recettes:    ['id', 'date', 'categorie', 'libelle', 'montant', 'note', 'cree', 'rec'],
   releves:     ['id', 'date', 'energie', 'index', 'note', 'cree', 'hpBleu', 'hcBleu', 'hpBlanc', 'hcBlanc', 'hpRouge', 'hcRouge'],
   echeances:   ['id', 'titre', 'type', 'date', 'repetition', 'montant', 'note', 'fait', 'cree'],
-  recurrentes: ['id', 'libelle', 'categorie', 'montant', 'debut', 'fin', 'dates', 'actif', 'jusqua', 'note', 'cree'],
+  recurrentes: ['id', 'libelle', 'categorie', 'montant', 'debut', 'fin', 'dates', 'actif', 'jusqua', 'note', 'cree', 'sens'],
   documents:   ['id', 'nom', 'energie', 'type', 'date', 'montant', 'fichier', 'apercu', 'cree'],
   // Carnet auto : véhicules (veh), dépenses (ent) et échéances d'entretien (rem), détails en JSON.
   auto:        ['id', 'kind', 'vid', 'json', 'cree'],
@@ -331,17 +331,19 @@ function horizon_() { const d = new Date(); d.setFullYear(d.getFullYear() + 1); 
 // Crée les dépenses prévues qui manquent (après « jusqua ») ; seulement pour les prélèvements donnés, ou tous.
 function genererRecurrentes_(seulement) {
   const recs = lireTable_('recurrentes'), horizon = horizon_(), maintenant = new Date().toISOString();
-  const lignes = [], majs = {};
+  const lignes = [], lignesRec = [], majs = {};
   recs.forEach(rc => {
     if (seulement && !seulement[rc.id]) return;
     if (rc.actif === 'non') return;
     const dates = datesRecurrente_(rc, horizon).filter(d => !rc.jusqua || d > rc.jusqua);
     if (!dates.length) return;
-    dates.forEach(d => lignes.push(ligne_('depenses', { id: nouvelId_(), date: d, categorie: rc.categorie, libelle: rc.libelle, montant: rc.montant,
-      note: rc.note || (rc.fin ? 'Prélèvement mensuel (jusqu\'au ' + rc.fin.split('-').reverse().join('/') + ')' : 'Prélèvement automatique'), cree: maintenant, rec: rc.id })));
+    const recette = rc.sens === 'recette';
+    dates.forEach(d => (recette ? lignesRec : lignes).push(ligne_(recette ? 'recettes' : 'depenses', { id: nouvelId_(), date: d, categorie: rc.categorie, libelle: rc.libelle, montant: rc.montant,
+      note: rc.note || (recette ? 'Recette mensuelle' : rc.fin ? 'Prélèvement mensuel (jusqu\'au ' + rc.fin.split('-').reverse().join('/') + ')' : 'Prélèvement automatique'), cree: maintenant, rec: rc.id })));
     majs[rc.id] = dates[dates.length - 1];
   });
   ajouterLignes_('depenses', lignes);
+  if (lignesRec.length) ajouterLignes_('recettes', lignesRec);
   if (Object.keys(majs).length) reecrireTable_('recurrentes', lireTable_('recurrentes').map(r => majs[r.id] ? Object.assign({}, r, { jusqua: majs[r.id] }) : r));
 }
 // Une fois par jour au plus : imports et mensualités à venir.
@@ -363,6 +365,13 @@ function entretienQuotidien_() {
   });
 }
 
+// Retire les lignes à venir (dépenses ou recettes) créées par un mensuel.
+function retirerAVenir_(id, auj) {
+  ['depenses', 'recettes'].forEach(t => {
+    const l = lireTable_(t), garde = l.filter(x => !(x.rec === id && x.date > auj));
+    if (garde.length !== l.length) reecrireTable_(t, garde);
+  });
+}
 function enregistrerRecurrente(obj) {
   viderCache_();
   verrou_(() => {
@@ -374,7 +383,7 @@ function enregistrerRecurrente(obj) {
       const ancien = recs.find(r => r.id === String(o.id));
       if (!ancien) throw new Error('Prélèvement introuvable, rechargez l\'appli.');
       // Les dépenses déjà passées restent ; celles à venir sont refaites avec les nouvelles valeurs.
-      reecrireTable_('depenses', lireTable_('depenses').filter(x => !(x.rec === ancien.id && x.date > auj)));
+      retirerAVenir_(ancien.id, auj);
       const nouveau = Object.assign({}, ancien, o, { id: ancien.id, cree: ancien.cree, jusqua: ancien.jusqua && ancien.jusqua < auj ? ancien.jusqua : auj });
       reecrireTable_('recurrentes', recs.map(r => r.id === ancien.id ? nouveau : r));
       genererRecurrentes_({ [ancien.id]: true });
@@ -390,7 +399,7 @@ function supprimerRecurrente(id) {
   viderCache_();
   verrou_(() => {
     const auj = aujourdhui_();
-    reecrireTable_('depenses', lireTable_('depenses').filter(x => !(x.rec === String(id) && x.date > auj)));
+    retirerAVenir_(String(id), auj);
     reecrireTable_('recurrentes', lireTable_('recurrentes').filter(r => r.id !== String(id)));
   });
   return toutLire();
