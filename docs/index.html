@@ -129,7 +129,7 @@
   /* Barre du bas */
   nav { position:fixed; left:0; right:0; bottom:0; background:rgba(255,255,255,.92); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
     border-top:1px solid #dbe9ed; padding:8px 8px calc(8px + env(safe-area-inset-bottom)); z-index:20; }
-  nav .dedans { max-width:560px; margin:0 auto; display:grid; grid-template-columns:1fr 1fr 1fr 1.2fr 1.5fr 1.5fr; align-items:end; }
+  nav .dedans { max-width:560px; margin:0 auto; display:grid; grid-template-columns:repeat(7, 1fr); align-items:end; }
   nav button { border:0; background:none; display:flex; flex-direction:column; align-items:center; gap:3px; font-size:10.5px; color:#9097a3; cursor:pointer; padding:4px 0; white-space:nowrap; }
   nav button svg { width:24px; height:24px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
   nav button.actif { color:var(--accent); font-weight:700; }
@@ -229,6 +229,7 @@
   <section class="page" id="vueCredit" hidden></section>
   <section class="page" id="vuePrelevements" hidden></section>
   <section class="page" id="vueRecettesMens" hidden></section>
+  <section class="page" id="vueSolde" hidden></section>
   <section class="page" id="vueAuto" hidden></section>
 </main>
 
@@ -238,6 +239,7 @@
     <button type="button" data-vue="Depenses"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h4"/></svg>Dépenses</button>
     <button type="button" data-vue="Recettes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 9.8c0-1.2 1.1-2 2.5-2s2.5.8 2.5 1.9c0 2.6-5 1.4-5 4.2 0 1.1 1.1 1.9 2.5 1.9s2.5-.8 2.5-2"/></svg>Recettes</button>
     <button type="button" class="plus" id="btnPlus" aria-label="Ajouter"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button type="button" data-vue="Solde"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M16 13h2M3 10h18M7 6V4h10v2"/></svg>Reste</button>
     <button type="button" data-vue="Energie"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Énergie</button>
     <button type="button" data-vue="Echeances"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Échéances</button>
   </div>
@@ -702,11 +704,11 @@
     '</svg>';
 
   // ---------- Vues ----------
-  var VUES = ['Accueil', 'Depenses', 'Recettes', 'Energie', 'Echeances', 'Reglages', 'Credit', 'Prelevements', 'Auto', 'RecettesMens'];
+  var VUES = ['Accueil', 'Depenses', 'Recettes', 'Energie', 'Echeances', 'Reglages', 'Credit', 'Prelevements', 'Auto', 'RecettesMens', 'Solde'];
   function dessiner() {
     if (!D) return;
     try {
-      ({ Accueil: vueAccueil, Depenses: vueDepenses, Recettes: vueRecettes, Energie: vueEnergie, Echeances: vueEcheances, Reglages: vueReglages, Credit: vueCredit, Prelevements: vuePrelevements, Auto: vueAuto, RecettesMens: vueRecettesMens })[vue]();
+      ({ Accueil: vueAccueil, Depenses: vueDepenses, Recettes: vueRecettes, Energie: vueEnergie, Echeances: vueEcheances, Reglages: vueReglages, Credit: vueCredit, Prelevements: vuePrelevements, Auto: vueAuto, RecettesMens: vueRecettesMens, Solde: vueSolde })[vue]();
     } catch (e) {
       // Jamais d'écran blanc : le message s'affiche, avec un bouton pour tout recharger depuis le serveur.
       console.error(e);
@@ -786,30 +788,70 @@
   }
 
   // Ce qui reste dans le mois : recettes moins dépenses, au fil des prélèvements et des rentrées.
-  function blocReste(mois) {
+  // Reste à vivre d'un mois : recettes moins dépenses, au fil des prélèvements et des rentrées.
+  function calcReste(mois) {
     var auj = aujourdhui();
     var mv = recettesBudget().filter(function (x) { return String(x.date).slice(0, 7) === mois; }).map(function (x) { return { date: x.date, lib: (x.libelle || catRecette(x.categorie).nom) + (x.verse ? ' (versé le ' + Number(x.verse.slice(8, 10)) + ' ' + MOIS[Number(x.verse.slice(5, 7)) - 1] + ')' : ''), m: num(x.montant) }; })
       .concat(D.depenses.filter(function (x) { return String(x.date).slice(0, 7) === mois; }).map(function (x) { return { date: x.date, lib: x.libelle || categorie(x.categorie).nom, m: -num(x.montant) }; }))
       .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : b.m - a.m; });
-    if (!mv.length) return '';
-    var solde = 0, aujS = 0, entrees = 0, sorties = 0, coupe = false, lignes = '';
-    mv.forEach(function (x) {
-      solde += x.m; if (x.m > 0) entrees += x.m; else sorties -= x.m;
-      if (x.date <= auj) aujS = solde;
-      if (x.date > auj && !coupe) { coupe = true; lignes += '<div class="petit" style="text-align:center;padding:8px 0;color:var(--accent);font-weight:700">— aujourd\'hui —</div>'; }
+    var o = { mv: mv, aujS: 0, fin: 0, entrees: 0, sorties: 0, auj: auj, courant: mois === auj.slice(0, 7), passe: mois < auj.slice(0, 7) };
+    mv.forEach(function (x) { o.fin += x.m; x.solde = o.fin; if (x.m > 0) o.entrees += x.m; else o.sorties -= x.m; if (x.date <= auj) o.aujS = o.fin; });
+    return o;
+  }
+  function couleurSolde(v) { return v < 0 ? '#e11d48' : '#16a34a'; }
+  function courbeReste(o, mois) {
+    if (o.mv.length < 2) return '';
+    var y = Number(mois.slice(0, 4)), m = Number(mois.slice(5, 7)), nbJ = new Date(y, m, 0).getDate();
+    var pts = [[1, 0]]; o.mv.forEach(function (x) { pts.push([Number(x.date.slice(8, 10)), x.solde]); });
+    var vals = pts.map(function (p) { return p[1]; }), max = Math.max.apply(null, vals.concat([0])), min = Math.min.apply(null, vals.concat([0]));
+    var L = 340, H = 120, X = function (j) { return 6 + (j - 1) / Math.max(1, nbJ - 1) * (L - 12); }, Y = function (v) { return 8 + (max - v) / Math.max(1, max - min) * (H - 16); };
+    var d = 'M' + X(1).toFixed(1) + ' ' + Y(0).toFixed(1), prec = 0;
+    pts.slice(1).forEach(function (p) { d += ' H' + X(p[0]).toFixed(1) + ' V' + Y(p[1]).toFixed(1); prec = p[1]; });
+    d += ' H' + X(nbJ).toFixed(1);
+    var jAuj = o.courant ? Number(o.auj.slice(8, 10)) : 0;
+    return '<svg viewBox="0 0 ' + L + ' ' + (H + 16) + '" style="width:100%;height:auto;display:block;margin:4px 0 10px" role="img" aria-label="Évolution de ce qui reste dans le mois">' +
+      '<line x1="0" x2="' + L + '" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" stroke="#cbd5e1" stroke-dasharray="4 4"/>' +
+      (jAuj ? '<line x1="' + X(jAuj).toFixed(1) + '" x2="' + X(jAuj).toFixed(1) + '" y1="0" y2="' + H + '" stroke="var(--accent)" stroke-width="1.5"/><text x="' + X(jAuj).toFixed(1) + '" y="' + (H + 13) + '" font-size="10" text-anchor="middle" fill="var(--accent)">aujourd\'hui</text>' : '') +
+      '<path d="' + d + '" fill="none" stroke="' + couleurSolde(o.fin) + '" stroke-width="2.5" stroke-linejoin="round"/>' +
+      '<text x="4" y="' + (H + 13) + '" font-size="10" fill="#64748b">1</text><text x="' + (L - 4) + '" y="' + (H + 13) + '" font-size="10" text-anchor="end" fill="#64748b">' + nbJ + '</text></svg>';
+  }
+  function listeReste(o) {
+    var coupe = false, lignes = '';
+    o.mv.forEach(function (x) {
+      var futur = x.date > o.auj;
+      if (futur && !coupe && o.courant) { coupe = true; lignes += '<div class="petit" style="text-align:center;padding:8px 0;color:var(--accent);font-weight:700">— aujourd\'hui —</div>'; }
       var d = new Date(x.date + 'T12:00:00');
-      lignes += '<div style="display:flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap;padding:9px 0;border-bottom:1px solid var(--trait)' + (x.date > auj ? ';opacity:.6' : '') + '">' +
+      lignes += '<div style="display:flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap;padding:9px 0;border-bottom:1px solid var(--trait)' + (futur ? ';opacity:.6' : '') + '">' +
         '<div class="petit" style="width:40px;line-height:1.15;white-space:normal">' + d.getDate() + ' ' + MOIS[d.getMonth()] + '</div>' +
         '<div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + h(x.lib) + '</div>' +
         '<div style="font-weight:600;' + (x.m > 0 ? 'color:#16a34a' : '') + '">' + (x.m > 0 ? '+' : '−') + euros(Math.abs(x.m)) + '</div>' +
-        '<div style="min-width:78px;text-align:right;font-weight:700;color:' + (solde < 0 ? '#e11d48' : '#16a34a') + '">' + euros(solde) + '</div></div>';
+        '<div style="min-width:78px;text-align:right;font-weight:700;color:' + couleurSolde(x.solde) + '">' + euros(x.solde) + '</div></div>';
     });
-    var nomMois = new Date(mois + '-15T12:00:00').toLocaleDateString('fr-FR', { month: 'long' });
-    return '<h2>Ce qui me reste en ' + nomMois + '</h2><div class="carte">' +
-      '<div class="tuiles deux" style="margin:0 0 10px"><div class="tuile"><div class="t">Aujourd\'hui</div><div class="v" style="color:' + (aujS < 0 ? '#e11d48' : '#16a34a') + '">' + euros(aujS) + '</div></div>' +
-      '<div class="tuile"><div class="t">Fin du mois (prévu)</div><div class="v" style="color:' + (solde < 0 ? '#e11d48' : '#16a34a') + '">' + euros(solde) + '</div></div></div>' +
-      '<div class="petit" style="margin-bottom:6px">Rentrées +' + euros(entrees) + ' · sorties −' + euros(sorties) + ' · dernière colonne = ce qui reste après chaque mouvement</div>' +
-      lignes + '</div>';
+    return lignes;
+  }
+  // Petit résumé sur l'accueil : il ouvre l'onglet « Reste à vivre ».
+  function resumeReste(mois) {
+    var o = calcReste(mois); if (!o.mv.length) return '';
+    return '<h2>Reste à vivre <span class="lien" data-aller="Solde">Détail ›</span></h2>' +
+      '<div class="tuiles deux" data-aller="Solde" style="cursor:pointer"><div class="tuile"><div class="t">Aujourd\'hui</div><div class="v" style="color:' + couleurSolde(o.aujS) + '">' + euros(o.aujS) + '</div></div>' +
+      '<div class="tuile"><div class="t">Fin du mois (prévu)</div><div class="v" style="color:' + couleurSolde(o.fin) + '">' + euros(o.fin) + '</div></div></div>';
+  }
+  var moisSolde = null;
+  function vueSolde() {
+    if (!moisSolde) moisSolde = moisCle(0);
+    var mois = moisSolde, o = calcReste(mois), peutReculer = decalerMois(mois, -1) >= ANNEE_MIN + '-01';
+    el('vueSolde').innerHTML =
+      '<h1>Reste à vivre</h1><p class="sous">Recettes moins dépenses du mois, au fil des prélèvements et des rentrées.</p>' +
+      '<div class="annees"><button type="button" data-smois="-1"' + (peutReculer ? '' : ' disabled style="opacity:.3"') + '>‹</button><button type="button" class="actif">' + h(nomMoisLong(mois)) + '</button><button type="button" data-smois="1">›</button></div>' +
+      (o.mv.length ?
+        '<div class="tuiles deux">' + (o.courant ? '<div class="tuile"><div class="t">Aujourd\'hui</div><div class="v" style="color:' + couleurSolde(o.aujS) + '">' + euros(o.aujS) + '</div></div>' : '') +
+        '<div class="tuile"><div class="t">' + (o.passe ? 'Reste en fin de mois' : 'Fin du mois (prévu)') + '</div><div class="v" style="color:' + couleurSolde(o.fin) + '">' + euros(o.fin) + '</div></div>' +
+        '<div class="tuile"><div class="t">Rentrées</div><div class="v vert">+' + euros(o.entrees) + '</div></div>' +
+        '<div class="tuile"><div class="t">Sorties</div><div class="v">−' + euros(o.sorties) + '</div></div></div>' +
+        '<h2>Au fil du mois</h2><div class="carte">' + courbeReste(o, mois) +
+        '<div class="petit" style="margin-bottom:4px">Dernière colonne : ce qui reste après chaque mouvement.</div>' + listeReste(o) + '</div>'
+        : '<div class="vide" style="margin-top:16px">Rien en ' + h(nomMoisLong(mois)) + ' pour l\'instant.</div>');
+    el('vueSolde').querySelectorAll('[data-smois]').forEach(function (b) { b.onclick = function () { moisSolde = decalerMois(moisSolde, Number(b.getAttribute('data-smois'))); dessiner(); }; });
   }
   function vueAccueil() {
     var r = D.reglages, mois = moisCle(0), total = totalMois(D.depenses, mois), avant = totalMois(D.depenses, moisCle(-1));
@@ -853,7 +895,7 @@
       '<h2>Voiture <span class="lien" data-aller="Auto">Carnet auto ›</span></h2>' + carteAuto() +
       '<h2>Prochaines échéances <span class="lien" data-aller="Echeances">Tout voir ›</span></h2>' +
       (prochaines.length ? '<div class="liste">' + prochaines.map(function (x) { return x.html; }).join('') + '</div>' : '<div class="vide">Rien de prévu dans les 2 mois.</div>') +
-      blocReste(mois);
+      resumeReste(mois);
     if (el('rappelNotif')) el('rappelNotif').onclick = function () {
       message('Activation…');
       activerNotifications().then(function () { dessiner(); message('Notifications activées'); }).catch(function (e) { alert(e.message); });
