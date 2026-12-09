@@ -129,11 +129,11 @@
   /* Barre du bas */
   nav { position:fixed; left:0; right:0; bottom:0; background:rgba(255,255,255,.92); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
     border-top:1px solid #eceef3; padding:8px 8px calc(8px + env(safe-area-inset-bottom)); z-index:20; }
-  nav .dedans { max-width:560px; margin:0 auto; display:grid; grid-template-columns:repeat(6, 1fr); align-items:end; }
-  nav button { border:0; background:none; display:flex; flex-direction:column; align-items:center; gap:3px; font-size:11px; color:#9097a3; cursor:pointer; padding:4px 0; }
+  nav .dedans { max-width:560px; margin:0 auto; display:grid; grid-template-columns:repeat(7, 1fr); align-items:end; }
+  nav button { border:0; background:none; display:flex; flex-direction:column; align-items:center; gap:3px; font-size:10.5px; color:#9097a3; cursor:pointer; padding:4px 0; white-space:nowrap; }
   nav button svg { width:24px; height:24px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
   nav button.actif { color:var(--accent); font-weight:700; }
-  nav .plus { width:58px; height:58px; border-radius:20px; background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; margin:-28px auto 0;
+  nav .plus { width:58px; height:58px; border-radius:20px; background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; margin:-46px auto 0;
     box-shadow:0 10px 22px rgba(79,70,229,.40); justify-content:center; }
   nav .plus svg { width:27px; height:27px; stroke-width:2.3; }
 
@@ -238,6 +238,7 @@
     <button type="button" class="plus" id="btnPlus" aria-label="Ajouter"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
     <button type="button" data-vue="Energie"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Énergie</button>
     <button type="button" data-vue="Echeances"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Échéances</button>
+    <button type="button" data-vue="Reglages"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Réglages</button>
   </div>
 </nav>
 
@@ -644,12 +645,21 @@
   var VUES = ['Accueil', 'Depenses', 'Recettes', 'Energie', 'Echeances', 'Reglages', 'Credit', 'Prelevements'];
   function dessiner() {
     if (!D) return;
-    ({ Accueil: vueAccueil, Depenses: vueDepenses, Recettes: vueRecettes, Energie: vueEnergie, Echeances: vueEcheances, Reglages: vueReglages, Credit: vueCredit, Prelevements: vuePrelevements })[vue]();
+    try {
+      ({ Accueil: vueAccueil, Depenses: vueDepenses, Recettes: vueRecettes, Energie: vueEnergie, Echeances: vueEcheances, Reglages: vueReglages, Credit: vueCredit, Prelevements: vuePrelevements })[vue]();
+    } catch (e) {
+      // Jamais d'écran blanc : le message s'affiche, avec un bouton pour tout recharger depuis le serveur.
+      console.error(e);
+      el('vue' + vue).innerHTML = '<h1>Oups</h1><div class="vide" style="text-align:left">Cet écran n\'a pas pu s\'afficher.<br><br><b>Message :</b> ' + h(e && e.message) +
+        '<br><span class="petit">' + h(String(e && e.stack || '').split('\n').slice(0, 2).join(' / ')) + '</span><br><br>Envoie une capture de cet écran à Claude.</div>' +
+        '<button type="button" class="btn principal" id="btnReparer" style="width:100%;margin-top:14px">🔄 Tout recharger</button>';
+      el('btnReparer').onclick = function () { ecrire(K_DONNEES, null); D = null; el('appli').hidden = true; el('ecranChargement').hidden = false; charger(true); };
+    }
     document.querySelectorAll('nav [data-vue]').forEach(function (b) { b.classList.toggle('actif', b.getAttribute('data-vue') === vue); });
     if (nouveauId) setTimeout(function () { nouveauId = null; }, 3000);
   }
   function aller(v) {
-    if (v !== vue && (v === 'Credit' || v === 'Prelevements' || v === 'Reglages')) retourVue = vue;
+    if (v !== vue && (v === 'Credit' || v === 'Prelevements' || v === 'Reglages')) retourVue = vue === 'Reglages' ? 'Accueil' : vue;
     vue = v;
     VUES.forEach(function (x) { el('vue' + x).hidden = x !== v; });
     dessiner();
