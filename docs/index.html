@@ -949,7 +949,7 @@
       '<div class="carte maisonCarte" style="margin-top:16px"><div class="ciel">' + MAISON_SVG + '</div>' +
       '<div class="etiquette">Résidence principale</div>' +
       '<div class="maisonNom"><div><b>' + h(r.nom || 'Metz') + '</b>' + (r.adresse ? '<div class="adresse">' + h(r.adresse) + '</div>' : '') + '</div>' +
-      (r.lienDrive ? '<a class="pilule" href="' + h(r.lienDrive) + '" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Drive ›</a>' : '') + '</div></div>' +
+      '</div></div>' +
       '<h2>Énergie <span class="lien" data-aller="Energie">Tout voir ›</span></h2><div class="liste">' +
       energies.map(function (x) {
         var e = x.e, d = x.d;
@@ -1350,6 +1350,7 @@
       '<div class="duo">' + champMD('debutAnneeGaz', '🔥 Gaz (Engie)') + champMD('debutAnneeElec', '⚡ Électricité (UEM)') + '</div>' + champMD('debutAnneeEau', '💧 Eau (Veolia)') + '</div>' +
       '<div class="actions" style="margin-top:18px"><button type="button" class="btn principal" id="btnSauver">Enregistrer</button></div>' +
       '<h2>Données</h2><div class="liste">' +
+      (r.lienDrive ? '<a class="ligne" href="' + h(r.lienDrive) + '" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><div class="ico" style="background:#2563eb22">📁</div><div class="milieu"><div class="titre">Ouvrir le dossier Google Drive</div><div class="detail">Factures, contrats et documents</div></div></a>' : '') +
       (D.url ? '<a class="ligne" href="' + h(D.url) + '" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><div class="ico" style="background:#16a34a22">📊</div><div class="milieu"><div class="titre">Ouvrir le fichier Google Sheets</div><div class="detail">Toutes les données de l\'appli</div></div></a>' : '') +
       '<a class="ligne" href="' + h(EDITEUR_SERVEUR) + '" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><div class="ico" style="background:#f59e0b22">🔑</div><div class="milieu"><div class="titre">Autoriser Drive</div><div class="detail" style="white-space:normal">Une seule fois si les PDF ne s\'ouvrent pas : lancer « autoriser »</div></div></a>' +
       '<div class="ligne" id="btnDeconnexion"><div class="ico" style="background:#e11d4822">🚪</div><div class="milieu"><div class="titre">Se déconnecter</div><div class="detail">' + h(lire('maisonEmail') || '') + '</div></div></div></div>' +
