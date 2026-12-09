@@ -31,18 +31,18 @@ const REGLAGES_DEFAUT = {
   nom: 'Metz',
   adresse: '',
   prenom: '',
-  // Électricité UEM, contrat Tempo : prix TTC du kWh du tarif réglementé au 1er août 2026 (à vérifier sur la facture UEM).
+  // Électricité UEM, contrat Tempo : prix TTC du kWh au 1er août 2026 (facture UEM du 14/09/2026 : prix HT + accise 0,03062 €, + TVA 20 %).
   prixBleuHP: '0.1654', prixBleuHC: '0.1356',
   prixBlancHP: '0.1921', prixBlancHC: '0.1536',
   prixRougeHP: '0.7295', prixRougeHC: '0.1615',
-  prixElec: '0.2516',   // prix moyen, seulement pour les anciens relevés sans couleurs
+  prixElec: '0.1662',   // prix moyen TTC hors abonnement (facture UEM 2025-2026), pour les anciens relevés sans couleurs
   prixGaz: '0.1053',    // € TTC par kWh, hors abonnement (facture Engie du 08/02/2026)
   prixEau: '3.22',      // € TTC par m³, hors abonnement (factures Veolia avril et octobre 2026)
   uniteGaz: 'kWh',
   coefGaz: '11.1',      // kWh par m³ de gaz (moyenne des factures Engie)
   // Début de l'année comptable de chaque échéancier (mois-jour)
   debutAnneeGaz: '02-09',   // Engie : du 09/02 au 08/02
-  debutAnneeElec: '09-01',  // UEM : de septembre à août (régularisation en septembre)
+  debutAnneeElec: '09-11',  // UEM : du 11/09 au 10/09 (facture UEM du 14/09/2026)
   debutAnneeEau: '03-27',   // Veolia : relevé fin mars, solde en avril
   // Crédit immobilier (la mensualité et la date de fin viennent du prélèvement « Crédit immobilier »)
   creditMensualite: '361.45',

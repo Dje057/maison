@@ -1101,7 +1101,7 @@
       '<div class="carte">' + champ('prenom', 'Votre prénom (pour « Bonjour »)') + champ('nom', 'Nom de la maison') + champ('adresse', 'Adresse', 'text', 'rue, code postal, Metz') +
       champ('lienDrive', 'Lien du dossier Google Drive (factures, documents)', 'url', 'https://drive.google.com/…') + '</div>' +
       '<h2>Électricité (Tempo, € par kWh)</h2><div class="carte">' +
-      '<p class="petit" style="margin:0 4px 12px">Tarif réglementé au 1er août 2026 : à comparer avec votre facture UEM.</p>' +
+      '<p class="petit" style="margin:0 4px 12px">Prix TTC au 1er août 2026, vérifiés sur la facture UEM du 14/09/2026.</p>' +
       TEMPO.map(function (t) { return '<div class="duo">' + champ('prix' + t.id + 'HP', '<span class="pastille" style="background:' + t.coul + '"></span>' + t.nom + ' heures pleines', 'number') + champ('prix' + t.id + 'HC', t.nom + ' heures creuses', 'number') + '</div>'; }).join('') +
       champ('prixElec', 'Prix moyen (anciens relevés sans couleurs)', 'number') + '</div>' +
       '<h2>Gaz et eau</h2><div class="carte"><div class="duo">' + champ('prixGaz', 'Gaz (€ par kWh)', 'number') + champ('coefGaz', 'Gaz : kWh par m³', 'number') + '</div>' +
