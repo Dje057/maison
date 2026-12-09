@@ -1,0 +1,9 @@
+# Clés : ajoutées par GitHub à la mise en ligne, jamais dans le dépôt
+.clasprc.json
+*.clasprc.json
+Secret.js
+Serveur.js
+connexion/Code.js
+serveur/Code.js
+node_modules/
+Thumbs.db

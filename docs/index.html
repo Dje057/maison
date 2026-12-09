@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Maison</title>
+<link rel="manifest" href="/maison/manifest.json">
+<link rel="icon" type="image/png" href="/maison/icone-192.png">
+<link rel="apple-touch-icon" href="/maison/icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Maison">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f3f4f8">
+<style>
+  /* Refonte du 08/12/2026 : style clair et moderne, cartes blanches, couleur principale indigo. */
+  :root {
+    --fond:#f3f4f8; --carte:#ffffff; --texte:#111827; --doux:#6b7280; --trait:#eceef3;
+    --accent:#4f46e5; --accent2:#7c3aed; --accent-pale:#eef2ff;
+    --ombre:0 1px 2px rgba(16,24,40,.04), 0 8px 24px rgba(16,24,40,.07);
+    --ombre-petite:0 1px 2px rgba(16,24,40,.05), 0 3px 12px rgba(16,24,40,.05);
+    --creux:inset 0 0 0 1px #e6e8ef;
+    --jaune:#f5c518; --vert:#16a34a; --rouge:#e11d48; --orange:#d97706; --bleu:#2563eb;
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; background:var(--fond); color:var(--texte);
+    font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, system-ui, sans-serif; }
+  body { min-height:100vh; padding-bottom:calc(96px + env(safe-area-inset-bottom)); }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  [hidden] { display:none !important; }
+  .page { max-width:560px; margin:0 auto; padding:calc(14px + env(safe-area-inset-top)) 16px 20px; }
+
+  /* En-têtes */
+  .haut { display:flex; align-items:center; justify-content:space-between; margin:6px 2px 16px; gap:12px; }
+  .bonjour { font-size:28px; font-weight:800; letter-spacing:-.6px; margin:0; }
+  .jour { color:var(--doux); font-size:14px; margin:2px 0 0; }
+  h1 { font-size:30px; font-weight:800; letter-spacing:-.7px; margin:4px 2px 4px; }
+  .sous { color:var(--doux); font-size:15px; margin:0 2px 16px; }
+  h2 { font-size:18px; font-weight:750; margin:26px 4px 12px; letter-spacing:-.2px; display:flex; align-items:center; justify-content:space-between; }
+  h2 a, h2 .lien { font-size:14px; font-weight:600; color:var(--accent); cursor:pointer; }
+  .rond { width:42px; height:42px; min-width:42px; border-radius:14px; border:0; background:var(--carte); box-shadow:var(--ombre-petite);
+    display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .rond svg { width:21px; height:21px; stroke:#374151; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+
+  /* Cartes */
+  .carte { background:var(--carte); border-radius:22px; box-shadow:var(--ombre); padding:18px; }
+  .maisonCarte { padding:12px 12px 16px; }
+  .ciel { background:linear-gradient(180deg,#e6efff 0%,#f4f8ff 60%,#ffffff 100%); border-radius:18px; padding:8px 6px 0; }
+  .maisonDessin { display:block; width:100%; max-width:380px; margin:0 auto; }
+  .etiquette { font-size:11px; letter-spacing:1.6px; font-weight:700; color:var(--accent); text-transform:uppercase; margin:12px 6px 2px; }
+  .maisonNom { display:flex; align-items:flex-end; justify-content:space-between; gap:10px; padding:0 6px; }
+  .maisonNom b { font-size:24px; font-weight:800; letter-spacing:-.4px; }
+  .adresse { color:var(--doux); font-size:14px; margin-top:2px; }
+  .pilule { border:0; border-radius:12px; padding:9px 14px; background:var(--carte); box-shadow:var(--creux);
+    font-weight:600; font-size:14px; cursor:pointer; white-space:nowrap; }
+  .pilule.actif { background:var(--accent); color:#fff; box-shadow:0 6px 16px rgba(79,70,229,.28); }
+  .grand { font-size:40px; font-weight:800; letter-spacing:-1.2px; margin:4px 0 4px; }
+  .petit { font-size:13px; color:var(--doux); }
+  .tuiles { display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-top:14px; }
+  .tuiles.deux { grid-template-columns:repeat(2, 1fr); }
+  .tuile { background:var(--carte); border-radius:18px; box-shadow:var(--ombre-petite); padding:13px 14px; min-height:84px; cursor:pointer; }
+  .tuile .t { font-size:13px; color:var(--doux); line-height:1.3; }
+  .tuile .v { font-size:21px; font-weight:800; margin-top:6px; letter-spacing:-.3px; }
+  .vert { color:var(--vert); } .rouge { color:var(--rouge); } .orange { color:var(--orange); } .bleu { color:var(--bleu); }
+
+  /* Bandeau de couleur (accueil, crédit) */
+  .hero { background:linear-gradient(135deg,var(--accent) 0%,var(--accent2) 100%); color:#fff; border-radius:24px; padding:20px;
+    box-shadow:0 14px 30px rgba(79,70,229,.30); position:relative; overflow:hidden; }
+  .hero::after { content:""; position:absolute; right:-40px; top:-40px; width:160px; height:160px; border-radius:50%; background:rgba(255,255,255,.10); }
+  .hero .petit { color:rgba(255,255,255,.82); }
+  .hero .grand { color:#fff; }
+  .puce { display:inline-block; font-size:12px; font-weight:700; padding:4px 9px; border-radius:10px; background:rgba(255,255,255,.18); color:#fff; }
+  .hero .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:16px; position:relative; z-index:1; }
+  .hero .stat { background:rgba(255,255,255,.14); border-radius:14px; padding:10px 11px; cursor:pointer; }
+  .hero .stat .t { font-size:12px; color:rgba(255,255,255,.8); }
+  .hero .stat .v { font-size:17px; font-weight:800; margin-top:3px; white-space:nowrap; }
+  .progres { height:9px; border-radius:6px; background:rgba(255,255,255,.22); overflow:hidden; margin:14px 0 8px; }
+  .progres i { display:block; height:100%; border-radius:6px; background:#fff; }
+  .progres.clair { background:#eceef6; } .progres.clair i { background:linear-gradient(90deg,var(--accent),var(--accent2)); }
+
+  /* Listes */
+  .liste { display:flex; flex-direction:column; gap:10px; }
+  .ligne { display:flex; align-items:center; gap:12px; background:var(--carte); border-radius:18px; box-shadow:var(--ombre-petite);
+    padding:12px 14px; cursor:pointer; }
+  .ligne .milieu { flex:1; min-width:0; }
+  .ligne .titre { font-weight:650; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ligne .detail { color:var(--doux); font-size:13px; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ligne .droite { font-weight:700; white-space:nowrap; text-align:right; }
+  .ligne .droite .petit { display:block; font-weight:500; }
+  .date { width:46px; min-width:46px; height:50px; border-radius:13px; background:#f5f6fa; box-shadow:var(--creux);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1; }
+  .date .m { font-size:11px; font-weight:800; color:var(--rouge); text-transform:uppercase; }
+  .date .j { font-size:19px; font-weight:800; color:var(--rouge); margin-top:3px; }
+  .date.ok .m { color:var(--accent); } .date.ok .j { color:var(--texte); }
+  .ico { width:42px; min-width:42px; height:42px; border-radius:13px; display:flex; align-items:center; justify-content:center; font-size:20px; }
+  .badge { font-size:12px; font-weight:700; padding:4px 9px; border-radius:10px; white-space:nowrap; }
+  .badge.retard { color:var(--rouge); background:#ffe4ea; }
+  .badge.bientot { color:var(--orange); background:#fef3c7; }
+  .badge.fait { color:var(--vert); background:#dcfce7; }
+  .vide { text-align:center; color:var(--doux); padding:22px 10px; background:var(--carte); border-radius:18px; border:1.5px dashed #dfe2ea; }
+  .tableau { width:100%; border-collapse:collapse; font-size:14px; }
+  .tableau td { padding:10px 4px; border-bottom:1px solid var(--trait); }
+  .tableau tr:last-child td { border-bottom:0; }
+  .tableau td:last-child { text-align:right; font-weight:700; white-space:nowrap; }
+  .info { display:flex; justify-content:space-between; gap:10px; padding:11px 2px; border-bottom:1px solid var(--trait); font-size:15px; }
+  .info:last-child { border-bottom:0; }
+  .info span:first-child { color:var(--doux); }
+  .info b { text-align:right; }
+
+  /* Sélecteurs */
+  .segments { display:flex; gap:8px; overflow-x:auto; padding:4px 2px 12px; margin:0 -2px; scrollbar-width:none; }
+  .segments::-webkit-scrollbar { display:none; }
+  .annees { display:flex; justify-content:center; gap:2px; margin:4px auto 14px; padding:4px; border-radius:14px; background:#e8eaf1; width:max-content; }
+  .annees button { border:0; background:none; padding:8px 14px; border-radius:11px; font-size:15px; color:var(--doux); cursor:pointer; }
+  .annees button.actif { background:var(--carte); box-shadow:var(--ombre-petite); color:var(--texte); font-weight:700; }
+
+  /* Barres et graphique */
+  .barres { display:flex; flex-direction:column; gap:12px; }
+  .barre .haut2 { display:flex; justify-content:space-between; font-size:14px; margin-bottom:6px; }
+  .barre .rail { height:9px; border-radius:6px; background:#eef0f5; overflow:hidden; }
+  .barre .rail i { display:block; height:100%; border-radius:6px; }
+  .graph { width:100%; height:170px; display:block; }
+
+  /* Barre du bas */
+  nav { position:fixed; left:0; right:0; bottom:0; background:rgba(255,255,255,.92); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    border-top:1px solid #eceef3; padding:8px 8px calc(8px + env(safe-area-inset-bottom)); z-index:20; }
+  nav .dedans { max-width:560px; margin:0 auto; display:grid; grid-template-columns:repeat(5, 1fr); align-items:end; }
+  nav button { border:0; background:none; display:flex; flex-direction:column; align-items:center; gap:3px; font-size:11.5px; color:#9097a3; cursor:pointer; padding:4px 0; }
+  nav button svg { width:24px; height:24px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+  nav button.actif { color:var(--accent); font-weight:700; }
+  nav .plus { width:58px; height:58px; border-radius:20px; background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; margin:-28px auto 0;
+    box-shadow:0 10px 22px rgba(79,70,229,.40); justify-content:center; }
+  nav .plus svg { width:27px; height:27px; stroke-width:2.3; }
+
+  /* Fenêtre du bas (formulaires) */
+  .voile { position:fixed; inset:0; background:rgba(17,24,39,.38); z-index:40; display:flex; align-items:flex-end; justify-content:center; }
+  .feuille { width:100%; max-width:560px; background:var(--fond); border-radius:26px 26px 0 0; padding:10px 16px calc(22px + env(safe-area-inset-bottom));
+    max-height:92vh; overflow-y:auto; animation:monte .22s ease-out; }
+  @keyframes monte { from { transform:translateY(40px); opacity:.4; } }
+  .poignee { width:40px; height:5px; border-radius:3px; background:#cfd3db; margin:4px auto 12px; }
+  .feuille h3 { font-size:21px; font-weight:800; margin:4px 2px 14px; }
+  .champ { margin-bottom:13px; }
+  .champ label { display:block; font-size:13px; color:var(--doux); margin:0 4px 6px; }
+  .champ input, .champ select, .champ textarea { width:100%; border:1px solid #e3e6ee; border-radius:14px; padding:13px 14px; background:#fff;
+    outline:none; font-size:16px; }
+  .champ input:focus, .champ select:focus, .champ textarea:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(79,70,229,.12); }
+  .champ textarea { min-height:70px; resize:vertical; }
+  .duo { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .actions { display:flex; gap:12px; margin-top:6px; }
+  .btn { flex:1; border:0; border-radius:16px; padding:15px; font-weight:700; font-size:16px; cursor:pointer; background:var(--carte); box-shadow:var(--ombre-petite); }
+  .btn.principal { background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; box-shadow:0 8px 18px rgba(79,70,229,.30); }
+  .btn.danger { color:var(--rouge); }
+  .choix { display:grid; gap:10px; }
+  .choix .ligne .ico { font-size:22px; }
+  .puces { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 14px; }
+  .puces button { border:0; border-radius:12px; padding:8px 12px; background:var(--carte); box-shadow:var(--creux); font-size:14px; cursor:pointer; }
+
+  /* Écran de connexion / chargement */
+  .accueilVide { min-height:100vh; display:flex; align-items:center; justify-content:center; text-align:center; padding:30px; }
+  .accueilVide img { width:120px; height:120px; border-radius:28px; box-shadow:var(--ombre); margin-bottom:22px; }
+  .accueilVide p { color:var(--doux); margin:6px 0 24px; }
+  .roue { width:34px; height:34px; border-radius:50%; border:3px solid #dfe2ea; border-top-color:var(--accent); margin:6px auto; animation:tour .8s linear infinite; }
+  @keyframes tour { to { transform:rotate(360deg); } }
+  .message { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(100px + env(safe-area-inset-bottom)); background:#111827; color:#fff;
+    padding:11px 16px; border-radius:14px; font-size:14px; z-index:60; max-width:90%; text-align:center; }
+  .synchro { font-size:12px; color:var(--doux); text-align:center; margin-top:22px; }
+</style>
+</head>
+<body>
+
+<div id="ecranConnexion" class="accueilVide" hidden>
+  <div>
+    <img src="/maison/icone-512.png" alt="">
+    <h1>Maison</h1>
+    <p>Connectez-vous avec votre compte Google autorisé.</p>
+    <button class="btn principal" id="btnConnexion" type="button" style="padding:15px 28px">Se connecter avec Google</button>
+  </div>
+</div>
+<div id="ecranVerrou" class="accueilVide" hidden>
+  <div>
+    <img src="/maison/icone-512.png" alt="">
+    <h1>Maison verrouillée</h1>
+    <p>Déverrouillez avec Face ID (ou le code de l'iPhone).</p>
+    <button class="btn principal" id="btnDeverrouiller" type="button" style="padding:15px 28px">🔓 Déverrouiller</button>
+    <p id="verrouErreur" style="color:#e11d48;font-size:14px;margin-top:14px" hidden></p>
+    <button class="btn" id="btnVerrouGoogle" type="button" style="margin-top:8px;padding:12px 22px" hidden>Se reconnecter avec Google</button>
+  </div>
+</div>
+<div id="ecranChargement" class="accueilVide" hidden>
+  <div><img src="/maison/icone-512.png" alt=""><div class="roue"></div></div>
+</div>
+
+<main id="appli" hidden>
+  <section class="page" id="vueAccueil"></section>
+  <section class="page" id="vueDepenses" hidden></section>
+  <section class="page" id="vueEnergie" hidden></section>
+  <section class="page" id="vueEcheances" hidden></section>
+  <section class="page" id="vueReglages" hidden></section>
+  <section class="page" id="vueCredit" hidden></section>
+</main>
+
+<nav id="barre" hidden>
+  <div class="dedans">
+    <button type="button" data-vue="Accueil"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg>Accueil</button>
+    <button type="button" data-vue="Depenses"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h4"/></svg>Dépenses</button>
+    <button type="button" class="plus" id="btnPlus" aria-label="Ajouter"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button type="button" data-vue="Energie"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Énergie</button>
+    <button type="button" data-vue="Echeances"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Échéances</button>
+  </div>
+</nav>
+
+<div id="fenetre" class="voile" hidden><div class="feuille" id="feuille"></div></div>
+<div id="message" class="message" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+  // ---- Adresses des deux projets Google (compte djephx57) ----
+  var CONNEXION = 'https://script.google.com/macros/s/AKfycby_lglLkV8ycHPrI68CLEHWfZwgtLZldxgy2diNtt2DYuH4csitHtstnxHcfBN3bDOx/exec';
+  var SERVEUR = 'https://script.google.com/macros/s/AKfycbwKBUaIgl9SB-Law9vEvobqbCq1VeddwHHMadYpzigK6CwSHiJXNMJdbcFQ8I-ISk1y/exec';
+  var K_JETON = 'maisonJeton', K_DONNEES = 'maisonDonnees';
+
+  var CATEGORIES = [
+    { id:'credit', nom:'Crédit immobilier', ico:'🏦', coul:'#6366f1' },
+    { id:'creditauto', nom:'Crédit auto', ico:'🚗', coul:'#2563eb' },
+    { id:'electricite', nom:'Électricité', ico:'⚡', coul:'#f59e0b' },
+    { id:'gaz', nom:'Gaz / chauffage', ico:'🔥', coul:'#ef4444' },
+    { id:'eau', nom:'Eau', ico:'💧', coul:'#0ea5e9' },
+    { id:'assurance', nom:'Assurance habitation', ico:'🛡️', coul:'#8b5cf6' },
+    { id:'impots', nom:'Taxe foncière / impôts', ico:'🏛️', coul:'#64748b' },
+    { id:'internet', nom:'Internet & téléphone', ico:'📶', coul:'#14b8a6' },
+    { id:'travaux', nom:'Travaux', ico:'🧱', coul:'#d97706' },
+    { id:'entretien', nom:'Entretien & réparations', ico:'🔧', coul:'#0d9488' },
+    { id:'equipement', nom:'Équipement & meubles', ico:'🛋️', coul:'#ec4899' },
+    { id:'jardin', nom:'Jardin', ico:'🌳', coul:'#22c55e' },
+    { id:'autre', nom:'Autres', ico:'📦', coul:'#9ca3af' }
+  ];
+  var ENERGIES = [
+    { id:'elec', nom:'Électricité', unite:'kWh', ico:'⚡', coul:'#f59e0b', prix:'prixElec', cat:'electricite' },
+    { id:'gaz', nom:'Gaz', unite:'kWh', uniteIndex:'m³', coef:'coefGaz', ico:'🔥', coul:'#ef4444', prix:'prixGaz', cat:'gaz' },
+    { id:'eau', nom:'Eau', unite:'m³', ico:'💧', coul:'#0ea5e9', prix:'prixEau', cat:'eau' }
+  ];
+  var REPETITIONS = [['aucune','Une seule fois'],['mensuelle','Tous les mois'],['trimestrielle','Tous les 3 mois'],['semestrielle','Tous les 6 mois'],['annuelle','Tous les ans'],['2ans','Tous les 2 ans']];
+  var SUGGESTIONS = [
+    ['Entretien chaudière','entretien','annuelle'], ['Ramonage','entretien','annuelle'], ['Nettoyage VMC','entretien','semestrielle'],
+    ['Test détecteur de fumée','entretien','semestrielle'], ['Purge des radiateurs','entretien','annuelle'], ['Nettoyage gouttières','entretien','annuelle'],
+    ['Renouvellement assurance habitation','echeance','annuelle'], ['Taxe foncière','echeance','annuelle'], ['Fin de garantie','echeance','aucune']
+  ];
+  var MOIS = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+
+  var D = null;                 // données : depenses, releves, echeances, reglages, url
+  var vue = 'Accueil', anneeDep = new Date().getFullYear(), energieChoisie = 'elec', filtreEch = 'avenir';
+
+  // ---------- Outils ----------
+  function el(id) { return document.getElementById(id); }
+  function h(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+  function lire(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function ecrire(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  function euros(n, dec) { n = Number(n) || 0; return n.toLocaleString('fr-FR', { minimumFractionDigits: dec === 0 ? 0 : 2, maximumFractionDigits: dec === 0 ? 0 : 2 }) + ' €'; }
+  function nombre(n, d) { return (Number(n) || 0).toLocaleString('fr-FR', { maximumFractionDigits: d == null ? 0 : d }); }
+  function aujourdhui() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function dateObj(s) { return new Date(s + 'T12:00:00'); }
+  function dateLongue(s) { if (!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return ''; var d = dateObj(s); return d.getDate() + ' ' + MOIS[d.getMonth()] + ' ' + d.getFullYear(); }
+  function joursAvant(s) { return Math.round((dateObj(s) - dateObj(aujourdhui())) / 86400000); }
+  function categorie(id) { return CATEGORIES.filter(function (c) { return c.id === id; })[0] || CATEGORIES[CATEGORIES.length - 1]; }
+  function energie(id) { return ENERGIES.filter(function (e) { return e.id === id; })[0] || ENERGIES[0]; }
+  // Gaz : le compteur compte en m³, la facture en kWh (environ 11 kWh par m³, réglable).
+  function coef(e) { if (!e.coef) return 1; var c = Number(String(D.reglages[e.coef] || '11.1').replace(',', '.')); return c > 0 && isFinite(c) ? c : 11.1; }
+  function uniteIndex(e) { return e.uniteIndex || e.unite; }
+  function prix(e) { var p = Number(String(D.reglages[e.prix] || '').replace(',', '.')); return isFinite(p) ? p : 0; }
+  function message(t) { var m = el('message'); m.textContent = t; m.hidden = false; clearTimeout(message.t); message.t = setTimeout(function () { m.hidden = true; }, 2600); }
+
+  // ---------- Sécurité ----------
+  function nomAppareil() {
+    var u = navigator.userAgent || '', a = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'PC Windows' : /Macintosh/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : 'Appareil';
+    var n = /Edg\//.test(u) ? 'Edge' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /FxiOS|Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : (navigator.standalone ? 'appli écran d\'accueil' : 'navigateur');
+    return a + ' · ' + n;
+  }
+  function octets(n) { var b = new Uint8Array(n); crypto.getRandomValues(b); return b; }
+  function b64(buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))); }
+  function deb64(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+  function faceIdPossible() {
+    if (!window.PublicKeyCredential || !PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) return Promise.resolve(false);
+    return PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function () { return false; });
+  }
+  // Face ID reste sur l'iPhone : l'appli demande seulement à l'iPhone de vérifier que c'est bien vous.
+  function activerFaceId() {
+    return navigator.credentials.create({ publicKey: {
+      challenge: octets(32), rp: { name: 'Maison' },
+      user: { id: octets(16), name: lire('maisonEmail') || 'Maison', displayName: 'Maison' },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
+      timeout: 60000, attestation: 'none' } })
+      .then(function (c) { ecrire('maisonVerrou', b64(c.rawId)); });
+  }
+  function verifierFaceId() {
+    return navigator.credentials.get({ publicKey: {
+      challenge: octets(32), allowCredentials: [{ type: 'public-key', id: deb64(lire('maisonVerrou')), transports: ['internal'] }],
+      userVerification: 'required', timeout: 60000 } });
+  }
+  var deverrouille = false, cacheDepuis = 0, faceIdEnCours = false, donneesFraiches = false;
+  function verrouActif() { return !!lire('maisonVerrou') && !deverrouille; }
+  function montrerVerrou() {
+    deverrouille = false; fermer();
+    el('appli').hidden = true; el('barre').hidden = true; el('ecranChargement').hidden = true; el('ecranConnexion').hidden = true;
+    el('ecranVerrou').hidden = false; el('verrouErreur').hidden = true; el('btnVerrouGoogle').hidden = true;
+    // Face ID se lance tout seul ; le bouton reste là si l'iPhone demande un appui.
+    deverrouiller(true);
+  }
+  function deverrouiller(auto) {
+    if (faceIdEnCours) return;
+    faceIdEnCours = true;
+    verifierFaceId().then(function () {
+      faceIdEnCours = false; deverrouille = true; el('ecranVerrou').hidden = true;
+      if (D) { montrerAppli(); dessiner(); } else el('ecranChargement').hidden = false;
+      if (!donneesFraiches || !D) charger();
+    }).catch(function () {
+      faceIdEnCours = false;
+      if (auto) return;   // lancement automatique refusé par l'iPhone : on attend l'appui sur le bouton
+      el('verrouErreur').textContent = 'Déverrouillage refusé ou annulé.'; el('verrouErreur').hidden = false; el('btnVerrouGoogle').hidden = false;
+    });
+  }
+  el('btnDeverrouiller').onclick = function () { deverrouiller(false); };
+  el('btnVerrouGoogle').onclick = function () {
+    if (!confirm('Effacer les données de cet appareil et se reconnecter avec Google ?')) return;
+    ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonVerrou', null); location.href = CONNEXION;
+  };
+  // Verrouille à nouveau si l'appli est restée en arrière-plan plus de 5 minutes.
+  document.addEventListener('visibilitychange', function () {
+    if (!lire('maisonVerrou')) return;
+    if (document.hidden) cacheDepuis = Date.now();
+    else if (cacheDepuis && Date.now() - cacheDepuis > 300000) { donneesFraiches = false; montrerVerrou(); }
+  });
+  function dateHeure(ms) { var d = new Date(Number(ms)); return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
+  function formAppareils() {
+    ouvrir('<h3>Appareils connectés</h3><div id="listeAppareils"><div class="roue"></div></div>');
+    appel('appareils', []).then(function (l) {
+      if (!el('listeAppareils')) return;
+      el('listeAppareils').innerHTML = '<div class="liste">' + l.map(function (a) {
+        return '<div class="ligne"><div class="ico" style="background:#4f46e522">' + (/iPhone|iPad|Android/.test(a.appareil) ? '📱' : '💻') + '</div><div class="milieu"><div class="titre">' + h(a.appareil) + (a.moi ? ' <span style="color:#16a34a">· cet appareil</span>' : '') + '</div>' +
+          '<div class="detail">Connecté le ' + dateHeure(a.premier) + '<br>Dernière utilisation le ' + dateHeure(a.dernier) + '</div></div></div>';
+      }).join('') + '</div><p class="info" style="margin-top:12px">Un appareil que vous ne connaissez pas ? Utilisez « Déconnecter tous les appareils ».</p>';
+    }).catch(function (e) { if (el('listeAppareils')) el('listeAppareils').textContent = e.message; });
+  }
+  function surveillerAppareils() {
+    var vu = Number(lire('maisonVuAppareils') || 0);
+    appel('appareils', []).then(function (l) {
+      var nouveaux = l.filter(function (a) { return !a.moi && a.premier > vu; });
+      ecrire('maisonVuAppareils', String(Date.now()));
+      if (vu && nouveaux.length) alert('⚠️ Nouvel appareil connecté à Maison :\n' + nouveaux.map(function (a) { return a.appareil + ' le ' + dateHeure(a.premier); }).join('\n') + '\n\nSi ce n\'est pas vous : Réglages → Déconnecter tous les appareils.');
+    }).catch(function () {});
+  }
+
+  // ---------- Serveur ----------
+  function appel(fn, args) {
+    return fetch(SERVEUR, { method: 'POST', body: JSON.stringify({ jeton: lire(K_JETON), fn: fn, args: args || [], appareil: nomAppareil() }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.connexion) { ecrire(K_JETON, null); montrerConnexion(); throw new Error('Reconnectez-vous.'); }
+        if (d.erreur) throw new Error(d.erreur);
+        return d.resultat;
+      });
+  }
+  function recevoir(d) { D = d; ecrire(K_DONNEES, JSON.stringify(d)); dessiner(); }
+  function ecrireServeur(fn, args, texte) {
+    attente(true);
+    return appel(fn, args).then(function (d) { attente(false); fermer(); recevoir(d); if (texte) message(texte); })
+      .catch(function (e) { attente(false); message(e.message || 'Erreur'); });
+  }
+  var enAttente = false;
+  function attente(oui) { enAttente = oui; document.querySelectorAll('.feuille .btn').forEach(function (b) { b.disabled = oui; b.style.opacity = oui ? .55 : 1; }); }
+
+  // ---------- Calculs ----------
+  function depensesAnnee(a) { return D.depenses.filter(function (x) { return String(x.date).slice(0, 4) === String(a); }); }
+  function totalMois(ym) { return D.depenses.filter(function (x) { return String(x.date).slice(0, 7) === ym; }).reduce(function (s, x) { return s + (Number(x.montant) || 0); }, 0); }
+  function moisCourant(dec) { var d = new Date(); d.setMonth(d.getMonth() + (dec || 0)); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
+  // Consommation par mois (clé AAAA-MM), répartie au jour près entre deux relevés.
+  function consoParMois(eid) {
+    var r = D.releves.filter(function (x) { return x.energie === eid && x.index != null && /^\d{4}-\d{2}-\d{2}$/.test(x.date); })
+      .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    var res = {};
+    for (var i = 1; i < r.length; i++) {
+      var d0 = dateObj(r[i - 1].date), d1 = dateObj(r[i].date), delta = (r[i].index - r[i - 1].index) * coef(energie(eid));
+      var jours = Math.round((d1 - d0) / 86400000);
+      if (jours <= 0 || delta < 0) continue;
+      var parJour = delta / jours;
+      for (var j = 0; j < jours; j++) {
+        var d = new Date(d0.getTime() + j * 86400000);
+        var k = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
+        res[k] = (res[k] || 0) + parJour;
+      }
+    }
+    return res;
+  }
+  function relevesDe(eid) { return D.releves.filter(function (x) { return x.energie === eid; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }); }
+  function echeancesTriees() {
+    return D.echeances.slice().sort(function (a, b) { return (a.date || '9') < (b.date || '9') ? -1 : 1; });
+  }
+  function etatEch(x) {
+    if (x.fait) return { cls:'fait', t:'Fait' };
+    if (!x.date) return null;
+    var j = joursAvant(x.date);
+    if (j < 0) return { cls:'retard', t:'En retard' };
+    if (j <= 30) return { cls:'bientot', t: j === 0 ? "Aujourd'hui" : 'Dans ' + j + ' j' };
+    return null;
+  }
+
+  // ---------- Dessin de la maison (illustration) ----------
+  // Dessin de la maison de Metz, d'après la photo : maison blanche à toit plat brun, deux volets roulants à moitié
+  // baissés à l'étage, auvent gris au-dessus du garage, porte sombre à gauche, haie et arbre à droite,
+  // allée en pente et petite clôture blanche.
+  var MAISON_SVG =
+    '<svg class="maisonDessin" viewBox="0 0 400 250" aria-hidden="true">' +
+    '<ellipse cx="200" cy="205" rx="178" ry="38" fill="#e3e7ee"/>' +
+    '<ellipse cx="200" cy="200" rx="172" ry="34" fill="#dbeee3"/>' +
+    '<ellipse cx="200" cy="198" rx="164" ry="30" fill="#e8f5ec"/>' +
+    // corps principal (face + côté)
+    '<polygon points="96,88 262,88 262,192 96,192" fill="#f4f0e8"/>' +
+    '<polygon points="262,88 306,72 306,176 262,192" fill="#ddd6c9"/>' +
+    // toit plat brun
+    '<polygon points="92,80 266,80 310,64 136,64" fill="#a0705a"/>' +
+    '<polygon points="92,80 266,80 266,89 92,89" fill="#6e4636"/>' +
+    '<polygon points="266,80 310,64 310,72 266,89" fill="#5a3829"/>' +
+    // étage : fenêtres avec volets roulants à moitié baissés
+    '<rect x="112" y="100" width="36" height="28" rx="2" fill="#fff"/><rect x="115" y="103" width="30" height="22" fill="#8fb6d8"/>' +
+    '<rect x="115" y="103" width="30" height="12" fill="#eceff3"/><path d="M115 107h30M115 111h30" stroke="#d6dbe2" stroke-width="1"/>' +
+    '<rect x="172" y="100" width="50" height="28" rx="2" fill="#fff"/><rect x="175" y="103" width="44" height="22" fill="#8fb6d8"/>' +
+    '<rect x="175" y="103" width="44" height="13" fill="#eceff3"/><path d="M175 107h44M175 111h44" stroke="#d6dbe2" stroke-width="1"/>' +
+    '<rect x="232" y="100" width="24" height="26" rx="2" fill="#fff"/><rect x="235" y="103" width="18" height="20" fill="#8fb6d8"/><rect x="243" y="103" width="2" height="20" fill="#fff"/>' +
+    // fenêtre côté
+    '<polygon points="276,104 294,98 294,116 276,122" fill="#9dbbd6"/>' +
+    // auvent gris au-dessus du garage
+    '<rect x="164" y="134" width="70" height="16" fill="#9aa3ae"/><rect x="164" y="132" width="70" height="3" fill="#c3c9d1"/>' +
+    // rez-de-chaussée gauche : partie en retrait, petite fenêtre et porte sombre
+    '<rect x="96" y="150" width="66" height="42" fill="#e9e3d7"/>' +
+    '<rect x="104" y="160" width="18" height="16" rx="1" fill="#fff"/><rect x="106" y="162" width="14" height="12" fill="#4b5563"/>' +
+    '<rect x="132" y="156" width="16" height="36" rx="1" fill="#3f4650"/><circle cx="145" cy="175" r="1.2" fill="#cbd5e1"/>' +
+    // porte de garage blanche
+    '<rect x="170" y="152" width="58" height="40" fill="#fbfbfa"/>' +
+    '<path d="M170 160h58M170 168h58M170 176h58M170 184h58" stroke="#e3e6ea" stroke-width="1.2"/>' +
+    // allée en pente et murets
+    '<polygon points="170,192 228,192 252,236 146,236" fill="#cdd1d6"/>' +
+    '<path d="M163 204h72M157 216h84M151 228h96" stroke="#bcc1c8" stroke-width="1"/>' +
+    '<polygon points="160,192 170,192 146,236 134,236" fill="#b7bec8"/>' +
+    // arbuste taillé en boule à gauche
+    '<rect x="78" y="158" width="3" height="30" fill="#8b6b4a"/><circle cx="79.5" cy="152" r="14" fill="#5fa67c"/><circle cx="75" cy="147" r="6" fill="#7cc8a0"/>' +
+    // arbre et haie à droite
+    '<rect x="276" y="150" width="4" height="30" fill="#8b6b4a"/>' +
+    '<circle cx="282" cy="128" r="24" fill="#5c9f73"/><circle cx="266" cy="140" r="16" fill="#6fb58a"/><circle cx="296" cy="142" r="15" fill="#6fb58a"/><circle cx="276" cy="120" r="9" fill="#8fd1ad"/>' +
+    '<rect x="232" y="164" width="84" height="30" rx="12" fill="#4f9a6c"/><circle cx="246" cy="168" r="8" fill="#5fa67c"/><circle cx="270" cy="166" r="9" fill="#5fa67c"/><circle cx="296" cy="168" r="8" fill="#5fa67c"/>' +
+    // pilier gris et petite clôture blanche
+    '<rect x="258" y="190" width="12" height="34" rx="2" fill="#aab2bd"/><rect x="257" y="188" width="14" height="4" rx="1" fill="#c6ccd4"/>' +
+    '<rect x="270" y="210" width="78" height="10" fill="#c6ccd4"/>' +
+    '<path d="M270 198h78M270 210h78" stroke="#fff" stroke-width="2"/>' +
+    '<path d="M274 210l8-12 8 12 8-12 8 12 8-12 8 12 8-12 8 12 8-12" stroke="#fff" stroke-width="1.5" fill="none"/>' +
+    '</svg>';
+  // ---------- Vues ----------
+  function dessiner() {
+    if (!D) return;
+    ({ Accueil: vueAccueil, Depenses: vueDepenses, Energie: vueEnergie, Echeances: vueEcheances, Reglages: vueReglages, Credit: vueCredit })[vue]();
+    document.querySelectorAll('nav [data-vue]').forEach(function (b) { b.classList.toggle('actif', b.getAttribute('data-vue') === vue); });
+  }
+  function aller(v) {
+    vue = v;
+    ['Accueil', 'Depenses', 'Energie', 'Echeances', 'Reglages', 'Credit'].forEach(function (x) { el('vue' + x).hidden = x !== v; });
+    dessiner();
+    window.scrollTo(0, 0);
+  }
+
+  function ligneEcheance(x) {
+    var e = etatEch(x), d = x.date ? dateObj(x.date) : null;
+    return '<div class="ligne" data-ech="' + h(x.id) + '">' +
+      '<div class="date' + (e && e.cls === 'retard' ? '' : ' ok') + '">' + (d ? '<span class="m">' + MOIS[d.getMonth()].replace('.', '') + '</span><span class="j">' + d.getDate() + '</span>' : '<span class="m">—</span>') + '</div>' +
+      '<div class="milieu"><div class="titre">' + h(x.titre) + '</div><div class="detail">' + h(x.type === 'entretien' ? 'Entretien' : 'Échéance') +
+      (x.repetition && x.repetition !== 'aucune' ? ' · ' + h((REPETITIONS.filter(function (r) { return r[0] === x.repetition; })[0] || ['', ''])[1].toLowerCase()) : '') +
+      (x.montant ? ' · ' + euros(x.montant) : '') + '</div></div>' +
+      (e ? '<span class="badge ' + e.cls + '">' + e.t + '</span>' : '') + '</div>';
+  }
+  function ligneDepense(x) {
+    var c = categorie(x.categorie);
+    var aVenir = String(x.date) > aujourdhui();   // prélèvement prévu (ex. crédit jusqu'en 2042)
+    return '<div class="ligne" data-dep="' + h(x.id) + '"' + (aVenir ? ' style="opacity:.6"' : '') + '>' +
+      '<div class="ico" style="background:' + c.coul + '22">' + c.ico + '</div>' +
+      '<div class="milieu"><div class="titre">' + h(x.libelle || c.nom) + '</div><div class="detail">' + h(c.nom) + ' · ' + h(dateLongue(x.date)) + (aVenir ? ' · prévu' : '') + '</div></div>' +
+      '<div class="droite">' + euros(x.montant) + '</div></div>';
+  }
+
+  // ---------- Crédit immobilier ----------
+  function num(v) { var n = Number(String(v == null ? '' : v).replace(',', '.').replace(/\s/g, '')); return isFinite(n) ? n : 0; }
+  function infoCredit() {
+    var r = D.reglages, M = num(r.creditMensualite) || 361.45, fin = /^\d{4}-\d{2}-\d{2}$/.test(r.creditFin || '') ? r.creditFin : '2042-03-05';
+    var jour = Number(fin.slice(8, 10)), auj = aujourdhui();
+    function dateDu(a, m) { var dj = new Date(a, m, 0).getDate(); return a + '-' + ('0' + m).slice(-2) + '-' + ('0' + Math.min(jour, dj)).slice(-2); }
+    // Mensualités encore à venir (après aujourd'hui, jusqu'à la date de fin incluse), et leur répartition par année
+    var n = 0, prochaine = '', parAn = {}, a = Number(auj.slice(0, 4)), m = Number(auj.slice(5, 7));
+    for (var i = 0; i < 600; i++) {
+      var d = dateDu(a, m);
+      if (d > fin) break;
+      if (d > auj) { n++; if (!prochaine) prochaine = d; parAn[a] = (parAn[a] || 0) + 1; }
+      m++; if (m > 12) { m = 1; a++; }
+    }
+    var res = { M: M, fin: fin, n: n, prochaine: prochaine, reste: n * M, parAn: parAn, nTotal: 0, payes: 0, progression: null };
+    var debut = /^\d{4}-\d{2}-\d{2}$/.test(r.creditDebut || '') ? r.creditDebut : '';
+    if (debut) {
+      res.nTotal = (Number(fin.slice(0, 4)) - Number(debut.slice(0, 4))) * 12 + Number(fin.slice(5, 7)) - Number(debut.slice(5, 7)) + 1;
+      res.payes = Math.max(0, res.nTotal - n);
+      res.progression = res.nTotal > 0 ? res.payes / res.nTotal : null;
+      res.debut = debut;
+    }
+    var taux = num(r.creditTaux) / 100 / 12;
+    if (taux > 0 && n > 0) {
+      res.capital = M * (1 - Math.pow(1 + taux, -n)) / taux;   // capital restant dû = valeur des mensualités restantes
+      res.interets = res.reste - res.capital;
+    }
+    res.montant = num(r.creditMontant);
+    res.taux = num(r.creditTaux);
+    return res;
+  }
+  function dureeTexte(nMois) { var an = Math.floor(nMois / 12), mo = nMois % 12; return (an ? an + ' an' + (an > 1 ? 's' : '') : '') + (an && mo ? ' et ' : '') + (mo ? mo + ' mois' : '') || '0 mois'; }
+  function moisAnnee(s) { var d = dateObj(s); return MOIS[d.getMonth()].replace('.', '') + ' ' + d.getFullYear(); }
+
+  // Dernier mois complet connu pour une énergie (le mois en cours n'est souvent pas encore relevé)
+  function dernierMois(e) {
+    var c = consoParMois(e.id), cles = Object.keys(c).filter(function (k) { return k < moisCourant(0) && c[k] > 0; }).sort();
+    var k = cles[cles.length - 1];
+    return k ? { k: k, v: c[k], euros: c[k] * prix(e) } : null;
+  }
+  function nomMois(k) { var d = dateObj(k + '-01'); return MOIS[d.getMonth()].replace('.', '') + ' ' + d.getFullYear(); }
+
+  function vueAccueil() {
+    var r = D.reglages, mois = moisCourant(0), total = totalMois(mois), avant = totalMois(moisCourant(-1));
+    var aFaire = D.echeances.filter(function (x) { return !x.fait && x.date && joursAvant(x.date) <= 30; }).length;
+    var retards = D.echeances.filter(function (x) { return !x.fait && x.date && joursAvant(x.date) < 0; }).length;
+    var prochaines = echeancesTriees().filter(function (x) { return !x.fait && x.date && joursAvant(x.date) <= 60; }).slice(0, 3);
+    var dernieres = D.depenses.filter(function (x) { return String(x.date) <= aujourdhui(); }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }).slice(0, 4);
+    var ecart = avant ? Math.round((total - avant) / avant * 100) : null;
+    var energies = ENERGIES.map(function (e) { return { e: e, d: dernierMois(e) }; });
+    var energieTotal = energies.reduce(function (s, x) { return s + (x.d ? x.d.euros : 0); }, 0);
+    var cr = infoCredit();
+    var jourTexte = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+    jourTexte = jourTexte.charAt(0).toUpperCase() + jourTexte.slice(1);
+    el('vueAccueil').innerHTML =
+      '<div class="haut"><div><p class="bonjour">Bonjour' + (r.prenom ? ' ' + h(r.prenom) : '') + '</p><p class="jour">' + h(jourTexte) + '</p></div>' +
+      '<button class="rond" type="button" id="btnReglages" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>' +
+      // Bandeau : dépenses du mois + 3 chiffres clés
+      '<div class="hero"><div class="petit">Dépenses de ' + MOIS[new Date().getMonth()].replace('.', '') + '</div>' +
+      '<div class="grand">' + euros(total) + '</div>' +
+      '<span class="puce">' + (ecart === null ? 'Rien le mois dernier' : (ecart > 0 ? '+' : '') + ecart + ' % vs mois dernier') + '</span>' +
+      '<div class="stats">' +
+      '<div class="stat" data-aller="Energie"><div class="t">Énergie</div><div class="v">' + euros(energieTotal, 0) + '</div></div>' +
+      '<div class="stat" data-aller="Credit"><div class="t">Crédit</div><div class="v">' + euros(cr.M, 0) + '</div></div>' +
+      '<div class="stat" data-aller="Echeances"><div class="t">À faire</div><div class="v">' + aFaire + (retards ? ' <small style="font-size:12px">(' + retards + ' en retard)</small>' : '') + '</div></div>' +
+      '</div></div>' +
+      // La maison
+      '<div class="carte maisonCarte" style="margin-top:16px"><div class="ciel">' + MAISON_SVG + '</div>' +
+      '<div class="etiquette">Résidence principale</div>' +
+      '<div class="maisonNom"><div><b>' + h(r.nom || 'Metz') + '</b>' + (r.adresse ? '<div class="adresse">' + h(r.adresse) + '</div>' : '') + '</div>' +
+      (r.lienDrive ? '<a class="pilule" href="' + h(r.lienDrive) + '" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Drive ›</a>' : '') + '</div></div>' +
+      // Énergie : dernier mois connu pour chacune
+      '<h2>Énergie <span class="lien" data-aller="Energie">Tout voir ›</span></h2><div class="liste">' +
+      energies.map(function (x) {
+        var e = x.e, d = x.d;
+        return '<div class="ligne" data-energie-aller="' + e.id + '"><div class="ico" style="background:' + e.coul + '1f">' + e.ico + '</div>' +
+          '<div class="milieu"><div class="titre">' + h(e.nom) + '</div><div class="detail">' + (d ? h(nomMois(d.k)) + ' · ' + nombre(d.v) + ' ' + e.unite : 'Aucun relevé') + '</div></div>' +
+          '<div class="droite">' + (d ? '≈ ' + euros(d.euros, 0) : '') + '</div></div>';
+      }).join('') + '</div>' +
+      // Crédit
+      '<h2>Crédit immobilier <span class="lien" data-aller="Credit">Détails ›</span></h2>' +
+      '<div class="carte" data-aller="Credit" style="cursor:pointer">' +
+      '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px"><div><div class="petit">Reste à payer</div><div style="font-size:26px;font-weight:800;letter-spacing:-.5px">' + euros(cr.reste, 0) + '</div></div>' +
+      '<div style="text-align:right"><div class="petit">Fin</div><b>' + h(moisAnnee(cr.fin)) + '</b></div></div>' +
+      (cr.progression != null ? '<div class="progres clair"><i style="width:' + Math.round(cr.progression * 100) + '%"></i></div><div class="petit">' + Math.round(cr.progression * 100) + ' % remboursé · ' : '<div class="petit" style="margin-top:10px">') +
+      cr.n + ' mensualités de ' + euros(cr.M) + ' restantes</div></div>' +
+      // Échéances
+      '<h2>Prochaines échéances <span class="lien" data-aller="Echeances">Tout voir ›</span></h2>' +
+      (prochaines.length ? '<div class="liste">' + prochaines.map(ligneEcheance).join('') + '</div>' : '<div class="vide">Rien de prévu dans les 2 mois.</div>') +
+      // Dépenses
+      '<h2>Dernières dépenses <span class="lien" data-aller="Depenses">Tout voir ›</span></h2>' +
+      (dernieres.length ? '<div class="liste">' + dernieres.map(ligneDepense).join('') + '</div>' : '<div class="vide">Aucune dépense enregistrée.<br>Touchez <b>+</b> pour en ajouter une.</div>');
+    el('btnReglages').onclick = function () { aller('Reglages'); };
+  }
+
+  function vueCredit() {
+    var cr = infoCredit(), auj = aujourdhui();
+    var payeAppli = D.depenses.filter(function (x) { return x.categorie === 'credit' && String(x.date) <= auj; }).reduce(function (s, x) { return s + (Number(x.montant) || 0); }, 0);
+    var annees = Object.keys(cr.parAn).sort();
+    el('vueCredit').innerHTML =
+      '<div class="haut"><h1 style="margin:0">Crédit</h1><button class="rond" type="button" id="btnRetourCredit" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button></div>' +
+      '<p class="sous">Crédit immobilier · résidence principale</p>' +
+      '<div class="hero"><div class="petit">Reste à payer</div><div class="grand">' + euros(cr.reste, 0) + '</div>' +
+      '<span class="puce">' + cr.n + ' mensualités de ' + euros(cr.M) + '</span>' +
+      (cr.progression != null ? '<div class="progres"><i style="width:' + Math.round(cr.progression * 100) + '%"></i></div><div class="petit">' + Math.round(cr.progression * 100) + ' % remboursé (' + cr.payes + ' / ' + cr.nTotal + ' mensualités)</div>' : '') +
+      '<div class="stats">' +
+      '<div class="stat"><div class="t">Prochaine</div><div class="v">' + (cr.prochaine ? h(dateLongue(cr.prochaine).replace(/ \d{4}$/, '')) : '—') + '</div></div>' +
+      '<div class="stat"><div class="t">Fin</div><div class="v">' + h(moisAnnee(cr.fin)) + '</div></div>' +
+      '<div class="stat"><div class="t">Durée</div><div class="v">' + h(dureeTexte(cr.n)) + '</div></div>' +
+      '</div></div>' +
+      '<h2>Détails</h2><div class="carte">' +
+      '<div class="info"><span>Mensualité</span><b>' + euros(cr.M) + '</b></div>' +
+      '<div class="info"><span>Dernière mensualité</span><b>' + h(dateLongue(cr.fin)) + '</b></div>' +
+      (cr.debut ? '<div class="info"><span>Début du crédit</span><b>' + h(dateLongue(cr.debut)) + '</b></div>' : '') +
+      (cr.montant ? '<div class="info"><span>Montant emprunté</span><b>' + euros(cr.montant, 0) + '</b></div>' : '') +
+      (cr.taux ? '<div class="info"><span>Taux</span><b>' + nombre(cr.taux, 2) + ' %</b></div>' : '') +
+      (cr.capital != null ? '<div class="info"><span>Capital restant dû</span><b>' + euros(cr.capital, 0) + '</b></div><div class="info"><span>Intérêts restants</span><b>' + euros(cr.interets, 0) + '</b></div>' : '') +
+      '<div class="info"><span>Payé (enregistré dans l\'appli)</span><b>' + euros(payeAppli) + '</b></div>' +
+      '</div>' +
+      (cr.debut && cr.montant && cr.taux ? '' : '<p class="petit" style="margin:10px 4px 0">Ajoutez la date de début, le montant emprunté et le taux pour voir la progression et le capital restant dû.</p>') +
+      '<button type="button" class="btn" id="btnInfosCredit" style="width:100%;margin-top:14px">✏️ Compléter les infos du crédit</button>' +
+      '<h2>Par année</h2><div class="carte"><table class="tableau">' +
+      annees.map(function (a) { return '<tr><td>' + a + '</td><td class="petit">' + cr.parAn[a] + ' mensualité' + (cr.parAn[a] > 1 ? 's' : '') + '</td><td>' + euros(cr.parAn[a] * cr.M, 0) + '</td></tr>'; }).join('') +
+      '</table></div>';
+    el('btnRetourCredit').onclick = function () { aller('Accueil'); };
+    el('btnInfosCredit').onclick = formCredit;
+  }
+  function formCredit() {
+    var r = D.reglages;
+    ouvrir('<h3>Infos du crédit</h3>' +
+      '<div class="duo"><div class="champ"><label>Début du crédit</label><input id="fcDebut" type="date" value="' + h(r.creditDebut || '') + '"></div>' +
+      '<div class="champ"><label>Taux (%)</label><input id="fcTaux" type="text" inputmode="decimal" placeholder="ex. 1,35" value="' + h(String(r.creditTaux || '').replace('.', ',')) + '"></div></div>' +
+      '<div class="champ"><label>Montant emprunté (€)</label><input id="fcMontant" type="text" inputmode="decimal" placeholder="ex. 80 000" value="' + h(String(r.creditMontant || '').replace('.', ',')) + '"></div>' +
+      '<p class="petit" style="margin:0 4px 14px">Mensualité : ' + euros(num(r.creditMensualite) || 361.45) + ' · dernière le ' + h(dateLongue(r.creditFin || '2042-03-05')) + '</p>' +
+      '<div class="actions"><button type="button" class="btn principal" id="fcOk">Enregistrer</button></div>');
+    el('fcOk').onclick = function () {
+      var v = { creditDebut: val('fcDebut'), creditTaux: val('fcTaux').replace(',', '.'), creditMontant: val('fcMontant').replace(/\s/g, '').replace(',', '.') };
+      ecrireServeur('majReglages', [v], 'Infos du crédit enregistrées');
+    };
+  }
+
+  function vueDepenses() {
+    var a = anneeDep, liste = depensesAnnee(a).sort(function (x, y) { return x.date < y.date ? 1 : -1; });
+    var total = liste.reduce(function (s, x) { return s + (Number(x.montant) || 0); }, 0);
+    var moisEcoules = a < new Date().getFullYear() ? 12 : a > new Date().getFullYear() ? 12 : new Date().getMonth() + 1;
+    var parCat = {}; liste.forEach(function (x) { parCat[x.categorie] = (parCat[x.categorie] || 0) + (Number(x.montant) || 0); });
+    var cats = Object.keys(parCat).sort(function (x, y) { return parCat[y] - parCat[x]; });
+    var max = cats.length ? parCat[cats[0]] : 1;
+    var parMois = MOIS.map(function (_, i) { return totalMois(a + '-' + ('0' + (i + 1)).slice(-2)); });
+    var groupes = {}; liste.forEach(function (x) { var k = String(x.date).slice(0, 7); (groupes[k] = groupes[k] || []).push(x); });
+    el('vueDepenses').innerHTML =
+      '<h1>Dépenses</h1><p class="sous">' + h(D.reglages.nom || 'Metz') + '</p>' +
+      '<div class="annees"><button type="button" data-annee="' + (a - 1) + '">‹ ' + (a - 1) + '</button><button type="button" class="actif">Année ' + a + '</button><button type="button" data-annee="' + (a + 1) + '">' + (a + 1) + ' ›</button></div>' +
+      '<div class="tuiles deux"><div class="tuile"><div class="t">Total ' + a + '</div><div class="v">' + euros(total) + '</div></div>' +
+      '<div class="tuile"><div class="t">Moyenne par mois</div><div class="v">' + euros(total / moisEcoules) + '</div></div></div>' +
+      '<h2>Par mois</h2><div class="carte">' + graphBarres(parMois, '#4f46e5', function (v) { return euros(v, 0); }) + '</div>' +
+      '<h2>Par catégorie</h2>' +
+      (cats.length ? '<div class="carte barres">' + cats.map(function (k) { var c = categorie(k); return '<div class="barre"><div class="haut2"><span>' + c.ico + ' ' + h(c.nom) + '</span><b>' + euros(parCat[k]) + '</b></div><div class="rail"><i style="width:' + Math.max(3, parCat[k] / max * 100) + '%;background:' + c.coul + '"></i></div></div>'; }).join('') + '</div>' : '<div class="vide">Aucune dépense en ' + a + '.</div>') +
+      Object.keys(groupes).map(function (k) {
+        var d = dateObj(k + '-01');
+        return '<h2>' + MOIS[d.getMonth()].replace('.', '') + ' ' + d.getFullYear() + ' <span class="petit" style="font-weight:600">· ' + euros(groupes[k].reduce(function (s, x) { return s + (Number(x.montant) || 0); }, 0)) + '</span></h2><div class="liste">' + groupes[k].map(ligneDepense).join('') + '</div>';
+      }).join('');
+    el('vueDepenses').querySelectorAll('[data-annee]').forEach(function (b) { b.onclick = function () { anneeDep = Number(b.getAttribute('data-annee')); dessiner(); }; });
+  }
+
+  function graphBarres(valeurs, couleur, format) {
+    var max = Math.max.apply(null, valeurs.concat([1])), L = 340, H = 150, pas = L / valeurs.length, larg = pas * 0.58;
+    var s = '<svg class="graph" viewBox="0 0 ' + L + ' ' + (H + 22) + '" preserveAspectRatio="none">';
+    valeurs.forEach(function (v, i) {
+      var hBar = v > 0 ? Math.max(3, v / max * (H - 18)) : 0, x = i * pas + (pas - larg) / 2;
+      s += '<rect x="' + x.toFixed(1) + '" y="' + (H - 18 - hBar + 14).toFixed(1) + '" width="' + larg.toFixed(1) + '" height="' + hBar.toFixed(1) + '" rx="4" fill="' + (i === new Date().getMonth() ? couleur : couleur + '99') + '"><title>' + MOIS[i] + ' : ' + format(v) + '</title></rect>';
+      s += '<text x="' + (i * pas + pas / 2).toFixed(1) + '" y="' + (H + 16) + '" text-anchor="middle" font-size="10" fill="#8a909c">' + MOIS[i].charAt(0).toUpperCase() + '</text>';
+    });
+    var vmax = format(max);
+    return s + '<text x="2" y="10" font-size="10" fill="#8a909c">max ' + h(vmax) + '</text></svg>';
+  }
+
+  function vueEnergie() {
+    var e = energie(energieChoisie), conso = consoParMois(e.id), p = prix(e), an = new Date().getFullYear();
+    var parMois = MOIS.map(function (_, i) { return conso[an + '-' + ('0' + (i + 1)).slice(-2)] || 0; });
+    var rel = relevesDe(e.id), dernier = rel[0];
+    var ce = conso[moisCourant(0)] || 0, prec = conso[moisCourant(-1)] || 0;
+    var totalAn = parMois.reduce(function (s, v) { return s + v; }, 0);
+    var factures = depensesAnnee(an).filter(function (x) { return x.categorie === e.cat; }).reduce(function (s, x) { return s + (Number(x.montant) || 0); }, 0);
+    el('vueEnergie').innerHTML =
+      '<h1>Énergie</h1><p class="sous">Relevés de compteurs et consommation</p>' +
+      '<div class="segments">' + ENERGIES.map(function (x) { return '<button type="button" class="pilule' + (x.id === e.id ? ' actif' : '') + '" data-energie="' + x.id + '">' + x.ico + ' ' + x.nom + '</button>'; }).join('') + '</div>' +
+      '<div class="tuiles deux">' +
+      '<div class="tuile"><div class="t">Ce mois-ci</div><div class="v">' + nombre(ce) + ' ' + e.unite + '</div><div class="petit">≈ ' + euros(ce * p) + '</div></div>' +
+      '<div class="tuile"><div class="t">Mois dernier</div><div class="v">' + nombre(prec) + ' ' + e.unite + '</div><div class="petit">≈ ' + euros(prec * p) + '</div></div>' +
+      '<div class="tuile"><div class="t">Depuis janvier ' + an + '</div><div class="v">' + nombre(totalAn) + ' ' + e.unite + '</div><div class="petit">≈ ' + euros(totalAn * p) + '</div></div>' +
+      '<div class="tuile" data-aller="Depenses"><div class="t">Factures ' + an + '</div><div class="v">' + euros(factures, 0) + '</div><div class="petit">dans Dépenses</div></div></div>' +
+      '<h2>Consommation ' + an + '</h2><div class="carte">' + graphBarres(parMois, e.coul, function (v) { return nombre(v) + ' ' + e.unite; }) +
+      '<div class="petit" style="margin-top:6px">Prix utilisé : ' + nombre(p, 4) + ' € / ' + e.unite + (e.coef ? ' · ' + nombre(coef(e), 2) + ' kWh par m³' : '') + ' (modifiable dans Réglages)</div></div>' +
+      blocEcheancier(e) + blocFactures(e) +
+      '<h2>Relevés</h2>' +
+      '<button type="button" class="btn principal" id="btnReleve" style="width:100%;margin-bottom:14px">+ Nouveau relevé ' + e.nom.toLowerCase() + '</button>' +
+      (rel.length ? '<div class="liste">' + rel.map(function (x, i) {
+        var suiv = rel[i + 1], delta = suiv ? x.index - suiv.index : null;
+        return '<div class="ligne" data-rel="' + h(x.id) + '"><div class="ico" style="background:' + e.coul + '22">' + e.ico + '</div>' +
+          '<div class="milieu"><div class="titre">' + nombre(x.index, 2) + ' ' + uniteIndex(e) + '</div><div class="detail">' + h(dateLongue(x.date)) + (x.note ? ' · ' + h(x.note) : '') + '</div></div>' +
+          (delta != null && delta >= 0 ? '<div class="droite">+' + nombre(delta) + (e.coef ? ' ' + uniteIndex(e) : '') + '</div>' : '') + '</div>';
+      }).join('') + '</div>' : '<div class="vide">Aucun relevé.<br>Notez l\'index du compteur une fois par mois<br>pour suivre la consommation.</div>') +
+      (dernier ? '' : '');
+    el('vueEnergie').querySelectorAll('[data-energie]').forEach(function (b) { b.onclick = function () { energieChoisie = b.getAttribute('data-energie'); dessiner(); }; });
+    el('btnReleve').onclick = function () { formReleve({ energie: e.id }); };
+    el('vueEnergie').querySelectorAll('[data-doc]').forEach(function (b) { b.onclick = function () { voirDocument(b.getAttribute('data-doc')); }; });
+  }
+
+  // Échéancier du fournisseur : les mensualités (dépenses « … mensualité ») de cette énergie + le PDF s'il existe.
+  function blocEcheancier(e) {
+    var auj = aujourdhui();
+    var mens = (D.depenses || []).filter(function (x) { return x.categorie === e.cat && /mensualit/i.test(String(x.libelle || '')); })
+      .sort(function (a, b) { return String(a.date) < String(b.date) ? -1 : 1; });
+    var docs = (D.documents || []).filter(function (d) { return d.energie === e.id && !d.facture; });
+    if (!mens.length && !docs.length) return '';
+    var payees = mens.filter(function (x) { return String(x.date) <= auj; });
+    var total = mens.reduce(function (s, x) { return s + (Number(x.montant) || 0); }, 0);
+    var reste = total - payees.reduce(function (s, x) { return s + (Number(x.montant) || 0); }, 0);
+    return '<h2>Échéancier</h2><div class="carte">' +
+      (mens.length ? '<div class="petit" style="margin-bottom:8px">' + mens.length + ' mensualités · ' + euros(total) + ' au total · reste ' + euros(reste) + '</div>' +
+        '<table class="tableau"><tbody>' + mens.map(function (x) {
+          var fait = String(x.date) <= auj;
+          return '<tr><td>' + h(dateLongue(x.date)) + '</td><td style="text-align:right">' + euros(x.montant) + '</td>' +
+            '<td style="text-align:right;color:' + (fait ? '#16a34a' : 'var(--doux)') + '">' + (fait ? 'Payé' : 'À venir') + '</td></tr>';
+        }).join('') + '</tbody></table>' : '') +
+      docs.map(function (d) { return '<button type="button" class="btn" data-doc="' + h(d.id) + '" style="width:100%;margin-top:12px">📄 ' + h(d.nom) + ' (PDF)</button>'; }).join('') +
+      '</div>';
+  }
+  // Factures du fournisseur (documents à consulter seulement, non comptés dans les dépenses).
+  function blocFactures(e) {
+    var docs = (D.documents || []).filter(function (d) { return d.energie === e.id && d.facture; })
+      .sort(function (a, b) { return String(a.date) < String(b.date) ? 1 : -1; });
+    if (!docs.length) return '';
+    return '<h2>Factures</h2><div class="liste">' + docs.map(function (d) {
+      return '<div class="ligne" data-doc="' + h(d.id) + '" style="cursor:pointer"><div class="ico" style="background:' + e.coul + '22">📄</div>' +
+        '<div class="milieu"><div class="titre" style="white-space:normal;overflow:visible">' + h(d.nom) + '</div><div class="detail">' + h(dateLongue(d.date)) + '</div></div>' +
+        (d.montant ? '<div class="droite">' + h(d.montant) + '</div>' : '') + '</div>';
+    }).join('') + '</div>';
+  }
+  function voirDocument(id) {
+    message('Ouverture du document…');
+    appel('documentLire', [id]).then(function (d) {
+      var octs = Uint8Array.from(atob(d.b64), function (c) { return c.charCodeAt(0); });
+      var url = URL.createObjectURL(new Blob([octs], { type: d.type }));
+      ouvrir('<h3>' + h(d.nom) + '</h3>' +
+        (d.apercu ? '<div style="max-height:62vh;overflow:auto;border:1px solid #e5e7eb;border-radius:12px;background:#fff"><img src="data:image/png;base64,' + d.apercu + '" alt="' + h(d.nom) + '" style="width:100%;display:block"></div>'
+          : '<iframe src="' + url + '" title="' + h(d.nom) + '" style="width:100%;height:62vh;border:1px solid #e5e7eb;border-radius:12px;background:#fff"></iframe>') +
+        '<div class="actions"><a class="btn principal" href="' + url + '" download="' + h(d.nom) + '.pdf" style="text-align:center;text-decoration:none">Ouvrir / enregistrer le PDF</a></div>');
+    }).catch(function (e) { message(e.message || 'Document indisponible'); });
+  }
+
+  function vueEcheances() {
+    var toutes = echeancesTriees();
+    var liste = toutes.filter(function (x) {
+      if (filtreEch === 'avenir') return !x.fait;
+      if (filtreEch === 'entretien') return x.type === 'entretien';
+      if (filtreEch === 'echeance') return x.type !== 'entretien';
+      return true;
+    });
+    el('vueEcheances').innerHTML =
+      '<h1>Échéances</h1><p class="sous">Contrats, garanties et entretien de la maison</p>' +
+      '<div class="segments">' + [['avenir','À faire'],['entretien','Entretien'],['echeance','Échéances'],['tout','Tout']].map(function (f) { return '<button type="button" class="pilule' + (f[0] === filtreEch ? ' actif' : '') + '" data-filtre="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div>' +
+      '<button type="button" class="btn principal" id="btnEch" style="width:100%;margin-bottom:14px">+ Nouvelle échéance ou entretien</button>' +
+      (liste.length ? '<div class="liste">' + liste.map(ligneEcheance).join('') + '</div>' : '<div class="vide">Rien ici pour le moment.</div>');
+    el('vueEcheances').querySelectorAll('[data-filtre]').forEach(function (b) { b.onclick = function () { filtreEch = b.getAttribute('data-filtre'); dessiner(); }; });
+    el('btnEch').onclick = function () { formEcheance({}); };
+  }
+
+  function vueReglages() {
+    var r = D.reglages;
+    function champ(k, label, type, aide) { return '<div class="champ"><label for="rg_' + k + '">' + label + '</label><input id="rg_' + k + '" type="' + (type || 'text') + '"' + (type === 'number' ? ' step="any" inputmode="decimal"' : '') + ' value="' + h(r[k] || '') + '"' + (aide ? ' placeholder="' + h(aide) + '"' : '') + '></div>'; }
+    el('vueReglages').innerHTML =
+      '<div class="haut"><h1 style="margin:0">Réglages</h1><button class="rond" type="button" id="btnRetour" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button></div>' +
+      '<div class="carte">' + champ('prenom', 'Votre prénom (pour « Bonjour »)') + champ('nom', 'Nom de la maison') + champ('adresse', 'Adresse', 'text', 'rue, code postal, Metz') +
+      champ('lienDrive', 'Lien du dossier Google Drive (factures, documents)', 'url', 'https://drive.google.com/…') + '</div>' +
+      '<h2>Prix de l\'énergie</h2><div class="carte"><div class="duo">' + champ('prixElec', 'Électricité (€/kWh)', 'number') + champ('prixGaz', 'Gaz (€/kWh)', 'number') + '</div>' + '<div class="duo">' + champ('prixEau', 'Eau (€/m³)', 'number') + champ('coefGaz', 'Gaz : kWh par m³', 'number') + '</div></div>' +
+      '<div class="actions" style="margin-top:18px"><button type="button" class="btn principal" id="btnSauver">Enregistrer</button></div>' +
+      '<h2>Données</h2><div class="liste">' +
+      (D.url ? '<a class="ligne" href="' + h(D.url) + '" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><div class="ico" style="background:#16a34a22">📊</div><div class="milieu"><div class="titre">Ouvrir le fichier Google Sheets</div><div class="detail">Toutes les données de l\'appli</div></div></a>' : '') +
+      '<div class="ligne" id="btnActualiser"><div class="ico" style="background:#2563eb22">🔄</div><div class="milieu"><div class="titre">Actualiser</div><div class="detail">Recharger les données</div></div></div>' +
+      '<div class="ligne" id="btnDeconnexion"><div class="ico" style="background:#e11d4822">🚪</div><div class="milieu"><div class="titre">Se déconnecter</div><div class="detail">' + h(lire('maisonEmail') || '') + '</div></div></div></div>' +
+      '<h2>Sécurité</h2><div class="liste">' +
+      '<div class="ligne" id="btnFaceId"><div class="ico" style="background:#16a34a22">🔒</div><div class="milieu"><div class="titre">Verrouillage Face ID</div><div class="detail">' + (lire('maisonVerrou') ? 'Activé sur cet appareil · toucher pour désactiver' : 'Désactivé · toucher pour activer') + '</div></div></div>' +
+      '<div class="ligne" id="btnAppareils"><div class="ico" style="background:#4f46e522">📱</div><div class="milieu"><div class="titre">Appareils connectés</div><div class="detail">Voir qui a ouvert l\'appli</div></div></div>' +
+      '<div class="ligne" id="btnPartout"><div class="ico" style="background:#e11d4822">⛔</div><div class="milieu"><div class="titre">Déconnecter tous les appareils</div><div class="detail">En cas de doute ou de téléphone perdu</div></div></div></div>' +
+      '<p class="synchro">Maison · données dans le Google Drive de djephx57</p>';
+    el('btnRetour').onclick = function () { aller('Accueil'); };
+    el('btnSauver').onclick = function () {
+      var v = {}; ['prenom', 'nom', 'adresse', 'lienDrive', 'prixElec', 'prixGaz', 'prixEau', 'coefGaz'].forEach(function (k) { v[k] = el('rg_' + k).value.trim(); });
+      if (v.lienDrive && !/^https:\/\//.test(v.lienDrive)) { message('Le lien doit commencer par https://'); return; }
+      attente(true); appel('majReglages', [v]).then(function (d) { attente(false); recevoir(d); message('Réglages enregistrés'); }).catch(function (e) { attente(false); message(e.message); });
+    };
+    el('btnActualiser').onclick = function () { message('Actualisation…'); charger(); };
+    el('btnDeconnexion').onclick = function () { if (confirm('Se déconnecter de l\'appli Maison sur cet appareil ?')) { ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonVerrou', null); location.reload(); } };
+    el('btnFaceId').onclick = function () {
+      if (lire('maisonVerrou')) {
+        if (confirm('Désactiver le verrouillage Face ID sur cet appareil ?')) { ecrire('maisonVerrou', null); dessiner(); message('Verrouillage désactivé'); }
+        return;
+      }
+      faceIdPossible().then(function (ok) {
+        if (!ok) { message('Face ID n\'est pas disponible sur cet appareil'); return; }
+        activerFaceId().then(function () { dessiner(); message('Verrouillage Face ID activé'); })
+          .catch(function () { message('Activation annulée'); });
+      });
+    };
+    el('btnAppareils').onclick = formAppareils;
+    el('btnPartout').onclick = function () {
+      if (!confirm('Déconnecter TOUS les appareils, y compris celui-ci ?\nIl faudra se reconnecter avec Google.')) return;
+      appel('deconnecterPartout', []).then(function () { ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonVerrou', null); location.reload(); })
+        .catch(function (e) { message(e.message); });
+    };
+  }
+
+  // ---------- Formulaires ----------
+  function ouvrir(html) { el('feuille').innerHTML = '<div class="poignee"></div>' + html; el('fenetre').hidden = false; document.body.style.overflow = 'hidden'; }
+  function fermer() { el('fenetre').hidden = true; document.body.style.overflow = ''; }
+  el('fenetre').addEventListener('click', function (ev) { if (ev.target === el('fenetre') && !enAttente) fermer(); });
+  function val(id) { var x = el(id); return x ? x.value.trim() : ''; }
+  function nombreSaisi(id) { var v = val(id).replace(/\s/g, '').replace(',', '.'); return v === '' ? null : Number(v); }
+
+  function formPlus() {
+    ouvrir('<h3>Ajouter</h3><div class="choix">' +
+      '<div class="ligne" id="chDep"><div class="ico" style="background:#f5c51833">💶</div><div class="milieu"><div class="titre">Une dépense</div><div class="detail">Facture, achat, crédit, travaux…</div></div></div>' +
+      '<div class="ligne" id="chRel"><div class="ico" style="background:#f59e0b22">⚡</div><div class="milieu"><div class="titre">Un relevé de compteur</div><div class="detail">Électricité, gaz ou eau</div></div></div>' +
+      '<div class="ligne" id="chEch"><div class="ico" style="background:#e11d4822">📅</div><div class="milieu"><div class="titre">Une échéance ou un entretien</div><div class="detail">Garantie, contrat, chaudière, ramonage…</div></div></div></div>');
+    el('chDep').onclick = function () { formDepense({}); };
+    el('chRel').onclick = function () { formReleve({ energie: energieChoisie }); };
+    el('chEch').onclick = function () { formEcheance({}); };
+  }
+
+  function formDepense(x) {
+    var neuf = !x.id;
+    ouvrir('<h3>' + (neuf ? 'Nouvelle dépense' : 'Modifier la dépense') + '</h3>' +
+      '<div class="champ"><label>Montant (€)</label><input id="fMontant" type="text" inputmode="decimal" placeholder="0,00" value="' + (x.montant != null ? h(String(x.montant).replace('.', ',')) : '') + '"></div>' +
+      '<div class="champ"><label>Catégorie</label><select id="fCat">' + CATEGORIES.map(function (c) { return '<option value="' + c.id + '"' + (c.id === (x.categorie || '') ? ' selected' : '') + '>' + c.ico + ' ' + h(c.nom) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="duo"><div class="champ"><label>Date</label><input id="fDate" type="date" value="' + h(x.date || aujourdhui()) + '"></div>' +
+      '<div class="champ"><label>Libellé</label><input id="fLib" type="text" placeholder="ex. Facture EDF" value="' + h(x.libelle || '') + '"></div></div>' +
+      '<div class="champ"><label>Note</label><textarea id="fNote" placeholder="facultatif">' + h(x.note || '') + '</textarea></div>' +
+      '<div class="actions">' + (neuf ? '' : '<button type="button" class="btn danger" id="fSuppr">Supprimer</button>') + '<button type="button" class="btn principal" id="fOk">' + (neuf ? 'Ajouter' : 'Enregistrer') + '</button></div>');
+    if (neuf) setTimeout(function () { el('fMontant').focus(); }, 250);
+    el('fOk').onclick = function () {
+      var m = nombreSaisi('fMontant');
+      if (m === null || !isFinite(m)) { message('Indiquez un montant.'); return; }
+      if (!val('fDate')) { message('Indiquez la date.'); return; }
+      ecrireServeur('enregistrer', ['depenses', { id: x.id || '', date: val('fDate'), categorie: val('fCat'), libelle: val('fLib'), montant: m, note: val('fNote') }], neuf ? 'Dépense ajoutée' : 'Dépense modifiée');
+    };
+    if (!neuf) el('fSuppr').onclick = function () { if (confirm('Supprimer cette dépense ?')) ecrireServeur('supprimer', ['depenses', x.id], 'Dépense supprimée'); };
+  }
+
+  function formReleve(x) {
+    var neuf = !x.id, e = energie(x.energie || 'elec'), der = relevesDe(e.id)[0];
+    ouvrir('<h3>' + (neuf ? 'Nouveau relevé' : 'Modifier le relevé') + '</h3>' +
+      '<div class="champ"><label>Compteur</label><select id="fEn">' + ENERGIES.map(function (z) { return '<option value="' + z.id + '"' + (z.id === e.id ? ' selected' : '') + '>' + z.ico + ' ' + z.nom + ' (' + uniteIndex(z) + ')</option>'; }).join('') + '</select></div>' +
+      '<div class="duo"><div class="champ"><label>Index du compteur</label><input id="fIndex" type="text" inputmode="decimal" value="' + (x.index != null ? h(String(x.index).replace('.', ',')) : '') + '" placeholder="' + (der && neuf ? 'dernier : ' + h(nombre(der.index, 2)) : '') + '"></div>' +
+      '<div class="champ"><label>Date</label><input id="fDate" type="date" value="' + h(x.date || aujourdhui()) + '"></div></div>' +
+      '<div class="champ"><label>Note</label><input id="fNote" type="text" placeholder="facultatif" value="' + h(x.note || '') + '"></div>' +
+      '<div class="actions">' + (neuf ? '' : '<button type="button" class="btn danger" id="fSuppr">Supprimer</button>') + '<button type="button" class="btn principal" id="fOk">' + (neuf ? 'Ajouter' : 'Enregistrer') + '</button></div>');
+    if (neuf) setTimeout(function () { el('fIndex').focus(); }, 250);
+    el('fOk').onclick = function () {
+      var i = nombreSaisi('fIndex');
+      if (i === null || !isFinite(i)) { message('Indiquez l\'index du compteur.'); return; }
+      energieChoisie = val('fEn');
+      ecrireServeur('enregistrer', ['releves', { id: x.id || '', date: val('fDate'), energie: val('fEn'), index: i, note: val('fNote') }], neuf ? 'Relevé ajouté' : 'Relevé modifié');
+    };
+    if (!neuf) el('fSuppr').onclick = function () { if (confirm('Supprimer ce relevé ?')) ecrireServeur('supprimer', ['releves', x.id], 'Relevé supprimé'); };
+  }
+
+  function formEcheance(x) {
+    var neuf = !x.id;
+    ouvrir('<h3>' + (neuf ? 'Nouvelle échéance' : 'Échéance') + '</h3>' +
+      (neuf ? '<div class="puces">' + SUGGESTIONS.map(function (s, i) { return '<button type="button" data-sug="' + i + '">' + h(s[0]) + '</button>'; }).join('') + '</div>' : '') +
+      '<div class="champ"><label>Titre</label><input id="fTitre" type="text" placeholder="ex. Entretien chaudière" value="' + h(x.titre || '') + '"></div>' +
+      '<div class="duo"><div class="champ"><label>Type</label><select id="fType"><option value="entretien"' + (x.type === 'entretien' ? ' selected' : '') + '>Entretien</option><option value="echeance"' + (x.type === 'echeance' ? ' selected' : '') + '>Échéance / contrat</option></select></div>' +
+      '<div class="champ"><label>Date</label><input id="fDate" type="date" value="' + h(x.date || '') + '"></div></div>' +
+      '<div class="duo"><div class="champ"><label>Répétition</label><select id="fRep">' + REPETITIONS.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === (x.repetition || 'aucune') ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select></div>' +
+      '<div class="champ"><label>Montant prévu (€)</label><input id="fMontant" type="text" inputmode="decimal" placeholder="facultatif" value="' + (x.montant != null ? h(String(x.montant).replace('.', ',')) : '') + '"></div></div>' +
+      '<div class="champ"><label>Note</label><textarea id="fNote" placeholder="société, n° de contrat, téléphone…">' + h(x.note || '') + '</textarea></div>' +
+      (neuf ? '' : '<div class="actions" style="margin-bottom:12px"><button type="button" class="btn" id="fFait">' + (x.repetition && x.repetition !== 'aucune' ? '✅ Fait — passer à la prochaine date' : (x.fait ? '↩️ Marquer à faire' : '✅ Marquer comme fait')) + '</button></div>') +
+      '<div class="actions">' + (neuf ? '' : '<button type="button" class="btn danger" id="fSuppr">Supprimer</button>') + '<button type="button" class="btn principal" id="fOk">' + (neuf ? 'Ajouter' : 'Enregistrer') + '</button></div>');
+    if (neuf) el('feuille').querySelectorAll('[data-sug]').forEach(function (b) {
+      b.onclick = function () { var s = SUGGESTIONS[Number(b.getAttribute('data-sug'))]; el('fTitre').value = s[0]; el('fType').value = s[1]; el('fRep').value = s[2]; el('fDate').focus(); };
+    });
+    el('fOk').onclick = function () {
+      if (!val('fTitre')) { message('Indiquez un titre.'); return; }
+      ecrireServeur('enregistrer', ['echeances', { id: x.id || '', titre: val('fTitre'), type: val('fType'), date: val('fDate'), repetition: val('fRep'), montant: nombreSaisi('fMontant'), note: val('fNote'), fait: x.fait || '' }], neuf ? 'Échéance ajoutée' : 'Échéance modifiée');
+    };
+    if (!neuf) {
+      el('fFait').onclick = function () { ecrireServeur('marquerFait', [x.id], 'C\'est noté'); };
+      el('fSuppr').onclick = function () { if (confirm('Supprimer cette échéance ?')) ecrireServeur('supprimer', ['echeances', x.id], 'Échéance supprimée'); };
+    }
+  }
+
+  // Clics dans les listes (délégation)
+  document.addEventListener('click', function (ev) {
+    var t = ev.target.closest ? ev.target.closest('[data-dep],[data-rel],[data-ech],[data-energie-aller],[data-aller]') : null;
+    if (!t || !D || t.closest('.feuille')) return;
+    var id;
+    if ((id = t.getAttribute('data-dep'))) formDepense(D.depenses.filter(function (x) { return x.id === id; })[0] || {});
+    else if ((id = t.getAttribute('data-rel'))) formReleve(D.releves.filter(function (x) { return x.id === id; })[0] || {});
+    else if ((id = t.getAttribute('data-ech'))) formEcheance(D.echeances.filter(function (x) { return x.id === id; })[0] || {});
+    else if ((id = t.getAttribute('data-energie-aller'))) { energieChoisie = id; aller('Energie'); }
+    else if ((id = t.getAttribute('data-aller'))) aller(id);
+  });
+  document.querySelectorAll('nav [data-vue]').forEach(function (b) { b.onclick = function () { aller(b.getAttribute('data-vue')); }; });
+  el('btnPlus').onclick = formPlus;
+
+  // ---------- Démarrage ----------
+  function montrerConnexion() { el('appli').hidden = true; el('barre').hidden = true; el('ecranChargement').hidden = true; el('ecranConnexion').hidden = false; }
+  function montrerAppli() { el('ecranConnexion').hidden = true; el('ecranChargement').hidden = true; el('appli').hidden = false; el('barre').hidden = false; }
+  el('btnConnexion').onclick = function () { location.href = CONNEXION; };
+
+  function charger() {
+    return appel('toutLire', []).then(function (d) { recevoir(d); donneesFraiches = true; if (!verrouActif()) montrerAppli(); })
+      .catch(function (e) {
+        if (!lire(K_JETON)) return;
+        if (!D) { el('ecranChargement').innerHTML = '<div><img src="/maison/icone-512.png" alt=""><p>' + h(e.message || 'Connexion impossible') + '</p><button class="btn principal" type="button" onclick="location.reload()" style="padding:14px 26px">Réessayer</button></div>'; }
+        else if (!verrouActif()) message('Hors connexion : données de la dernière visite');
+      });
+  }
+
+  var hs = new URLSearchParams(location.hash.slice(1));
+  if (hs.get('jeton')) {
+    ecrire(K_JETON, hs.get('jeton'));
+    try { ecrire('maisonEmail', atob(hs.get('jeton').split('.')[0].replace(/-/g, '+').replace(/_/g, '/')).split('|')[0]); } catch (e) {}
+    history.replaceState(null, '', location.pathname);
+  }
+  if (!lire(K_JETON)) { montrerConnexion(); return; }
+  try { D = JSON.parse(lire(K_DONNEES) || 'null'); } catch (e) { D = null; }
+  // Verrouillée : Face ID tout de suite, et les données se chargent pendant ce temps (sans être affichées).
+  if (lire('maisonVerrou')) { montrerVerrou(); charger(); setTimeout(surveillerAppareils, 4000); return; }
+  if (D) { montrerAppli(); dessiner(); } else { el('ecranChargement').hidden = false; }
+  charger();
+  setTimeout(surveillerAppareils, 4000);
+})();
+</script>
+</body>
+</html>
