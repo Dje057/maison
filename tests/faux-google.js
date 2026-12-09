@@ -126,7 +126,7 @@ function fauxGoogle(donnees, options) {
   vm.createContext(ctx);
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.js'), 'utf8');
   vm.runInContext(code + '\n;const SECRET_JETON = "' + 'x'.repeat(40) + '";' + (options.serveur === false ? '' : 'const PROJET_SERVEUR = true;') +
-    '\nthis.__api = { toutLire, enregistrer, supprimer, majReglages, marquerFait, enregistrerRecurrente, supprimerRecurrente, ajouterDocuments, supprimerDocument, documentLire, doPost, doGet, creerJeton_, verifierJeton_ };', ctx);
+    '\nthis.__api = { toutLire, enregistrer, supprimer, majReglages, marquerFait, enregistrerRecurrente, supprimerRecurrente, ajouterDocuments, supprimerDocument, documentLire, enregistrerAuto, supprimerAuto, doPost, doGet, creerJeton_, verifierJeton_ };', ctx);
   // Chaque appel du vrai serveur est une nouvelle exécution : on vide les caches entre deux appels.
   const api = {};
   Object.keys(ctx.__api).forEach(k => { api[k] = function () { vm.runInContext('CACHE_.ss=null;CACHE_.onglets=null;CACHE_.tables=null;PROPS_.v=null;', ctx); return ctx.__api[k].apply(null, arguments); }; });

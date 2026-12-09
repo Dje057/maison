@@ -218,6 +218,35 @@ async function capture(page, nom) { if (CAPTURES) await page.screenshot({ path: 
     await capture(page, '11-reglages');
   });
 
+  await etape('carnet auto : VITO, nouvelle dépense, compteur et entretien fait', async () => {
+    await page.click('nav [data-vue="Accueil"]');
+    const t = await page.textContent('#vueAccueil');
+    assert.ok(/VITO/.test(t) && /Voiture/.test(t), 'carte voiture sur l\'accueil');
+    await page.click('#vueAccueil .lien[data-aller="Auto"]');
+    let a = await page.textContent('#vueAuto');
+    assert.ok(/VITO/.test(a) && /FJ-332-PK/.test(a));
+    assert.ok(/Prix moyen du litre\s*1,990 €/.test(a), 'prix du litre (110,01 / 55,28)');
+    await capture(page, '12-auto');
+    await page.click('#btnDepAuto');
+    await page.selectOption('#aCat', 'maint');
+    await page.fill('#aMontant', '189,90');
+    await page.fill('#aKm', '152300');
+    await page.fill('#aLieu', 'Garage Metz');
+    await page.check('.aFait[value="r_mxf8szb1oozo"]');
+    await page.click('#aOk');
+    await page.waitForTimeout(300);
+    a = await page.textContent('#vueAuto');
+    assert.ok(/Garage Metz/.test(a) && /189,90/.test(a), 'dépense visible tout de suite');
+    assert.ok(/152\s?300 km/.test(a), 'compteur mis à jour');
+    await page.waitForTimeout(600);
+    const lignes = g.classeur.getSheetByName('auto').l;
+    assert.ok(lignes.some(r => r[1] === 'ent' && /Garage Metz/.test(r[3])), 'enregistrée dans le fichier');
+    assert.ok(lignes.some(r => r[0] === 'r_mxf8szb1oozo' && /"lastKm":152300/.test(r[3])), 'vidange marquée faite');
+    await page.click('[data-onglet-auto="echeances"]');
+    assert.ok(/Vidange \+ filtre à huile[\s\S]*dans 15\s?000 km/.test(await page.textContent('#vueAuto')));
+    await capture(page, '13-auto-echeances');
+  });
+
   await etape('rechargement : les données s\'affichent tout de suite depuis l\'appareil', async () => {
     delai = 3000;
     await page.reload();

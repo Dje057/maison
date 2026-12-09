@@ -23,6 +23,8 @@ const TABLES = {
   echeances:   ['id', 'titre', 'type', 'date', 'repetition', 'montant', 'note', 'fait', 'cree'],
   recurrentes: ['id', 'libelle', 'categorie', 'montant', 'debut', 'fin', 'dates', 'actif', 'jusqua', 'note', 'cree'],
   documents:   ['id', 'nom', 'energie', 'type', 'date', 'montant', 'fichier', 'apercu', 'cree'],
+  // Carnet auto : véhicules (veh), dépenses (ent) et échéances d'entretien (rem), détails en JSON.
+  auto:        ['id', 'kind', 'vid', 'json', 'cree'],
   reglages:    ['cle', 'valeur']
 };
 const MODIFIABLES = { depenses: true, recettes: true, releves: true, echeances: true, documents: true };
@@ -236,7 +238,7 @@ function reecrireTable_(nom, objets) {
 function valeurCellule_(col, v) {
   if (v === null || v === undefined) return '';
   if (NUMERIQUES[col]) { const n = Number(String(v).replace(',', '.')); return isFinite(n) && String(v) !== '' ? String(n) : ''; }
-  return String(v).slice(0, 500);
+  return String(v).slice(0, col === 'json' ? 5000 : 500);
 }
 function reglages_() {
   const r = Object.assign({}, REGLAGES_DEFAUT);
@@ -466,7 +468,7 @@ function supprimerDocument(id) {
 // ---------- Fonctions appelées par l'appli ----------
 // La réponse complète est gardée en mémoire (6 h au plus) : l'ouverture de l'appli ne relit pas le fichier.
 // Toute modification faite par l'appli vide cette mémoire ; « Actualiser » la vide aussi.
-const CACHE_CLE_ = 'toutLire_v3';
+const CACHE_CLE_ = 'toutLire_v4';
 function lireCache_() {
   try {
     const c = CacheService.getScriptCache(), meta = c.get(CACHE_CLE_);
@@ -506,6 +508,7 @@ function toutLire(forcer) {
     echeances: lireTable_('echeances'),
     recurrentes: lireTable_('recurrentes'),
     documents: lireTable_('documents').map(x => ({ id: x.id, nom: x.nom, energie: x.energie, type: x.type, facture: x.type === 'facture', date: x.date, montant: x.montant })),
+    auto: lireAuto_(),
     reglages: reglages_(),
     url: fichier_().getUrl(),
     serveur: 2,
@@ -584,8 +587,44 @@ function marquerFait(id) {
   return enregistrer('echeances', e);
 }
 
+// ---------- Carnet auto ----------
+function lireAuto_() {
+  return lireTable_('auto').map(x => {
+    let o = {};
+    try { o = JSON.parse(x.json || '{}') || {}; } catch (e) { o = {}; }
+    return Object.assign(o, { id: x.id, kind: x.kind, vid: x.vid || o.vid || '' });
+  });
+}
+// Enregistre plusieurs éléments d'un coup (l'appli choisit les numéros, pour garder les liens véhicule ↔ dépenses).
+function enregistrerAuto(liste) {
+  viderCache_();
+  verrou_(() => {
+    const objets = (Array.isArray(liste) ? liste : [liste]).filter(o => o && /^[a-z]_[a-z0-9]{4,30}$/i.test(String(o.id)) && /^(veh|ent|rem)$/.test(String(o.kind)));
+    if (!objets.length) throw new Error('Rien à enregistrer.');
+    const lignes = lireTable_('auto'), parId = {};
+    lignes.forEach((l, i) => { parId[l.id] = i; });
+    const maintenant = new Date().toISOString(), nouvelles = [];
+    objets.forEach(o => {
+      const json = JSON.stringify(o);
+      if (json.length > 5000) throw new Error('Élément trop long.');
+      const ligne = { id: String(o.id), kind: String(o.kind), vid: String(o.vid || ''), json: json };
+      if (parId[ligne.id] != null) { const l = lignes[parId[ligne.id]]; Object.assign(l, ligne); }
+      else { ligne.cree = maintenant; nouvelles.push(ligne); }
+    });
+    reecrireTable_('auto', lignes.concat(nouvelles));
+  });
+  return toutLire();
+}
+function supprimerAuto(ids) {
+  viderCache_();
+  const liste = (Array.isArray(ids) ? ids : [ids]).map(String);
+  verrou_(() => reecrireTable_('auto', lireTable_('auto').filter(l => liste.indexOf(l.id) < 0)));
+  return toutLire();
+}
+
 const API_ = { toutLire: toutLire, enregistrer: enregistrer, supprimer: supprimer, majReglages: majReglages, marquerFait: marquerFait,
   enregistrerRecurrente: enregistrerRecurrente, supprimerRecurrente: supprimerRecurrente,
+  enregistrerAuto: enregistrerAuto, supprimerAuto: supprimerAuto,
   ajouterDocuments: ajouterDocuments, supprimerDocument: supprimerDocument, documentLire: documentLire,
   appareils: appareils, deconnecterPartout: deconnecterPartout };
 

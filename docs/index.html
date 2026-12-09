@@ -228,6 +228,7 @@
   <section class="page" id="vueReglages" hidden></section>
   <section class="page" id="vueCredit" hidden></section>
   <section class="page" id="vuePrelevements" hidden></section>
+  <section class="page" id="vueAuto" hidden></section>
 </main>
 
 <nav id="barre" hidden>
@@ -430,7 +431,7 @@
       });
   }
   function completer(d) {
-    ['depenses', 'recettes', 'releves', 'echeances', 'recurrentes', 'documents'].forEach(function (k) { d[k] = d[k] || []; });
+    ['depenses', 'recettes', 'releves', 'echeances', 'recurrentes', 'documents', 'auto'].forEach(function (k) { d[k] = d[k] || []; });
     d.reglages = d.reglages || {};
     return d;
   }
@@ -642,11 +643,11 @@
     '</svg>';
 
   // ---------- Vues ----------
-  var VUES = ['Accueil', 'Depenses', 'Recettes', 'Energie', 'Echeances', 'Reglages', 'Credit', 'Prelevements'];
+  var VUES = ['Accueil', 'Depenses', 'Recettes', 'Energie', 'Echeances', 'Reglages', 'Credit', 'Prelevements', 'Auto'];
   function dessiner() {
     if (!D) return;
     try {
-      ({ Accueil: vueAccueil, Depenses: vueDepenses, Recettes: vueRecettes, Energie: vueEnergie, Echeances: vueEcheances, Reglages: vueReglages, Credit: vueCredit, Prelevements: vuePrelevements })[vue]();
+      ({ Accueil: vueAccueil, Depenses: vueDepenses, Recettes: vueRecettes, Energie: vueEnergie, Echeances: vueEcheances, Reglages: vueReglages, Credit: vueCredit, Prelevements: vuePrelevements, Auto: vueAuto })[vue]();
     } catch (e) {
       // Jamais d'écran blanc : le message s'affiche, avec un bouton pour tout recharger depuis le serveur.
       console.error(e);
@@ -755,6 +756,7 @@
           '<div class="droite">' + (d ? '≈ ' + euros(d.euros, 0) : '') + '</div></div>';
       }).join('') + '</div>' +
       '<h2>Crédits</h2>' + carteCredit('credit') + carteCredit('creditauto') +
+      '<h2>Voiture <span class="lien" data-aller="Auto">Carnet auto ›</span></h2>' + carteAuto() +
       '<h2>Prochaines échéances <span class="lien" data-aller="Echeances">Tout voir ›</span></h2>' +
       (prochaines.length ? '<div class="liste">' + prochaines.map(function (x) { return x.html; }).join('') + '</div>' : '<div class="vide">Rien de prévu dans les 2 mois.</div>');
     montrerSynchro();
@@ -1163,6 +1165,242 @@
     };
   }
 
+  // ---------- Carnet auto (repris de l'artefact « Carnet auto ») ----------
+  var CAT_AUTO = [
+    { id:'fuel', nom:'Carburant', ico:'⛽', coul:'#0d6e94' }, { id:'maint', nom:'Entretien', ico:'🔧', coul:'#ff6a13' },
+    { id:'rep', nom:'Réparation', ico:'🛠️', coul:'#d4281c' }, { id:'tires', nom:'Pneus', ico:'🛞', coul:'#6b5b95' },
+    { id:'ct', nom:'Contrôle technique', ico:'✅', coul:'#1d7f5a' }, { id:'ins', nom:'Assurance', ico:'🛡️', coul:'#3d4f58' },
+    { id:'park', nom:'Péage / parking', ico:'🅿️', coul:'#b08900' }, { id:'wash', nom:'Lavage', ico:'🧽', coul:'#2aa1b8' },
+    { id:'eq', nom:'Équipement', ico:'🧰', coul:'#8a6d3b' }, { id:'other', nom:'Autre', ico:'📦', coul:'#7b8a90' }
+  ];
+  var PLAN_AUTO = [['Vidange + filtre à huile', 15000, 12], ['Filtre à air', 30000, 24], ['Filtre habitacle', 15000, 12], ['Plaquettes de frein', 30000, 0], ['Pneus', 40000, 0],
+    ['Courroie de distribution', 120000, 72], ['Liquide de frein', 0, 24], ['Contrôle technique', 0, 24], ['Assurance (échéance)', 0, 12]];
+  var ongletAuto = 'tableau', vehChoisi = lire('maisonVehicule') || '', rechercheAuto = '', filtreCatAuto = '', filtreAnAuto = '';
+  function catAuto(id) { return trouver(CAT_AUTO, id) || CAT_AUTO[CAT_AUTO.length - 1]; }
+  function uidAuto(p) { return p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function autos() { return D.auto || []; }
+  function vehicules() { return autos().filter(function (i) { return i.kind === 'veh'; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }); }
+  function vehicule() { var vs = vehicules(); return trouver(vs, vehChoisi) || vs[0]; }
+  function depensesAuto(v) { return v ? autos().filter(function (i) { return i.kind === 'ent' && i.vid === v.id; }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)) || num(b.km) - num(a.km); }) : []; }
+  function echeancesAuto(v) { return v ? autos().filter(function (i) { return i.kind === 'rem' && i.vid === v.id; }) : []; }
+  function sommeAuto(l) { return l.reduce(function (s, e) { return s + num(e.amount); }, 0); }
+  function etatAuto(r, v) {
+    var o = { retard: false, bientot: false, connu: false, txt: [] };
+    if (num(r.everyKm) && r.lastKm !== '' && r.lastKm != null) {
+      o.connu = true; var reste = num(r.lastKm) + num(r.everyKm) - num(v.km);
+      if (reste < 0) o.retard = true; else if (reste < 1500) o.bientot = true;
+      o.txt.push(reste < 0 ? nombre(-reste) + ' km de retard' : 'dans ' + nombre(reste) + ' km'); o.kmReste = reste;
+    }
+    if (num(r.everyMonths) && r.lastDate) {
+      o.connu = true; var d = dateObj(r.lastDate); d.setMonth(d.getMonth() + num(r.everyMonths));
+      var j = joursAvant(iso(d));
+      if (j < 0) o.retard = true; else if (j < 45) o.bientot = true;
+      o.txt.push(j < 0 ? 'dépassé depuis le ' + dateLongue(iso(d)) : 'avant le ' + dateLongue(iso(d)));
+    }
+    o.cls = !o.connu ? '' : o.retard ? 'retard' : o.bientot ? 'bientot' : 'fait';
+    o.rang = !o.connu ? 3 : o.retard ? 0 : o.bientot ? 1 : 2;
+    return o;
+  }
+  function ligneEchAuto(r, v) {
+    var s = etatAuto(r, v), rythme = [num(r.everyKm) ? 'tous les ' + nombre(r.everyKm) + ' km' : '', num(r.everyMonths) ? 'tous les ' + r.everyMonths + ' mois' : ''].filter(Boolean).join(' ou ');
+    return '<div class="ligne" data-autorem="' + h(r.id) + '"><div class="ico" style="background:#ff6a1322">🔧</div><div class="milieu"><div class="titre">' + h(r.label) + '</div><div class="detail" style="white-space:normal">' + h(rythme) +
+      (s.connu ? ' · ' + h(s.txt.join(' · ')) : ' · dernière fois ?') + '</div></div>' + (s.connu ? '<span class="badge ' + s.cls + '">' + (s.retard ? 'En retard' : s.bientot ? 'Bientôt' : 'OK') + '</span>' : '') + '</div>';
+  }
+  function carteAuto() {
+    var v = vehicule();
+    if (!v) return '<div class="carte" data-aller="Auto" style="cursor:pointer;margin-bottom:12px"><div class="petit">🚗 Carnet auto</div><b>Ajouter mon véhicule ›</b></div>';
+    var E = depensesAuto(v), mois = moisCle(0), mm = sommeAuto(E.filter(function (e) { return String(e.date).slice(0, 7) === mois; }));
+    var alertes = echeancesAuto(v).map(function (r) { return etatAuto(r, v); }).filter(function (s) { return s.retard || s.bientot; }).length;
+    return '<div class="carte" data-aller="Auto" style="cursor:pointer;margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="petit">🚗 ' + h(v.name) + ' · compteur</div>' +
+      '<div style="font-size:26px;font-weight:800;letter-spacing:-.5px">' + nombre(v.km) + ' km</div></div><div style="text-align:right"><div class="petit">Ce mois</div><b>' + euros(mm) + '</b></div></div>' +
+      '<div class="petit" style="margin-top:8px">' + E.length + ' dépense' + (E.length > 1 ? 's' : '') + ' enregistrée' + (E.length > 1 ? 's' : '') + (alertes ? ' · <b style="color:#e11d48">' + alertes + ' entretien' + (alertes > 1 ? 's' : '') + ' à prévoir</b>' : '') + '</div></div>';
+  }
+  function vueAuto() {
+    var vs = vehicules(), v = vehicule(), c = el('vueAuto');
+    var tete = '<div class="haut"><h1 style="margin:0">Carnet auto</h1>' + retour('btnRetourAuto', 'Accueil') + '</div>';
+    if (!v) {
+      c.innerHTML = tete + '<div class="vide">Commencez par ajouter votre véhicule.<br><br><button type="button" class="btn principal" id="btnPremierVeh">Ajouter mon véhicule</button></div>';
+      el('btnPremierVeh').onclick = function () { formVehicule(); };
+      return;
+    }
+    var E = depensesAuto(v), auj = new Date(), a = auj.getFullYear(), mois = moisCle(0);
+    var duMois = E.filter(function (e) { return String(e.date).slice(0, 7) === mois; }), deLAnnee = E.filter(function (e) { return String(e.date).slice(0, 4) === String(a); });
+    var kms = E.filter(function (e) { return num(e.km) > 0; }).map(function (e) { return num(e.km); }), ecart = kms.length > 1 ? Math.max.apply(null, kms) - Math.min.apply(null, kms) : 0;
+    var html = tete +
+      (vs.length > 1 ? '<div class="segments">' + vs.map(function (x) { return '<button type="button" class="pilule' + (x.id === v.id ? ' actif' : '') + '" data-veh="' + h(x.id) + '">🚗 ' + h(x.name) + '</button>'; }).join('') + '</div>' : '') +
+      '<div class="hero"><div class="petit">' + h(v.name) + (v.plate ? ' · ' + h(v.plate) : '') + '</div><div class="grand">' + nombre(v.km) + ' km</div>' +
+      '<span class="puce" id="btnCompteur" style="cursor:pointer">✏️ Mettre à jour le compteur</span>' +
+      '<div class="stats"><div class="stat"><div class="t">Ce mois</div><div class="v">' + euros(sommeAuto(duMois), 0) + '</div></div>' +
+      '<div class="stat"><div class="t">En ' + a + '</div><div class="v">' + euros(sommeAuto(deLAnnee), 0) + '</div></div>' +
+      '<div class="stat"><div class="t">Coût au km</div><div class="v">' + (ecart > 0 ? euros(sommeAuto(E) / ecart) : '—') + '</div></div></div></div>' +
+      '<button type="button" class="btn principal" id="btnDepAuto" style="width:100%;margin-top:14px">+ Dépense voiture</button>' +
+      '<div class="segments" style="margin-top:14px">' + [['tableau', 'Tableau'], ['historique', 'Historique'], ['echeances', 'Échéances'], ['vehicule', 'Véhicule']].map(function (o) {
+        return '<button type="button" class="pilule' + (o[0] === ongletAuto ? ' actif' : '') + '" data-onglet-auto="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>';
+    if (ongletAuto === 'tableau') html += tableauAuto(v, E, a);
+    else if (ongletAuto === 'historique') html += historiqueAuto(E);
+    else if (ongletAuto === 'echeances') {
+      var R = echeancesAuto(v).map(function (r) { return [r, etatAuto(r, v)]; }).sort(function (x, y) { return x[1].rang - y[1].rang || (x[1].kmReste == null ? 1e9 : x[1].kmReste) - (y[1].kmReste == null ? 1e9 : y[1].kmReste); });
+      html += '<p class="petit" style="margin:0 4px 10px">Touchez une ligne pour la modifier ou la marquer comme faite.</p>' +
+        (R.length ? '<div class="liste">' + R.map(function (x) { return ligneEchAuto(x[0], v); }).join('') + '</div>' : '<div class="vide">Aucune échéance.</div>') +
+        '<button type="button" class="btn" id="btnNouvEchAuto" style="width:100%;margin-top:12px">+ Nouvelle échéance</button>';
+    } else {
+      html += '<div class="carte"><div class="info"><span>Nom</span><b>' + h(v.name) + '</b></div>' + (v.plate ? '<div class="info"><span>Immatriculation</span><b>' + h(v.plate) + '</b></div>' : '') +
+        (v.year ? '<div class="info"><span>Année</span><b>' + h(v.year) + '</b></div>' : '') + (v.energy ? '<div class="info"><span>Énergie</span><b>' + h(v.energy) + '</b></div>' : '') +
+        '<div class="info"><span>Compteur</span><b>' + nombre(v.km) + ' km</b></div><div class="info"><span>Dépenses enregistrées</span><b>' + E.length + ' · ' + euros(sommeAuto(E)) + '</b></div></div>' +
+        '<div class="actions" style="margin-top:14px"><button type="button" class="btn" id="btnModifVeh">✏️ Modifier</button><button type="button" class="btn" id="btnAjoutVeh">+ Autre véhicule</button></div>';
+    }
+    c.innerHTML = html;
+    c.querySelectorAll('[data-veh]').forEach(function (b) { b.onclick = function () { vehChoisi = b.getAttribute('data-veh'); ecrire('maisonVehicule', vehChoisi); dessiner(); }; });
+    c.querySelectorAll('[data-onglet-auto]').forEach(function (b) { b.onclick = function () { ongletAuto = b.getAttribute('data-onglet-auto'); dessiner(); }; });
+    el('btnCompteur').onclick = function () { formCompteur(v); };
+    el('btnDepAuto').onclick = function () { formDepAuto(); };
+    if (el('btnNouvEchAuto')) el('btnNouvEchAuto').onclick = function () { formEchAuto(); };
+    if (el('btnModifVeh')) el('btnModifVeh').onclick = function () { formVehicule(v); };
+    if (el('btnAjoutVeh')) el('btnAjoutVeh').onclick = function () { formVehicule(); };
+    if (el('rechAuto')) {
+      el('rechAuto').oninput = function () { rechercheAuto = this.value; var pos = this.selectionStart; dessiner(); el('rechAuto').focus(); try { el('rechAuto').setSelectionRange(pos, pos); } catch (e) {} };
+      el('catFiltreAuto').onchange = function () { filtreCatAuto = this.value; dessiner(); };
+      el('anFiltreAuto').onchange = function () { filtreAnAuto = this.value; dessiner(); };
+      el('btnCsvAuto').onclick = function () { copierCsvAuto(E); };
+    }
+  }
+  function tableauAuto(v, E, a) {
+    var R = echeancesAuto(v).map(function (r) { return [r, etatAuto(r, v)]; }).filter(function (x) { return x[1].connu; }).sort(function (x, y) { return x[1].rang - y[1].rang; }).slice(0, 4);
+    var mois = []; for (var i = 11; i >= 0; i--) mois.push(moisCle(-i));
+    var tot = mois.map(function (k) { return sommeAuto(E.filter(function (e) { return String(e.date).slice(0, 7) === k; })); });
+    var deLAnnee = E.filter(function (e) { return String(e.date).slice(0, 4) === String(a); });
+    var parCat = CAT_AUTO.map(function (c) { return [c, sommeAuto(deLAnnee.filter(function (e) { return e.cat === c.id; }))]; }).filter(function (x) { return x[1] > 0; }).sort(function (x, y) { return y[1] - x[1]; });
+    var max = parCat.length ? parCat[0][1] : 1;
+    var F = E.filter(function (e) { return e.cat === 'fuel' && num(e.liters) > 0; }).sort(function (x, y) { return num(x.km) - num(y.km); });
+    var FK = F.filter(function (e) { return num(e.km) > 0; }), conso = '—';
+    if (FK.length > 1) { var dist = num(FK[FK.length - 1].km) - num(FK[0].km), litres = FK.slice(1).reduce(function (s, e) { return s + num(e.liters); }, 0); if (dist > 0) conso = nombre(litres / dist * 100, 1); }
+    var L = F.reduce(function (s, e) { return s + num(e.liters); }, 0), A = sommeAuto(F), Fa = F.filter(function (e) { return String(e.date).slice(0, 4) === String(a); });
+    return '<h2>Prochaines échéances</h2>' + (R.length ? '<div class="liste">' + R.map(function (x) { return ligneEchAuto(x[0], v); }).join('') + '</div>' :
+        '<div class="vide">Indiquez la date ou le kilométrage du dernier entretien dans l\'onglet Échéances pour voir ce qui arrive.</div>') +
+      '<h2>Dépenses sur 12 mois</h2><div class="carte">' + graphBarres(tot, '#0d6e94', function (x) { return euros(x, 0); }, mois.map(function (k) { return MOIS[Number(k.slice(5, 7)) - 1].charAt(0).toUpperCase(); }), 11) + '</div>' +
+      '<h2>Par catégorie en ' + a + '</h2>' + (parCat.length ? '<div class="carte barres">' + parCat.map(function (x) {
+        return '<div class="barre"><div class="haut2"><span>' + x[0].ico + ' ' + h(x[0].nom) + '</span><b>' + euros(x[1]) + '</b></div><div class="rail"><i style="width:' + Math.max(3, x[1] / max * 100) + '%;background:' + x[0].coul + '"></i></div></div>'; }).join('') + '</div>'
+        : '<div class="vide">Aucune dépense cette année.</div>') +
+      '<h2>Carburant</h2><div class="tuiles deux"><div class="tuile"><div class="t">Consommation moyenne</div><div class="v">' + conso + (conso !== '—' ? ' L/100' : '') + '</div><div class="petit">avec le kilométrage des pleins</div></div>' +
+      '<div class="tuile"><div class="t">Prix moyen du litre</div><div class="v">' + (L ? (A / L).toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' €' : '—') + '</div></div>' +
+      '<div class="tuile"><div class="t">Litres en ' + a + '</div><div class="v">' + nombre(Fa.reduce(function (s, e) { return s + num(e.liters); }, 0)) + ' L</div></div>' +
+      '<div class="tuile"><div class="t">Pleins en ' + a + '</div><div class="v">' + Fa.length + '</div></div></div>';
+  }
+  function historiqueAuto(E) {
+    var annees = []; E.forEach(function (e) { var y = String(e.date).slice(0, 4); if (Number(y) >= ANNEE_MIN && annees.indexOf(y) < 0) annees.push(y); }); annees.sort().reverse();
+    var q = rechercheAuto.trim().toLowerCase();
+    var L = E.filter(function (e) { return String(e.date) >= DATE_MIN && (!filtreCatAuto || e.cat === filtreCatAuto) && (!filtreAnAuto || String(e.date).slice(0, 4) === filtreAnAuto) &&
+      (!q || [e.note, e.place, catAuto(e.cat).nom].join(' ').toLowerCase().indexOf(q) >= 0); });
+    return '<div class="champ"><input id="rechAuto" type="search" placeholder="Rechercher (garage, station, note…)" value="' + h(rechercheAuto) + '"></div>' +
+      '<div class="duo"><div class="champ"><select id="catFiltreAuto"><option value="">Toutes catégories</option>' + CAT_AUTO.map(function (c) { return '<option value="' + c.id + '"' + (c.id === filtreCatAuto ? ' selected' : '') + '>' + c.ico + ' ' + h(c.nom) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="champ"><select id="anFiltreAuto"><option value="">Toutes les années</option>' + annees.map(function (y) { return '<option' + (y === filtreAnAuto ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select></div></div>' +
+      (L.length ? '<p class="petit" style="margin:0 4px 8px">' + L.length + ' ligne' + (L.length > 1 ? 's' : '') + ' · ' + euros(sommeAuto(L)) + '</p><div class="liste">' + L.map(function (e) {
+        var c = catAuto(e.cat);
+        return '<div class="ligne' + (e.id === nouveauId ? ' nouveau' : '') + '" data-autoent="' + h(e.id) + '"><div class="ico" style="background:' + c.coul + '22">' + c.ico + '</div><div class="milieu"><div class="titre">' + h(e.place || c.nom) + '</div>' +
+          '<div class="detail">' + h(dateLongue(e.date)) + (num(e.km) ? ' · ' + nombre(e.km) + ' km' : '') + (num(e.liters) ? ' · ' + nombre(e.liters, 2) + ' L' : '') + (e.note ? ' · ' + h(e.note) : '') + '</div></div>' +
+          '<div class="droite">' + euros(e.amount) + '</div></div>'; }).join('') + '</div>' : '<div class="vide">Aucune dépense ici. Touchez « + Dépense voiture » pour en ajouter une.</div>') +
+      '<button type="button" class="btn" id="btnCsvAuto" style="width:100%;margin-top:12px">📋 Copier l\'historique (pour un tableur)</button>';
+  }
+  function copierCsvAuto(E) {
+    var lignes = [['Date', 'Catégorie', 'Montant', 'Kilométrage', 'Litres', 'Lieu', 'Note']].concat(E.map(function (e) { return [e.date, catAuto(e.cat).nom, String(e.amount).replace('.', ','), e.km, String(e.liters || '').replace('.', ','), e.place || '', e.note || '']; }));
+    var t = lignes.map(function (r) { return r.map(function (x) { return '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"'; }).join(';'); }).join('\n');
+    try { navigator.clipboard.writeText(t).then(function () { message('Copié (' + (lignes.length - 1) + ' lignes)'); }, function () { message('Copie refusée par le téléphone'); }); } catch (e) { message('Copie impossible'); }
+  }
+  // Enregistre localement tout de suite, puis sur le serveur
+  function sauverAuto(objets, texte) {
+    objets = objets.filter(Boolean);
+    ecrireServeur('enregistrerAuto', [objets], texte, function (d) {
+      d.auto = d.auto || [];
+      objets.forEach(function (o) { var i = -1; d.auto.forEach(function (x, j) { if (x.id === o.id) i = j; }); if (i >= 0) d.auto[i] = o; else d.auto.push(o); });
+    });
+  }
+  function supprimerAutoLocal(ids, texte) {
+    ecrireServeur('supprimerAuto', [ids], texte, function (d) { d.auto = (d.auto || []).filter(function (x) { return ids.indexOf(x.id) < 0; }); });
+  }
+  function formDepAuto(e) {
+    var v = vehicule(); if (!v) return formVehicule();
+    var neuf = !e; e = e || { id: uidAuto('e'), kind: 'ent', vid: v.id, date: aujourdhui(), cat: 'fuel', km: v.km || '' };
+    var R = echeancesAuto(v);
+    ouvrir('<h3>' + (neuf ? 'Dépense voiture' : 'Modifier la dépense') + '</h3>' +
+      '<div class="champ"><label>Catégorie</label><select id="aCat">' + CAT_AUTO.map(function (c) { return '<option value="' + c.id + '"' + (c.id === e.cat ? ' selected' : '') + '>' + c.ico + ' ' + h(c.nom) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="duo"><div class="champ"><label>Montant (€)</label><input id="aMontant" type="text" inputmode="decimal" placeholder="0,00" value="' + texteNombre(e.amount) + '"></div>' +
+      '<div class="champ"><label>Date</label><input id="aDate" type="date" value="' + h(e.date) + '"></div></div>' +
+      '<div class="duo"><div class="champ"><label>Kilométrage</label><input id="aKm" type="text" inputmode="numeric" value="' + h(e.km) + '"></div>' +
+      '<div class="champ" id="aBlocLitres"><label>Litres</label><input id="aLitres" type="text" inputmode="decimal" value="' + texteNombre(e.liters) + '"></div></div>' +
+      '<div class="champ"><label>Lieu / garage</label><input id="aLieu" type="text" maxlength="80" value="' + h(e.place || '') + '"></div>' +
+      '<div class="champ"><label>Note</label><input id="aNote" type="text" maxlength="200" value="' + h(e.note || '') + '"></div>' +
+      (R.length ? '<div class="champ" id="aBlocFait"><label>Travaux effectués (met à jour les échéances)</label>' + R.map(function (r) {
+        return '<label style="display:flex;gap:10px;align-items:center;font-weight:500;color:var(--texte);margin:6px 2px"><input type="checkbox" class="aFait" value="' + h(r.id) + '"' + ((e.done || []).indexOf(r.id) >= 0 ? ' checked' : '') + ' style="width:22px;height:22px">' + h(r.label) + '</label>'; }).join('') + '</div>' : '') +
+      '<div class="actions">' + (neuf ? '' : '<button type="button" class="btn danger" id="aSuppr">Supprimer</button>') + '<button type="button" class="btn principal" id="aOk">' + (neuf ? 'Ajouter' : 'Enregistrer') + '</button></div>');
+    function majChamps() { el('aBlocLitres').style.visibility = val('aCat') === 'fuel' ? 'visible' : 'hidden'; if (el('aBlocFait')) el('aBlocFait').hidden = ['maint', 'rep', 'tires', 'ct', 'ins'].indexOf(val('aCat')) < 0; }
+    el('aCat').onchange = majChamps; majChamps();
+    if (neuf) setTimeout(function () { el('aMontant').focus(); }, 250);
+    el('aOk').onclick = function () {
+      var m = nombreSaisi('aMontant');
+      if (m === null || !isFinite(m) || m < 0) { message('Indiquez un montant.'); return; }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(val('aDate'))) { message('Indiquez la date.'); return; }
+      var km = nombreSaisi('aKm'), litres = val('aCat') === 'fuel' ? nombreSaisi('aLitres') : null;
+      var faits = Array.prototype.slice.call(document.querySelectorAll('.aFait:checked')).map(function (x) { return x.value; });
+      var o = Object.assign({}, e, { cat: val('aCat'), amount: m, date: val('aDate'), km: km != null && isFinite(km) ? km : '', liters: litres != null && isFinite(litres) ? litres : '', place: val('aLieu'), note: val('aNote'), done: faits });
+      var lot = [o];
+      if (num(o.km) > num(v.km)) lot.push(Object.assign({}, v, { km: num(o.km) }));
+      faits.forEach(function (id) { var r = trouver(autos(), id); if (r && (!r.lastDate || o.date >= r.lastDate)) lot.push(Object.assign({}, r, { lastDate: o.date, lastKm: o.km !== '' ? o.km : r.lastKm })); });
+      if (neuf) nouveauId = o.id;
+      ongletAuto = neuf ? 'historique' : ongletAuto;
+      sauverAuto(lot, neuf ? 'Dépense voiture ajoutée' : 'Dépense modifiée');
+      if (vue !== 'Auto') aller('Auto');
+    };
+    if (!neuf) el('aSuppr').onclick = function () { if (confirm('Supprimer cette dépense ?')) supprimerAutoLocal([e.id], 'Dépense supprimée'); };
+  }
+  function formVehicule(v) {
+    var neuf = !v; v = v || { id: uidAuto('v'), kind: 'veh' };
+    ouvrir('<h3>' + (neuf ? 'Nouveau véhicule' : 'Modifier le véhicule') + '</h3>' +
+      '<div class="champ"><label>Nom</label><input id="vNom" type="text" maxlength="40" placeholder="ex. Vito" value="' + h(v.name || '') + '"></div>' +
+      '<div class="duo"><div class="champ"><label>Immatriculation</label><input id="vPlaque" type="text" maxlength="12" value="' + h(v.plate || '') + '"></div>' +
+      '<div class="champ"><label>Année</label><input id="vAnnee" type="text" inputmode="numeric" value="' + h(v.year || '') + '"></div></div>' +
+      '<div class="duo"><div class="champ"><label>Énergie</label><select id="vEnergie">' + ['', 'Essence', 'Diesel', 'Hybride', 'Électrique', 'GPL'].map(function (x) { return '<option' + (x === v.energy ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div>' +
+      '<div class="champ"><label>Kilométrage actuel</label><input id="vKm" type="text" inputmode="numeric" value="' + h(v.km == null ? '' : v.km) + '"></div></div>' +
+      (neuf ? '<label style="display:flex;gap:10px;align-items:center;margin:0 2px 14px"><input type="checkbox" id="vPlan" checked style="width:22px;height:22px">Créer le plan d\'entretien standard (vidange, CT, freins…)</label>' : '') +
+      '<div class="actions">' + (neuf ? '' : '<button type="button" class="btn danger" id="vSuppr">Supprimer</button>') + '<button type="button" class="btn principal" id="vOk">Enregistrer</button></div>');
+    el('vOk').onclick = function () {
+      if (!val('vNom')) { message('Donnez un nom au véhicule.'); return; }
+      var o = Object.assign({}, v, { name: val('vNom'), plate: val('vPlaque').toUpperCase(), year: val('vAnnee'), energy: val('vEnergie'), km: num(val('vKm')) });
+      var lot = [o];
+      if (neuf && el('vPlan').checked) PLAN_AUTO.filter(function (p) { return !(o.energy === 'Électrique' && /Vidange|huile|distribution/.test(p[0])); })
+        .forEach(function (p) { lot.push({ id: uidAuto('r'), kind: 'rem', vid: o.id, label: p[0], everyKm: p[1] || '', everyMonths: p[2] || '', lastDate: '', lastKm: '' }); });
+      if (neuf) { vehChoisi = o.id; ecrire('maisonVehicule', o.id); }
+      sauverAuto(lot, neuf ? 'Véhicule ajouté' : 'Véhicule modifié');
+    };
+    if (!neuf) el('vSuppr').onclick = function () {
+      var lies = autos().filter(function (i) { return i.vid === v.id; }).map(function (i) { return i.id; });
+      if (confirm('Supprimer ' + v.name + ' et ses ' + lies.length + ' lignes ? C\'est définitif.')) { vehChoisi = ''; supprimerAutoLocal(lies.concat([v.id]), 'Véhicule supprimé'); }
+    };
+  }
+  function formEchAuto(r) {
+    var v = vehicule(); if (!v) return;
+    var neuf = !r; r = r || { id: uidAuto('r'), kind: 'rem', vid: v.id, label: '', everyKm: '', everyMonths: '', lastDate: '', lastKm: '' };
+    ouvrir('<h3>' + (neuf ? 'Nouvelle échéance' : h(r.label)) + '</h3>' +
+      '<div class="champ"><label>Intitulé</label><input id="eLib" type="text" maxlength="60" value="' + h(r.label) + '"></div>' +
+      '<div class="duo"><div class="champ"><label>Tous les … km</label><input id="eKm" type="text" inputmode="numeric" value="' + h(r.everyKm) + '"></div>' +
+      '<div class="champ"><label>Tous les … mois</label><input id="eMois" type="text" inputmode="numeric" value="' + h(r.everyMonths) + '"></div></div>' +
+      '<div class="duo"><div class="champ"><label>Fait le</label><input id="eDate" type="date" value="' + h(r.lastDate) + '"></div>' +
+      '<div class="champ"><label>Fait à (km)</label><input id="eFaitKm" type="text" inputmode="numeric" value="' + h(r.lastKm) + '"></div></div>' +
+      '<button type="button" class="btn" id="eMaintenant" style="width:100%;margin-bottom:12px">✅ Fait aujourd\'hui à ' + nombre(v.km) + ' km</button>' +
+      '<div class="actions">' + (neuf ? '' : '<button type="button" class="btn danger" id="eSuppr">Supprimer</button>') + '<button type="button" class="btn principal" id="eOk">Enregistrer</button></div>');
+    el('eMaintenant').onclick = function () { el('eDate').value = aujourdhui(); el('eFaitKm').value = v.km || 0; };
+    el('eOk').onclick = function () {
+      if (!val('eLib')) { message('Donnez un intitulé.'); return; }
+      sauverAuto([Object.assign({}, r, { label: val('eLib'), everyKm: num(val('eKm')) || '', everyMonths: num(val('eMois')) || '', lastDate: val('eDate'), lastKm: val('eFaitKm') !== '' ? num(val('eFaitKm')) : '' })], 'Échéance enregistrée');
+    };
+    if (!neuf) el('eSuppr').onclick = function () { if (confirm('Supprimer cette échéance ?')) supprimerAutoLocal([r.id], 'Échéance supprimée'); };
+  }
+  function formCompteur(v) {
+    ouvrir('<h3>Kilométrage actuel</h3><div class="champ"><label>Compteur (km)</label><input id="cKm" type="text" inputmode="numeric" value="' + h(v.km) + '"></div>' +
+      '<div class="actions"><button type="button" class="btn principal" id="cOk">Enregistrer</button></div>');
+    setTimeout(function () { el('cKm').focus(); }, 250);
+    el('cOk').onclick = function () { var k = nombreSaisi('cKm'); if (k == null || !(k >= 0)) { message('Indiquez le kilométrage.'); return; } sauverAuto([Object.assign({}, v, { km: k })], 'Compteur mis à jour'); };
+  }
+
   // ---------- Formulaires ----------
   function ouvrir(html) { el('feuille').innerHTML = '<div class="poignee"></div>' + html; el('fenetre').hidden = false; document.body.style.overflow = 'hidden'; }
   function fermer() { el('fenetre').hidden = true; document.body.style.overflow = ''; }
@@ -1175,12 +1413,14 @@
     ouvrir('<h3>Ajouter</h3><div class="choix">' +
       '<div class="ligne" id="chDep"><div class="ico" style="background:#f5c51833">💶</div><div class="milieu"><div class="titre">Une dépense</div><div class="detail">Facture, achat, travaux…</div></div></div>' +
       '<div class="ligne" id="chRec"><div class="ico" style="background:#16a34a22">💰</div><div class="milieu"><div class="titre">Une recette</div><div class="detail">Salaire, allocation, remboursement…</div></div></div>' +
+      '<div class="ligne" id="chAuto"><div class="ico" style="background:#0d6e9422">🚗</div><div class="milieu"><div class="titre">Une dépense voiture</div><div class="detail">Plein, entretien, réparation, péage…</div></div></div>' +
       '<div class="ligne" id="chRel"><div class="ico" style="background:#f59e0b22">⚡</div><div class="milieu"><div class="titre">Un relevé de compteur</div><div class="detail">Électricité (Tempo), gaz ou eau</div></div></div>' +
       '<div class="ligne" id="chPrel"><div class="ico" style="background:#6366f122">🔁</div><div class="milieu"><div class="titre">Un prélèvement automatique</div><div class="detail">Crédit, assurance, abonnement…</div></div></div>' +
       '<div class="ligne" id="chDoc"><div class="ico" style="background:#0ea5e922">📎</div><div class="milieu"><div class="titre">Un PDF (échéancier, facture)</div><div class="detail">Gaz, électricité ou eau</div></div></div>' +
       '<div class="ligne" id="chEch"><div class="ico" style="background:#e11d4822">📅</div><div class="milieu"><div class="titre">Une échéance ou un entretien</div><div class="detail">Garantie, contrat, chaudière, ramonage…</div></div></div></div>');
     el('chDep').onclick = function () { formDepense({}); };
     el('chRec').onclick = function () { formRecette({}); };
+    el('chAuto').onclick = function () { formDepAuto(); };
     el('chRel').onclick = function () { formReleve({ energie: energieChoisie }); };
     el('chPrel').onclick = function () { formRecurrente({}); };
     el('chDoc').onclick = function () { formAjoutDocuments(energie(energieChoisie)); };
@@ -1428,7 +1668,7 @@
 
   // Clics dans les listes (délégation)
   document.addEventListener('click', function (ev) {
-    var t = ev.target.closest ? ev.target.closest('[data-dep],[data-rec],[data-rel],[data-ech],[data-recur],[data-credit],[data-energie-aller],[data-aller]') : null;
+    var t = ev.target.closest ? ev.target.closest('[data-dep],[data-rec],[data-rel],[data-ech],[data-recur],[data-credit],[data-energie-aller],[data-autoent],[data-autorem],[data-aller]') : null;
     if (!t || !D || t.closest('.feuille')) return;
     var id;
     if ((id = t.getAttribute('data-dep'))) formDepense(trouver(D.depenses, id) || {});
@@ -1436,6 +1676,8 @@
     else if ((id = t.getAttribute('data-rel'))) formReleve(trouver(D.releves, id) || {});
     else if ((id = t.getAttribute('data-ech'))) formEcheance(trouver(D.echeances, id) || {});
     else if ((id = t.getAttribute('data-recur'))) formRecurrente(trouver(D.recurrentes, id) || {});
+    else if ((id = t.getAttribute('data-autoent'))) formDepAuto(trouver(D.auto, id));
+    else if ((id = t.getAttribute('data-autorem'))) formEchAuto(trouver(D.auto, id));
     else if ((id = t.getAttribute('data-credit'))) { ev.stopPropagation(); creditChoisi = id; anneeOuverte = null; aller('Credit'); }
     else if ((id = t.getAttribute('data-energie-aller'))) { energieChoisie = id; aller('Energie'); }
     else if ((id = t.getAttribute('data-aller'))) aller(id);
