@@ -1736,7 +1736,11 @@
     location.replace(CONNEXION);
   }
 
+  // Relecture complète du fichier Google au plus toutes les 30 minutes ; sinon la copie rapide du serveur
+  // (elle est remise à jour à chaque modification faite depuis l'appli).
   function charger(forcer) {
+    if (forcer === 'auto') { var der = Number(lire('maisonRelu') || 0); forcer = Date.now() - der > 1800000; }
+    if (forcer) ecrire('maisonRelu', String(Date.now()));
     return appel('toutLire', forcer ? [true] : []).then(function (d) { if (!envoisEnCours) recevoir(d); donneesFraiches = true; if (!verrouActif()) montrerAppli(); })
       .catch(function (e) {
         if (!lire(K_JETON)) return;
@@ -1771,17 +1775,17 @@
     if (Date.now() - dernierControle < 60000) return;
     dernierControle = Date.now();
     verifierVersion();
-    if (lire(K_JETON) && !verrouActif()) charger(true);
+    if (lire(K_JETON) && !verrouActif()) charger('auto');
   }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) miseAJourAuto(); });
   window.addEventListener('pageshow', function (ev) { if (ev.persisted) miseAJourAuto(); });
 
   if (!lire(K_JETON)) { connexionAuto(); return; }
   try { D = JSON.parse(lire(K_DONNEES) || 'null'); if (D) completer(D); } catch (e) { D = null; }
-  if (lire('maisonVerrou')) { dernierControle = Date.now(); verifierVersion(); montrerVerrou(); charger(true); setTimeout(surveillerAppareils, 4000); return; }
+  if (lire('maisonVerrou')) { dernierControle = Date.now(); verifierVersion(); montrerVerrou(); charger('auto'); setTimeout(surveillerAppareils, 4000); return; }
   // Les données de la dernière visite s'affichent tout de suite ; la mise à jour arrive ensuite.
   if (D) { montrerAppli(); dessiner(); } else { el('ecranChargement').hidden = false; }
-  dernierControle = Date.now(); verifierVersion(); charger(true);
+  dernierControle = Date.now(); verifierVersion(); charger('auto');
   setTimeout(surveillerAppareils, 4000);
 })();
 </script>

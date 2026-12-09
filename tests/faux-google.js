@@ -25,6 +25,7 @@ function fauxGoogle(donnees, options) {
       if (typeof r === 'string') return new Plage(this, 1, 1, this.getMaxRows(), 26);
       return new Plage(this, r, c, nr || 1, nc || 1);
     },
+    getDataRange() { return this.getRange(1, 1, Math.max(1, this.getLastRow()), Math.max(1, this.getLastColumn())); },
     appendRow(v) { compteur.ecritures++; this.l.splice(this.getLastRow(), 0, v.slice()); },
     deleteRow(i) { compteur.ecritures++; this.l.splice(i - 1, 1); },
     setFrozenRows() {}

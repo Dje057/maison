@@ -207,11 +207,22 @@ function onglet_(nom) {
 function lireTable_(nom) {
   CACHE_.tables = CACHE_.tables || {};
   if (CACHE_.tables[nom]) return CACHE_.tables[nom];
-  const f = onglet_(nom), cols = TABLES[nom];
-  const n = f.getLastRow() - 1;
+  const cols = TABLES[nom];
+  // Lecture rapide : tous les onglets d'un coup, puis chaque onglet en une seule demande.
+  if (!CACHE_.feuilles) { CACHE_.feuilles = {}; fichier_().getSheets().forEach(f => { CACHE_.feuilles[f.getName()] = f; }); }
+  let lignes = null;
+  const fr = CACHE_.feuilles[nom];
+  if (fr) {
+    const tout = fr.getDataRange().getValues();
+    if (tout.length && tout[0].length >= cols.length) lignes = tout.slice(1).filter(l => l.some(v => v !== '' && v != null));
+  }
+  if (!lignes) {  // onglet absent ou colonnes à ajouter : passage par onglet_
+    const f = onglet_(nom), n = f.getLastRow() - 1;
+    lignes = n >= 1 ? f.getRange(2, 1, n, cols.length).getValues() : [];
+  }
   let res = [];
-  if (n >= 1) {
-    res = f.getRange(2, 1, n, cols.length).getValues().map(l => {
+  if (lignes.length) {
+    res = lignes.map(l => {
       const o = {};
       cols.forEach((c, j) => {
         const v = l[j];
