@@ -1,0 +1,168 @@
+// Tests du serveur (Code.js) avec de faux services Google.  Lancer : node tests/serveur.test.js
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const { fauxGoogle } = require('./faux-google');
+
+const FICHIER = path.join(__dirname, 'donnees-test.json');   // copie locale des données (jamais dans le dépôt)
+const base = fs.existsSync(FICHIER) ? JSON.parse(fs.readFileSync(FICHIER, 'utf8')) : {
+  depenses: [['id', 'date', 'categorie', 'libelle', 'montant', 'note', 'cree'],
+    ['a1', '2026-12-05', 'credit', 'Crédit immobilier', '361.45', '', ''], ['a2', '2027-01-05', 'credit', 'Crédit immobilier', '361.45', '', ''],
+    ['a3', '2026-11-30', 'internet', 'Sosh', '29.99', '', ''], ['p1', '2026-12-02', 'autre', 'Paypal', '41.97', '', '']],
+  releves: [['id', 'date', 'energie', 'index', 'note', 'cree']],
+  echeances: [['id', 'titre', 'type', 'date', 'repetition', 'montant', 'note', 'fait', 'cree'], ['e1', 'Entretien chaudière', 'entretien', '2026-12-31', 'annuelle', '', '', '', '']],
+  reglages: [['cle', 'valeur'], ['prixEau', '4.34'], ['lienDrive', '']]
+};
+const copie = () => JSON.parse(JSON.stringify(base));
+const AUJ = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+let n = 0;
+function test(nom, fn) { fn(); n++; console.log('✓ ' + nom); }
+
+// Données comme sur le vrai compte : imports déjà faits le 08/12/2026.
+const PROPS_REELLES = { importEngie20261208: '37', importUem20261208: '26', importEau20261208: '26' };
+
+test('première lecture : nouveaux onglets, prélèvements recopiés, documents, MAAF', () => {
+  const g = fauxGoogle(copie(), { proprietes: PROPS_REELLES });
+  const t0 = Date.now();
+  const d = g.api.toutLire();
+  assert.ok(Date.now() - t0 < 2000);
+  ['recettes', 'recurrentes', 'documents'].forEach(o => assert.ok(g.classeur.getSheetByName(o), 'onglet ' + o));
+  assert.deepStrictEqual(g.classeur.getSheetByName('depenses').l[0], ['id', 'date', 'categorie', 'libelle', 'montant', 'note', 'cree', 'rec']);
+  assert.strictEqual(d.recurrentes.length, 9);
+  assert.strictEqual(d.documents.length, 11);
+  const maaf = d.depenses.filter(x => x.libelle === 'MAAF');
+  assert.ok(maaf.length >= 12, 'MAAF créée chaque mois');
+  assert.ok(maaf.every(x => x.montant === 100 && x.categorie === 'assurance' && x.rec));
+  assert.strictEqual(maaf[0].date, '2026-12-05');
+  // Les dépenses déjà créées par les anciens prélèvements sont rattachées, et pas recréées en double.
+  const credits = d.depenses.filter(x => x.libelle === 'Crédit immobilier');
+  const mois = {}; credits.forEach(x => { const k = x.date.slice(0, 7); assert.ok(!mois[k], 'crédit en double ' + k); mois[k] = 1; });
+  assert.ok(credits.every(x => x.rec), 'crédits rattachés au prélèvement');
+  assert.strictEqual(d.reglages.prixEau, '3.22');
+  assert.strictEqual(d.reglages.creditCapitalRestant, '54421.12');
+  assert.ok(/1699w7tryr/.test(d.reglages.lienDrive));
+});
+
+test('deuxième lecture du même jour : rien n\'est recréé et c\'est rapide', () => {
+  const g = fauxGoogle(copie(), { proprietes: PROPS_REELLES });
+  const d1 = g.api.toutLire();
+  const avant = g.compteur.ecritures;
+  const d2 = g.api.toutLire();
+  assert.strictEqual(g.compteur.ecritures, avant, 'aucune écriture');
+  assert.strictEqual(d2.depenses.length, d1.depenses.length);
+});
+
+test('une dépense ajoutée revient tout de suite dans la réponse', () => {
+  const g = fauxGoogle(copie(), { proprietes: PROPS_REELLES });
+  g.api.toutLire();
+  const d = g.api.enregistrer('depenses', { id: 'tmp-123', date: AUJ, categorie: 'autre', libelle: 'Paypal test', montant: 12.5, note: '' });
+  const x = d.depenses.find(y => y.libelle === 'Paypal test');
+  assert.ok(x && x.montant === 12.5 && !/^tmp-/.test(x.id));
+});
+
+test('recettes : ajout, modification, suppression', () => {
+  const g = fauxGoogle(copie(), { proprietes: PROPS_REELLES });
+  let d = g.api.enregistrer('recettes', { date: '2026-12-01', categorie: 'salaire', libelle: 'Salaire', montant: 2100 });
+  const r = d.recettes[0];
+  assert.strictEqual(r.montant, 2100);
+  d = g.api.enregistrer('recettes', Object.assign({}, r, { montant: 2150 }));
+  assert.strictEqual(d.recettes[0].montant, 2150);
+  d = g.api.supprimer('recettes', r.id);
+  assert.strictEqual(d.recettes.length, 0);
+});
+
+test('prélèvement modifié : les mois passés restent, les mois à venir changent', () => {
+  const g = fauxGoogle(copie(), { proprietes: PROPS_REELLES });
+  let d = g.api.toutLire();
+  const rc = d.recurrentes.find(r => r.libelle === 'MAAF');
+  d = g.api.enregistrerRecurrente(Object.assign({}, rc, { montant: 105 }));
+  const maaf = d.depenses.filter(x => x.rec === rc.id);
+  assert.ok(maaf.filter(x => x.date <= AUJ).every(x => x.montant === 100), 'passé inchangé');
+  assert.ok(maaf.filter(x => x.date > AUJ).length >= 11 && maaf.filter(x => x.date > AUJ).every(x => x.montant === 105), 'à venir mis à jour');
+  const parMois = {}; maaf.forEach(x => { parMois[x.date.slice(0, 7)] = (parMois[x.date.slice(0, 7)] || 0) + 1; });
+  assert.ok(Object.values(parMois).every(v => v === 1), 'un seul prélèvement par mois');
+});
+
+test('nouveau prélèvement puis suppression : les prévus disparaissent', () => {
+  const g = fauxGoogle(copie(), { proprietes: PROPS_REELLES });
+  g.api.toutLire();
+  let d = g.api.enregistrerRecurrente({ libelle: 'Netflix', categorie: 'autre', montant: 13.49, debut: AUJ.slice(0, 8) + '15', fin: '' });
+  const rc = d.recurrentes.find(r => r.libelle === 'Netflix');
+  assert.ok(d.depenses.filter(x => x.rec === rc.id).length >= 12);
+  d = g.api.supprimerRecurrente(rc.id);
+  assert.ok(!d.recurrentes.find(r => r.id === rc.id));
+  assert.ok(d.depenses.filter(x => x.rec === rc.id).every(x => x.date <= AUJ));
+});
+
+test('dépense prévue supprimée à la main : pas recréée le lendemain', () => {
+  const g = fauxGoogle(copie(), { proprietes: PROPS_REELLES });
+  let d = g.api.toutLire();
+  const futur = d.depenses.find(x => x.libelle === 'MAAF' && x.date > AUJ);
+  d = g.api.supprimer('depenses', futur.id);
+  g.proprietes.entretienJour = '2000-01-01';   // comme si on était le lendemain
+  d = g.api.toutLire();
+  assert.ok(!d.depenses.find(x => x.libelle === 'MAAF' && x.date === futur.date));
+});
+
+test('relevé électrique Tempo avec 6 index', () => {
+  const g = fauxGoogle(copie(), { proprietes: PROPS_REELLES });
+  const d = g.api.enregistrer('releves', { date: AUJ, energie: 'elec', index: 21, hpBleu: 1, hcBleu: 2, hpBlanc: 3, hcBlanc: 4, hpRouge: 5, hcRouge: 6, note: '' });
+  const r = d.releves.find(x => x.energie === 'elec' && x.hpRouge === 5);
+  assert.ok(r && r.hcRouge === 6 && r.index === 21);
+});
+
+test('documents : lecture depuis Drive, ajout de PDF, suppression', () => {
+  const drive = { '1a_terxd9_NRHuaHrHs3j8ly-aP2419zT': { buf: Buffer.from('%PDF-1.4 test'), mime: 'application/pdf', nom: 'x.pdf' },
+    '1Cic1Z_5jiKFsUnU5dQTy9OkVNkeEIyDR': { buf: Buffer.from('png'), mime: 'image/png', nom: 'x.png' } };
+  const g = fauxGoogle(copie(), { proprietes: PROPS_REELLES, drive });
+  let d = g.api.toutLire();
+  const uem = d.documents.find(x => x.nom === 'Échéancier UEM 2026-2027');
+  const lu = g.api.documentLire(uem.id);
+  assert.strictEqual(Buffer.from(lu.b64, 'base64').toString(), '%PDF-1.4 test');
+  assert.ok(lu.apercu);
+  d = g.api.ajouterDocuments([{ nom: 'Facture gaz janvier', energie: 'gaz', type: 'facture', date: '2027-01-10', mime: 'application/pdf', b64: Buffer.from('%PDF nouveau').toString('base64') },
+    { nom: 'Échéancier eau 2027', energie: 'eau', type: 'echeancier', date: '2027-04-01', mime: 'application/pdf', b64: Buffer.from('%PDF eau').toString('base64') }]);
+  assert.strictEqual(d.documents.length, 13);
+  const nv = d.documents.find(x => x.nom === 'Facture gaz janvier');
+  assert.strictEqual(Buffer.from(g.api.documentLire(nv.id).b64, 'base64').toString(), '%PDF nouveau');
+  d = g.api.enregistrer('documents', { id: nv.id, nom: 'Facture gaz janv. 2027', energie: 'gaz', type: 'facture', date: '2027-01-10', montant: '120 €' });
+  assert.ok(d.documents.find(x => x.nom === 'Facture gaz janv. 2027'));
+  assert.ok(g.api.documentLire(nv.id).b64, 'le fichier Drive est gardé après modification');
+  d = g.api.supprimerDocument(nv.id);
+  assert.strictEqual(d.documents.length, 12);
+});
+
+test('Drive pas encore autorisé : message clair, le reste marche', () => {
+  const g = fauxGoogle(copie(), { proprietes: PROPS_REELLES, driveNonAutorise: true });
+  const d = g.api.toutLire();
+  assert.ok(d.depenses.length > 0);
+  assert.throws(() => g.api.documentLire(d.documents[0].id), /Autoriser Drive/);
+});
+
+test('premier lancement sans rien : imports des relevés faits une fois', () => {
+  const g = fauxGoogle(copie(), {});
+  const d = g.api.toutLire();
+  assert.strictEqual(d.releves.filter(x => x.energie === 'gaz').length, 37);
+  g.proprietes.entretienJour = '2000-01-01';
+  assert.strictEqual(g.api.toutLire().releves.length, d.releves.length);
+});
+
+test('appel par internet (doPost) avec jeton, et refus sans jeton', () => {
+  const g = fauxGoogle(copie(), { proprietes: PROPS_REELLES });
+  const jeton = g.api.creerJeton_('djephx57@gmail.com');
+  let r = JSON.parse(g.api.doPost({ postData: { contents: JSON.stringify({ jeton, fn: 'toutLire', args: [] }) } }).texte);
+  assert.ok(r.resultat && r.resultat.serveur === 2);
+  r = JSON.parse(g.api.doPost({ postData: { contents: JSON.stringify({ jeton: 'faux.jeton', fn: 'toutLire' }) } }).texte);
+  assert.ok(r.connexion);
+  r = JSON.parse(g.api.doPost({ postData: { contents: JSON.stringify({ jeton, fn: 'fichier_' }) } }).texte);
+  assert.ok(/inconnue/.test(r.erreur));
+});
+
+test('connexion : renvoie vers la nouvelle adresse dje057.github.io', () => {
+  const g = fauxGoogle(copie(), { serveur: false });
+  const html = g.api.doGet({}).html;
+  assert.ok(html.indexOf('https://dje057.github.io/maison/#jeton=') > 0);
+});
+
+console.log('\n' + n + ' tests réussis.');

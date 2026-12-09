@@ -108,7 +108,7 @@
   .info { display:flex; justify-content:space-between; gap:10px; padding:11px 2px; border-bottom:1px solid var(--trait); font-size:15px; }
   .info:last-child { border-bottom:0; }
   .info span:first-child { color:var(--doux); }
-  .info b { text-align:right; }
+  .info b { text-align:right; white-space:nowrap; }
 
   /* Sélecteurs */
   .segments { display:flex; gap:8px; overflow-x:auto; padding:4px 2px 12px; margin:0 -2px; scrollbar-width:none; }
@@ -127,8 +127,8 @@
   /* Barre du bas */
   nav { position:fixed; left:0; right:0; bottom:0; background:rgba(255,255,255,.92); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
     border-top:1px solid #eceef3; padding:8px 8px calc(8px + env(safe-area-inset-bottom)); z-index:20; }
-  nav .dedans { max-width:560px; margin:0 auto; display:grid; grid-template-columns:repeat(5, 1fr); align-items:end; }
-  nav button { border:0; background:none; display:flex; flex-direction:column; align-items:center; gap:3px; font-size:11.5px; color:#9097a3; cursor:pointer; padding:4px 0; }
+  nav .dedans { max-width:560px; margin:0 auto; display:grid; grid-template-columns:repeat(6, 1fr); align-items:end; }
+  nav button { border:0; background:none; display:flex; flex-direction:column; align-items:center; gap:3px; font-size:11px; color:#9097a3; cursor:pointer; padding:4px 0; }
   nav button svg { width:24px; height:24px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
   nav button.actif { color:var(--accent); font-weight:700; }
   nav .plus { width:58px; height:58px; border-radius:20px; background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; margin:-28px auto 0;
@@ -167,7 +167,31 @@
   .message { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(100px + env(safe-area-inset-bottom)); background:#111827; color:#fff;
     padding:11px 16px; border-radius:14px; font-size:14px; z-index:60; max-width:90%; text-align:center; }
   .synchro { font-size:12px; color:var(--doux); text-align:center; margin-top:22px; }
+
+  /* Ajouts du 09/12/2026 */
+  .nouveau { animation:surligne 2.6s ease-out; }
+  @keyframes surligne { 0%,40% { box-shadow:0 0 0 3px var(--vert), var(--ombre-petite); background:#f0fdf4; } }
+  .puce2 { display:inline-block; font-size:11px; font-weight:700; padding:2px 8px; border-radius:9px; background:var(--accent-pale); color:var(--accent); margin-left:6px; vertical-align:middle; }
+  .bascule { display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; border-radius:14px; background:#e8eaf1; margin:0 0 12px; }
+  .bascule button { border:0; background:none; padding:9px 10px; border-radius:11px; font-size:15px; color:var(--doux); cursor:pointer; }
+  .bascule button.actif { background:var(--carte); box-shadow:var(--ombre-petite); color:var(--texte); font-weight:700; }
+  .annees button[disabled] { cursor:default; }
+  .pastille { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:7px; vertical-align:middle; box-shadow:inset 0 0 0 1px rgba(0,0,0,.12); }
+  .tempoBloc { border-radius:14px; padding:10px 12px 0; margin-bottom:10px; }
+  .tempoTitre { font-weight:800; font-size:13px; text-transform:uppercase; letter-spacing:.6px; margin:0 2px 8px; }
+  .tempoBloc .champ { margin-bottom:10px; }
+  .tableau thead td { color:var(--doux); font-size:12px; font-weight:600; padding-top:4px; }
+  .tableau.amort td, .tableau.tempo td { text-align:right; white-space:nowrap; padding:9px 3px; }
+  .tableau.amort td:first-child, .tableau.tempo td:first-child { text-align:left; }
+  .tableau.amort td:last-child, .tableau.tempo td:last-child { font-weight:700; }
+  .tableau.amort tr.annee { cursor:pointer; }
+  .tableau.amort tr.mois td { font-size:13px; color:#374151; font-weight:500; background:#fafbfd; }
+  .tableau.amort tr.mois.passe td { color:#9ca3af; }
+  .tableau.tempo tr.total td { border-top:2px solid var(--trait); font-weight:800; }
+  .rond.petitRond { width:34px; height:34px; min-width:34px; border-radius:11px; font-size:15px; box-shadow:var(--creux); }
+  .lien { color:var(--accent); font-weight:600; cursor:pointer; }
 </style>
+
 </head>
 <body>
 
@@ -196,16 +220,19 @@
 <main id="appli" hidden>
   <section class="page" id="vueAccueil"></section>
   <section class="page" id="vueDepenses" hidden></section>
+  <section class="page" id="vueRecettes" hidden></section>
   <section class="page" id="vueEnergie" hidden></section>
   <section class="page" id="vueEcheances" hidden></section>
   <section class="page" id="vueReglages" hidden></section>
   <section class="page" id="vueCredit" hidden></section>
+  <section class="page" id="vuePrelevements" hidden></section>
 </main>
 
 <nav id="barre" hidden>
   <div class="dedans">
     <button type="button" data-vue="Accueil"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg>Accueil</button>
     <button type="button" data-vue="Depenses"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h4"/></svg>Dépenses</button>
+    <button type="button" data-vue="Recettes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 9.8c0-1.2 1.1-2 2.5-2s2.5.8 2.5 1.9c0 2.6-5 1.4-5 4.2 0 1.1 1.1 1.9 2.5 1.9s2.5-.8 2.5-2"/></svg>Recettes</button>
     <button type="button" class="plus" id="btnPlus" aria-label="Ajouter"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
     <button type="button" data-vue="Energie"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Énergie</button>
     <button type="button" data-vue="Echeances"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Échéances</button>
@@ -221,7 +248,10 @@
   // ---- Adresses des deux projets Google (compte djephx57) ----
   var CONNEXION = 'https://script.google.com/macros/s/AKfycby_lglLkV8ycHPrI68CLEHWfZwgtLZldxgy2diNtt2DYuH4csitHtstnxHcfBN3bDOx/exec';
   var SERVEUR = 'https://script.google.com/macros/s/AKfycbwKBUaIgl9SB-Law9vEvobqbCq1VeddwHHMadYpzigK6CwSHiJXNMJdbcFQ8I-ISk1y/exec';
+  var EDITEUR_SERVEUR = 'https://script.google.com/d/1CEAAvBayxbR1IOGPXYPD8r8dVWGW4-I7WHvEYymKTNRcE9faYeqv1cti/edit';
   var K_JETON = 'maisonJeton', K_DONNEES = 'maisonDonnees';
+  // Les années 2025 et avant ne sont plus montrées dans l'appli (elles restent dans le fichier pour les calculs).
+  var ANNEE_MIN = 2026, DATE_MIN = '2026-01-01';
 
   var CATEGORIES = [
     { id:'credit', nom:'Crédit immobilier', ico:'🏦', coul:'#6366f1' },
@@ -229,20 +259,36 @@
     { id:'electricite', nom:'Électricité', ico:'⚡', coul:'#f59e0b' },
     { id:'gaz', nom:'Gaz / chauffage', ico:'🔥', coul:'#ef4444' },
     { id:'eau', nom:'Eau', ico:'💧', coul:'#0ea5e9' },
-    { id:'assurance', nom:'Assurance habitation', ico:'🛡️', coul:'#8b5cf6' },
+    { id:'assurance', nom:'Assurances', ico:'🛡️', coul:'#8b5cf6' },
     { id:'impots', nom:'Taxe foncière / impôts', ico:'🏛️', coul:'#64748b' },
     { id:'internet', nom:'Internet & téléphone', ico:'📶', coul:'#14b8a6' },
     { id:'travaux', nom:'Travaux', ico:'🧱', coul:'#d97706' },
     { id:'entretien', nom:'Entretien & réparations', ico:'🔧', coul:'#0d9488' },
     { id:'equipement', nom:'Équipement & meubles', ico:'🛋️', coul:'#ec4899' },
     { id:'jardin', nom:'Jardin', ico:'🌳', coul:'#22c55e' },
+    { id:'courses', nom:'Courses', ico:'🛒', coul:'#84cc16' },
     { id:'autre', nom:'Autres', ico:'📦', coul:'#9ca3af' }
   ];
-  var ENERGIES = [
-    { id:'elec', nom:'Électricité', unite:'kWh', ico:'⚡', coul:'#f59e0b', prix:'prixElec', cat:'electricite' },
-    { id:'gaz', nom:'Gaz', unite:'kWh', uniteIndex:'m³', coef:'coefGaz', ico:'🔥', coul:'#ef4444', prix:'prixGaz', cat:'gaz' },
-    { id:'eau', nom:'Eau', unite:'m³', ico:'💧', coul:'#0ea5e9', prix:'prixEau', cat:'eau' }
+  var CAT_RECETTES = [
+    { id:'salaire', nom:'Salaire', ico:'💼', coul:'#16a34a' },
+    { id:'allocations', nom:'Allocations / CAF', ico:'👨‍👩‍👧', coul:'#0ea5e9' },
+    { id:'remboursement', nom:'Remboursements', ico:'↩️', coul:'#8b5cf6' },
+    { id:'prime', nom:'Primes', ico:'🎁', coul:'#f59e0b' },
+    { id:'vente', nom:'Ventes', ico:'🏷️', coul:'#ec4899' },
+    { id:'autre', nom:'Autres', ico:'💶', coul:'#9ca3af' }
   ];
+  var ENERGIES = [
+    { id:'elec', nom:'Électricité', unite:'kWh', ico:'⚡', coul:'#f59e0b', prix:'prixElec', cat:'electricite', annee:'debutAnneeElec' },
+    { id:'gaz', nom:'Gaz', unite:'kWh', uniteIndex:'m³', coef:'coefGaz', ico:'🔥', coul:'#ef4444', prix:'prixGaz', cat:'gaz', annee:'debutAnneeGaz' },
+    { id:'eau', nom:'Eau', unite:'m³', ico:'💧', coul:'#0ea5e9', prix:'prixEau', cat:'eau', annee:'debutAnneeEau' }
+  ];
+  // Tempo : 6 compteurs (heures pleines / creuses × bleu, blanc, rouge)
+  var TEMPO = [
+    { id:'Bleu', nom:'Bleu', coul:'#2563eb', fond:'#dbeafe' },
+    { id:'Blanc', nom:'Blanc', coul:'#64748b', fond:'#f1f5f9' },
+    { id:'Rouge', nom:'Rouge', coul:'#e11d48', fond:'#ffe4ea' }
+  ];
+  var CHAMPS_TEMPO = ['hpBleu', 'hcBleu', 'hpBlanc', 'hcBlanc', 'hpRouge', 'hcRouge'];
   var REPETITIONS = [['aucune','Une seule fois'],['mensuelle','Tous les mois'],['trimestrielle','Tous les 3 mois'],['semestrielle','Tous les 6 mois'],['annuelle','Tous les ans'],['2ans','Tous les 2 ans']];
   var SUGGESTIONS = [
     ['Entretien chaudière','entretien','annuelle'], ['Ramonage','entretien','annuelle'], ['Nettoyage VMC','entretien','semestrielle'],
@@ -250,9 +296,12 @@
     ['Renouvellement assurance habitation','echeance','annuelle'], ['Taxe foncière','echeance','annuelle'], ['Fin de garantie','echeance','aucune']
   ];
   var MOIS = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+  var MOIS_LONGS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 
-  var D = null;                 // données : depenses, releves, echeances, reglages, url
-  var vue = 'Accueil', anneeDep = new Date().getFullYear(), energieChoisie = 'elec', filtreEch = 'avenir';
+  var D = null;                 // données : depenses, recettes, releves, echeances, recurrentes, documents, reglages, url
+  var vue = 'Accueil', anneeDep = Math.max(ANNEE_MIN, new Date().getFullYear()), anneeRec = anneeDep, energieChoisie = 'elec', filtreEch = 'avenir';
+  var modeCat = 'mois', moisCat = null, modeCatRec = 'mois', moisCatRec = null, creditChoisi = 'credit', anneeOuverte = null;
+  var periodeChoisie = {}, nouveauId = null, voirPrevus = false, retourVue = 'Accueil';
 
   // ---------- Outils ----------
   function el(id) { return document.getElementById(id); }
@@ -261,17 +310,31 @@
   function ecrire(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
   function euros(n, dec) { n = Number(n) || 0; return n.toLocaleString('fr-FR', { minimumFractionDigits: dec === 0 ? 0 : 2, maximumFractionDigits: dec === 0 ? 0 : 2 }) + ' €'; }
   function nombre(n, d) { return (Number(n) || 0).toLocaleString('fr-FR', { maximumFractionDigits: d == null ? 0 : d }); }
-  function aujourdhui() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function aujourdhui() { return iso(new Date()); }
   function dateObj(s) { return new Date(s + 'T12:00:00'); }
+  function ajouterJours(s, n) { var d = dateObj(s); d.setDate(d.getDate() + n); return iso(d); }
   function dateLongue(s) { if (!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return ''; var d = dateObj(s); return d.getDate() + ' ' + MOIS[d.getMonth()] + ' ' + d.getFullYear(); }
+  function dateCourte(s) { if (!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return ''; var d = dateObj(s); return d.getDate() + ' ' + MOIS[d.getMonth()]; }
   function joursAvant(s) { return Math.round((dateObj(s) - dateObj(aujourdhui())) / 86400000); }
-  function categorie(id) { return CATEGORIES.filter(function (c) { return c.id === id; })[0] || CATEGORIES[CATEGORIES.length - 1]; }
-  function energie(id) { return ENERGIES.filter(function (e) { return e.id === id; })[0] || ENERGIES[0]; }
+  function trouver(liste, id) { return (liste || []).filter(function (c) { return c.id === id; })[0]; }
+  function categorie(id) { return trouver(CATEGORIES, id) || CATEGORIES[CATEGORIES.length - 1]; }
+  function catRecette(id) { return trouver(CAT_RECETTES, id) || CAT_RECETTES[CAT_RECETTES.length - 1]; }
+  function energie(id) { return trouver(ENERGIES, id) || ENERGIES[0]; }
+  function num(v) { var n = Number(String(v == null ? '' : v).replace(',', '.').replace(/\s/g, '')); return isFinite(n) ? n : 0; }
   // Gaz : le compteur compte en m³, la facture en kWh (environ 11 kWh par m³, réglable).
-  function coef(e) { if (!e.coef) return 1; var c = Number(String(D.reglages[e.coef] || '11.1').replace(',', '.')); return c > 0 && isFinite(c) ? c : 11.1; }
+  function coef(e) { if (!e.coef) return 1; var c = num(D.reglages[e.coef] || '11.1'); return c > 0 ? c : 11.1; }
   function uniteIndex(e) { return e.uniteIndex || e.unite; }
-  function prix(e) { var p = Number(String(D.reglages[e.prix] || '').replace(',', '.')); return isFinite(p) ? p : 0; }
-  function message(t) { var m = el('message'); m.textContent = t; m.hidden = false; clearTimeout(message.t); message.t = setTimeout(function () { m.hidden = true; }, 2600); }
+  function prix(e) { return num(D.reglages[e.prix]); }
+  function prixTempo(hp, couleur) { return num(D.reglages['prix' + couleur + (hp ? 'HP' : 'HC')]); }
+  function somme(l) { return l.reduce(function (s, x) { return s + (Number(x.montant) || 0); }, 0); }
+  function moisCle(dec) { var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + (dec || 0)); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
+  function decalerMois(k, n) { var d = dateObj(k + '-01'); d.setMonth(d.getMonth() + n); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
+  function nomMois(k) { var d = dateObj(k + '-01'); return MOIS[d.getMonth()].replace('.', '') + ' ' + d.getFullYear(); }
+  function nomMoisLong(k) { var d = dateObj(k + '-01'); return MOIS_LONGS[d.getMonth()] + ' ' + d.getFullYear(); }
+  function moisAnnee(s) { var d = dateObj(s); return MOIS[d.getMonth()].replace('.', '') + ' ' + d.getFullYear(); }
+  function message(t) { var m = el('message'); m.textContent = t; m.hidden = false; clearTimeout(message.t); message.t = setTimeout(function () { m.hidden = true; }, 2800); }
+  function retour(id, vers) { return '<button class="rond" type="button" id="' + id + '" aria-label="Retour" data-aller="' + vers + '"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>'; }
 
   // ---------- Sécurité ----------
   function nomAppareil() {
@@ -307,7 +370,6 @@
     deverrouille = false; fermer();
     el('appli').hidden = true; el('barre').hidden = true; el('ecranChargement').hidden = true; el('ecranConnexion').hidden = true;
     el('ecranVerrou').hidden = false; el('verrouErreur').hidden = true; el('btnVerrouGoogle').hidden = true;
-    // Face ID se lance tout seul ; le bouton reste là si l'iPhone demande un appui.
     deverrouiller(true);
   }
   function deverrouiller(auto) {
@@ -319,7 +381,7 @@
       if (!donneesFraiches || !D) charger();
     }).catch(function () {
       faceIdEnCours = false;
-      if (auto) return;   // lancement automatique refusé par l'iPhone : on attend l'appui sur le bouton
+      if (auto) return;
       el('verrouErreur').textContent = 'Déverrouillage refusé ou annulé.'; el('verrouErreur').hidden = false; el('btnVerrouGoogle').hidden = false;
     });
   }
@@ -328,7 +390,6 @@
     if (!confirm('Effacer les données de cet appareil et se reconnecter avec Google ?')) return;
     ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonVerrou', null); location.href = CONNEXION;
   };
-  // Verrouille à nouveau si l'appli est restée en arrière-plan plus de 5 minutes.
   document.addEventListener('visibilitychange', function () {
     if (!lire('maisonVerrou')) return;
     if (document.hidden) cacheDepuis = Date.now();
@@ -364,41 +425,126 @@
         return d.resultat;
       });
   }
-  function recevoir(d) { D = d; ecrire(K_DONNEES, JSON.stringify(d)); dessiner(); }
-  function ecrireServeur(fn, args, texte) {
+  function completer(d) {
+    ['depenses', 'recettes', 'releves', 'echeances', 'recurrentes', 'documents'].forEach(function (k) { d[k] = d[k] || []; });
+    d.reglages = d.reglages || {};
+    return d;
+  }
+  function recevoir(d) { D = completer(d); ecrire(K_DONNEES, JSON.stringify(D)); dessiner(); }
+  var envoisEnCours = 0;
+  // Écriture : l'écran est mis à jour tout de suite (« local »), puis le serveur confirme en arrière-plan.
+  function ecrireServeur(fn, args, texte, local) {
+    if (local) {
+      var avant = JSON.stringify(D);
+      try { local(D); } catch (e) { console.error(e); }
+      fermer(); ecrire(K_DONNEES, JSON.stringify(D)); dessiner();
+      if (texte) message(texte);
+      envoisEnCours++; montrerSynchro();
+      return appel(fn, args).then(function (d) {
+        envoisEnCours--; montrerSynchro();
+        if (!envoisEnCours) recevoir(d);
+      }).catch(function (e) {
+        envoisEnCours--; montrerSynchro();
+        D = JSON.parse(avant); ecrire(K_DONNEES, avant); dessiner();
+        message('Pas enregistré : ' + (e.message || 'erreur') + '. Réessayez.');
+      });
+    }
     attente(true);
     return appel(fn, args).then(function (d) { attente(false); fermer(); recevoir(d); if (texte) message(texte); })
       .catch(function (e) { attente(false); message(e.message || 'Erreur'); });
   }
+  function montrerSynchro() { var s = el('synchroBadge'); if (s) s.hidden = !envoisEnCours; }
   var enAttente = false;
   function attente(oui) { enAttente = oui; document.querySelectorAll('.feuille .btn').forEach(function (b) { b.disabled = oui; b.style.opacity = oui ? .55 : 1; }); }
+  // Modifications locales des listes (avant la réponse du serveur)
+  function localEnregistrer(table, obj) {
+    return function (d) {
+      var l = d[table], i = -1;
+      if (obj.id) l.forEach(function (x, j) { if (x.id === obj.id) i = j; });
+      if (i >= 0) l[i] = Object.assign({}, l[i], obj);
+      else { obj.id = 'tmp-' + Date.now(); obj.cree = new Date().toISOString(); l.push(obj); nouveauId = obj.id; }
+    };
+  }
+  function localSupprimer(table, id) { return function (d) { d[table] = d[table].filter(function (x) { return x.id !== id; }); }; }
 
   // ---------- Calculs ----------
   function depensesAnnee(a) { return D.depenses.filter(function (x) { return String(x.date).slice(0, 4) === String(a); }); }
-  function totalMois(ym) { return D.depenses.filter(function (x) { return String(x.date).slice(0, 7) === ym; }).reduce(function (s, x) { return s + (Number(x.montant) || 0); }, 0); }
-  function moisCourant(dec) { var d = new Date(); d.setMonth(d.getMonth() + (dec || 0)); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
-  // Consommation par mois (clé AAAA-MM), répartie au jour près entre deux relevés.
-  function consoParMois(eid) {
-    var r = D.releves.filter(function (x) { return x.energie === eid && x.index != null && /^\d{4}-\d{2}-\d{2}$/.test(x.date); })
+  function recettesAnnee(a) { return D.recettes.filter(function (x) { return String(x.date).slice(0, 4) === String(a); }); }
+  function totalMois(liste, ym) { return somme(liste.filter(function (x) { return String(x.date).slice(0, 7) === ym; })); }
+  function estTempo(r) { return CHAMPS_TEMPO.some(function (c) { return r[c] != null && r[c] !== ''; }); }
+  // Intervalles entre deux relevés du même type (un relevé Tempo ne se compare qu'à un autre relevé Tempo).
+  function intervalles(eid) {
+    var e = energie(eid), r = D.releves.filter(function (x) { return x.energie === eid && x.index != null && /^\d{4}-\d{2}-\d{2}$/.test(x.date); })
       .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
-    var res = {};
-    for (var i = 1; i < r.length; i++) {
-      var d0 = dateObj(r[i - 1].date), d1 = dateObj(r[i].date), delta = (r[i].index - r[i - 1].index) * coef(energie(eid));
-      var jours = Math.round((d1 - d0) / 86400000);
-      if (jours <= 0 || delta < 0) continue;
-      var parJour = delta / jours;
-      for (var j = 0; j < jours; j++) {
-        var d = new Date(d0.getTime() + j * 86400000);
-        var k = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
-        res[k] = (res[k] || 0) + parJour;
+    var res = [], precedent = {};
+    r.forEach(function (x) {
+      var type = estTempo(x) ? 'tempo' : 'simple', p = precedent[type];
+      precedent[type] = x;
+      if (!p) return;
+      var jours = Math.round((dateObj(x.date) - dateObj(p.date)) / 86400000);
+      if (jours <= 0) return;
+      var it = { d0: p.date, d1: x.date, jours: jours, de: p, a: x };
+      if (type === 'tempo') {
+        it.couleurs = {}; it.conso = 0; it.cout = 0;
+        TEMPO.forEach(function (t) {
+          var hp = num(x['hp' + t.id]) - num(p['hp' + t.id]), hc = num(x['hc' + t.id]) - num(p['hc' + t.id]);
+          hp = Math.max(0, hp); hc = Math.max(0, hc);
+          it.couleurs[t.id] = { hp: hp, hc: hc, cout: hp * prixTempo(true, t.id) + hc * prixTempo(false, t.id) };
+          it.conso += hp + hc; it.cout += it.couleurs[t.id].cout;
+        });
+      } else {
+        var delta = (x.index - p.index) * coef(e);
+        if (delta < 0) return;   // nouveau compteur
+        it.conso = delta; it.cout = delta * prix(e);
       }
-    }
+      res.push(it);
+    });
     return res;
   }
-  function relevesDe(eid) { return D.releves.filter(function (x) { return x.energie === eid; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }); }
-  function echeancesTriees() {
-    return D.echeances.slice().sort(function (a, b) { return (a.date || '9') < (b.date || '9') ? -1 : 1; });
+  // Part d'un intervalle comprise entre deux dates (incluses), au prorata des jours.
+  function part(it, debut, fin) {
+    var a = it.d0 > debut ? it.d0 : debut, finEx = ajouterJours(fin, 1), b = it.d1 < finEx ? it.d1 : finEx;
+    var j = Math.round((dateObj(b) - dateObj(a)) / 86400000);
+    return j > 0 ? j / it.jours : 0;
   }
+  function bilan(eid, debut, fin) {
+    var res = { conso: 0, cout: 0, couleurs: null };
+    intervalles(eid).forEach(function (it) {
+      var p = part(it, debut, fin); if (!p) return;
+      res.conso += it.conso * p; res.cout += it.cout * p;
+      if (it.couleurs) {
+        res.couleurs = res.couleurs || { Bleu: { hp: 0, hc: 0, cout: 0 }, Blanc: { hp: 0, hc: 0, cout: 0 }, Rouge: { hp: 0, hc: 0, cout: 0 } };
+        TEMPO.forEach(function (t) { var c = it.couleurs[t.id]; res.couleurs[t.id].hp += c.hp * p; res.couleurs[t.id].hc += c.hc * p; res.couleurs[t.id].cout += c.cout * p; });
+      }
+    });
+    return res;
+  }
+  function finMois(k) { var d = dateObj(k + '-01'); d.setMonth(d.getMonth() + 1); d.setDate(0); return iso(d); }
+  function bilanMois(eid, k) { return bilan(eid, k + '-01', finMois(k)); }
+  // Dernier mois complet connu pour une énergie
+  function dernierMois(e) {
+    var its = intervalles(e.id); if (!its.length) return null;
+    var dernier = its[its.length - 1].d1, k = moisCle(0);
+    for (var i = 0; i < 24; i++) { k = decalerMois(k, -1); if (finMois(k) < dernier || k + '-01' < dernier) { var b = bilanMois(e.id, k); if (b.conso > 0) return { k: k, v: b.conso, euros: b.cout }; } }
+    return null;
+  }
+  // Années comptables de chaque échéancier (ex. gaz Engie du 09/02 au 08/02)
+  function periodes(e) {
+    var md = String(D.reglages[e.annee] || '01-01'); if (!/^\d{2}-\d{2}$/.test(md)) md = '01-01';
+    var auj = aujourdhui(), a = Number(auj.slice(0, 4)), debutCourant = a + '-' + md;
+    if (debutCourant > auj) debutCourant = (a - 1) + '-' + md;
+    var res = [];
+    for (var y = ANNEE_MIN; y <= Number(debutCourant.slice(0, 4)); y++) {
+      var deb = y + '-' + md;
+      if (deb >= DATE_MIN && deb <= debutCourant) res.push({ debut: deb, fin: ajouterJours((y + 1) + '-' + md, -1) });
+    }
+    if (!res.length) res.push({ debut: debutCourant, fin: ajouterJours((Number(debutCourant.slice(0, 4)) + 1) + '-' + md, -1) });
+    return res;
+  }
+  function nomPeriode(p) { return moisAnnee(p.debut) + ' → ' + moisAnnee(p.fin); }
+  function relevesDe(eid) { return D.releves.filter(function (x) { return x.energie === eid; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }); }
+  function dernierTempo() { return relevesDe('elec').filter(estTempo)[0]; }
+  function echeancesTriees() { return D.echeances.slice().sort(function (a, b) { return (a.date || '9') < (b.date || '9') ? -1 : 1; }); }
   function etatEch(x) {
     if (x.fait) return { cls:'fait', t:'Fait' };
     if (!x.date) return null;
@@ -408,324 +554,464 @@
     return null;
   }
 
-  // ---------- Dessin de la maison (illustration) ----------
-  // Dessin de la maison de Metz, d'après la photo : maison blanche à toit plat brun, deux volets roulants à moitié
-  // baissés à l'étage, auvent gris au-dessus du garage, porte sombre à gauche, haie et arbre à droite,
-  // allée en pente et petite clôture blanche.
+  // ---------- Crédits (immobilier et auto) ----------
+  var CREDITS = {
+    credit: { nom:'Crédit immobilier', ico:'🏦', cle:'credit', defM:361.45, defFin:'2042-03-05' },
+    creditauto: { nom:'Crédit auto', ico:'🚗', cle:'creditAuto', defM:377.82, defFin:'2033-05-10' }
+  };
+  function recCredit(type) { return (D.recurrentes || []).filter(function (r) { return r.categorie === type && r.actif !== 'non' && !r.dates; })[0]; }
+  function tauxImplicite(C, M, n) {
+    if (!(C > 0 && M > 0 && n > 0) || M * n <= C) return 0;
+    var lo = 1e-9, hi = 0.05;
+    for (var i = 0; i < 120; i++) { var r = (lo + hi) / 2, v = M * (1 - Math.pow(1 + r, -n)) / r; if (v > C) lo = r; else hi = r; }
+    return (lo + hi) / 2;
+  }
+  function infoCredit(type) {
+    var c = CREDITS[type], r = D.reglages, rc = recCredit(type);
+    var M = rc ? num(rc.montant) : (num(r[c.cle + 'Mensualite']) || c.defM);
+    var fin = rc && /^\d{4}-\d{2}-\d{2}$/.test(rc.fin) ? rc.fin : (/^\d{4}-\d{2}-\d{2}$/.test(r[c.cle + 'Fin'] || '') ? r[c.cle + 'Fin'] : c.defFin);
+    var jour = Number((rc && rc.debut ? rc.debut : fin).slice(8, 10)), auj = aujourdhui();
+    function dateDu(a, m) { var dj = new Date(a, m, 0).getDate(); return a + '-' + ('0' + m).slice(-2) + '-' + ('0' + Math.min(jour, dj)).slice(-2); }
+    function echeances(depuis) {
+      var l = [], a = Number(depuis.slice(0, 4)), m = Number(depuis.slice(5, 7));
+      for (var i = 0; i < 700; i++) { var d = dateDu(a, m); if (d > fin) break; if (d > depuis) l.push(d); m++; if (m > 12) { m = 1; a++; } }
+      return l;
+    }
+    var aVenir = echeances(auj), res = { type: type, nom: c.nom, ico: c.ico, rec: rc, M: M, fin: fin, jour: jour, n: aVenir.length, prochaine: aVenir[0] || '', reste: aVenir.length * M };
+    res.debut = /^\d{4}-\d{2}-\d{2}$/.test(r[c.cle + 'Debut'] || '') ? r[c.cle + 'Debut'] : '';
+    res.montant = num(r[c.cle + 'Montant']); res.tauxSaisi = num(r[c.cle + 'Taux']);
+    if (res.debut) {
+      res.nTotal = (Number(fin.slice(0, 4)) - Number(res.debut.slice(0, 4))) * 12 + Number(fin.slice(5, 7)) - Number(res.debut.slice(5, 7)) + 1;
+      res.payes = Math.max(0, res.nTotal - res.n);
+      res.progression = res.nTotal > 0 ? res.payes / res.nTotal : null;
+    }
+    // Tableau d'amortissement à partir du capital restant dû donné par la banque
+    var C0 = num(r[c.cle + 'CapitalRestant']), d0 = r[c.cle + 'CapitalDate'];
+    if (C0 > 0 && /^\d{4}-\d{2}-\d{2}$/.test(d0 || '')) {
+      var dates = echeances(d0), taux = res.tauxSaisi > 0 ? res.tauxSaisi / 100 / 12 : tauxImplicite(C0, M, dates.length);
+      var C = C0, lignes = [];
+      dates.forEach(function (d, i) {
+        var interet = C * taux, capital = Math.min(C, M - interet);
+        if (i === dates.length - 1) capital = C;
+        C = Math.max(0, C - capital);
+        lignes.push({ date: d, interet: interet, capital: capital, mensualite: capital + interet, reste: C });
+      });
+      res.capitalBanque = C0; res.capitalDate = d0; res.tauxAnnuel = taux * 12 * 100; res.tauxEstime = !(res.tauxSaisi > 0);
+      res.tableau = lignes;
+      var passees = lignes.filter(function (l) { return l.date <= auj; });
+      res.capital = passees.length ? passees[passees.length - 1].reste : C0;
+      res.interets = lignes.filter(function (l) { return l.date > auj; }).reduce(function (s, l) { return s + l.interet; }, 0);
+    }
+    return res;
+  }
+  function dureeCourte(nMois) { var an = Math.floor(nMois / 12), mo = nMois % 12; return (an ? an + ' an' + (an > 1 ? 's' : '') : '') + (mo ? (an ? ' ' : '') + mo + ' m' : '') || '0'; }
+  function dureeTexte(nMois) { var an = Math.floor(nMois / 12), mo = nMois % 12; return (an ? an + ' an' + (an > 1 ? 's' : '') : '') + (an && mo ? ' et ' : '') + (mo ? mo + ' mois' : '') || '0 mois'; }
+
+  // ---------- Dessin de la maison ----------
   var MAISON_SVG =
     '<svg class="maisonDessin" viewBox="0 0 400 250" aria-hidden="true">' +
-    '<ellipse cx="200" cy="205" rx="178" ry="38" fill="#e3e7ee"/>' +
-    '<ellipse cx="200" cy="200" rx="172" ry="34" fill="#dbeee3"/>' +
-    '<ellipse cx="200" cy="198" rx="164" ry="30" fill="#e8f5ec"/>' +
-    // corps principal (face + côté)
-    '<polygon points="96,88 262,88 262,192 96,192" fill="#f4f0e8"/>' +
-    '<polygon points="262,88 306,72 306,176 262,192" fill="#ddd6c9"/>' +
-    // toit plat brun
-    '<polygon points="92,80 266,80 310,64 136,64" fill="#a0705a"/>' +
-    '<polygon points="92,80 266,80 266,89 92,89" fill="#6e4636"/>' +
-    '<polygon points="266,80 310,64 310,72 266,89" fill="#5a3829"/>' +
-    // étage : fenêtres avec volets roulants à moitié baissés
+    '<ellipse cx="200" cy="205" rx="178" ry="38" fill="#e3e7ee"/><ellipse cx="200" cy="200" rx="172" ry="34" fill="#dbeee3"/><ellipse cx="200" cy="198" rx="164" ry="30" fill="#e8f5ec"/>' +
+    '<polygon points="96,88 262,88 262,192 96,192" fill="#f4f0e8"/><polygon points="262,88 306,72 306,176 262,192" fill="#ddd6c9"/>' +
+    '<polygon points="92,80 266,80 310,64 136,64" fill="#a0705a"/><polygon points="92,80 266,80 266,89 92,89" fill="#6e4636"/><polygon points="266,80 310,64 310,72 266,89" fill="#5a3829"/>' +
     '<rect x="112" y="100" width="36" height="28" rx="2" fill="#fff"/><rect x="115" y="103" width="30" height="22" fill="#8fb6d8"/>' +
     '<rect x="115" y="103" width="30" height="12" fill="#eceff3"/><path d="M115 107h30M115 111h30" stroke="#d6dbe2" stroke-width="1"/>' +
     '<rect x="172" y="100" width="50" height="28" rx="2" fill="#fff"/><rect x="175" y="103" width="44" height="22" fill="#8fb6d8"/>' +
     '<rect x="175" y="103" width="44" height="13" fill="#eceff3"/><path d="M175 107h44M175 111h44" stroke="#d6dbe2" stroke-width="1"/>' +
     '<rect x="232" y="100" width="24" height="26" rx="2" fill="#fff"/><rect x="235" y="103" width="18" height="20" fill="#8fb6d8"/><rect x="243" y="103" width="2" height="20" fill="#fff"/>' +
-    // fenêtre côté
     '<polygon points="276,104 294,98 294,116 276,122" fill="#9dbbd6"/>' +
-    // auvent gris au-dessus du garage
     '<rect x="164" y="134" width="70" height="16" fill="#9aa3ae"/><rect x="164" y="132" width="70" height="3" fill="#c3c9d1"/>' +
-    // rez-de-chaussée gauche : partie en retrait, petite fenêtre et porte sombre
     '<rect x="96" y="150" width="66" height="42" fill="#e9e3d7"/>' +
     '<rect x="104" y="160" width="18" height="16" rx="1" fill="#fff"/><rect x="106" y="162" width="14" height="12" fill="#4b5563"/>' +
     '<rect x="132" y="156" width="16" height="36" rx="1" fill="#3f4650"/><circle cx="145" cy="175" r="1.2" fill="#cbd5e1"/>' +
-    // porte de garage blanche
-    '<rect x="170" y="152" width="58" height="40" fill="#fbfbfa"/>' +
-    '<path d="M170 160h58M170 168h58M170 176h58M170 184h58" stroke="#e3e6ea" stroke-width="1.2"/>' +
-    // allée en pente et murets
-    '<polygon points="170,192 228,192 252,236 146,236" fill="#cdd1d6"/>' +
-    '<path d="M163 204h72M157 216h84M151 228h96" stroke="#bcc1c8" stroke-width="1"/>' +
+    '<rect x="170" y="152" width="58" height="40" fill="#fbfbfa"/><path d="M170 160h58M170 168h58M170 176h58M170 184h58" stroke="#e3e6ea" stroke-width="1.2"/>' +
+    '<polygon points="170,192 228,192 252,236 146,236" fill="#cdd1d6"/><path d="M163 204h72M157 216h84M151 228h96" stroke="#bcc1c8" stroke-width="1"/>' +
     '<polygon points="160,192 170,192 146,236 134,236" fill="#b7bec8"/>' +
-    // arbuste taillé en boule à gauche
     '<rect x="78" y="158" width="3" height="30" fill="#8b6b4a"/><circle cx="79.5" cy="152" r="14" fill="#5fa67c"/><circle cx="75" cy="147" r="6" fill="#7cc8a0"/>' +
-    // arbre et haie à droite
     '<rect x="276" y="150" width="4" height="30" fill="#8b6b4a"/>' +
     '<circle cx="282" cy="128" r="24" fill="#5c9f73"/><circle cx="266" cy="140" r="16" fill="#6fb58a"/><circle cx="296" cy="142" r="15" fill="#6fb58a"/><circle cx="276" cy="120" r="9" fill="#8fd1ad"/>' +
     '<rect x="232" y="164" width="84" height="30" rx="12" fill="#4f9a6c"/><circle cx="246" cy="168" r="8" fill="#5fa67c"/><circle cx="270" cy="166" r="9" fill="#5fa67c"/><circle cx="296" cy="168" r="8" fill="#5fa67c"/>' +
-    // pilier gris et petite clôture blanche
     '<rect x="258" y="190" width="12" height="34" rx="2" fill="#aab2bd"/><rect x="257" y="188" width="14" height="4" rx="1" fill="#c6ccd4"/>' +
-    '<rect x="270" y="210" width="78" height="10" fill="#c6ccd4"/>' +
-    '<path d="M270 198h78M270 210h78" stroke="#fff" stroke-width="2"/>' +
+    '<rect x="270" y="210" width="78" height="10" fill="#c6ccd4"/><path d="M270 198h78M270 210h78" stroke="#fff" stroke-width="2"/>' +
     '<path d="M274 210l8-12 8 12 8-12 8 12 8-12 8 12 8-12 8 12 8-12" stroke="#fff" stroke-width="1.5" fill="none"/>' +
     '</svg>';
+
   // ---------- Vues ----------
+  var VUES = ['Accueil', 'Depenses', 'Recettes', 'Energie', 'Echeances', 'Reglages', 'Credit', 'Prelevements'];
   function dessiner() {
     if (!D) return;
-    ({ Accueil: vueAccueil, Depenses: vueDepenses, Energie: vueEnergie, Echeances: vueEcheances, Reglages: vueReglages, Credit: vueCredit })[vue]();
+    ({ Accueil: vueAccueil, Depenses: vueDepenses, Recettes: vueRecettes, Energie: vueEnergie, Echeances: vueEcheances, Reglages: vueReglages, Credit: vueCredit, Prelevements: vuePrelevements })[vue]();
     document.querySelectorAll('nav [data-vue]').forEach(function (b) { b.classList.toggle('actif', b.getAttribute('data-vue') === vue); });
+    if (nouveauId) setTimeout(function () { nouveauId = null; }, 3000);
   }
   function aller(v) {
+    if (v !== vue && (v === 'Credit' || v === 'Prelevements' || v === 'Reglages')) retourVue = vue;
     vue = v;
-    ['Accueil', 'Depenses', 'Energie', 'Echeances', 'Reglages', 'Credit'].forEach(function (x) { el('vue' + x).hidden = x !== v; });
+    VUES.forEach(function (x) { el('vue' + x).hidden = x !== v; });
     dessiner();
     window.scrollTo(0, 0);
   }
 
+  function blocDate(s, rouge) {
+    var d = s ? dateObj(s) : null;
+    return '<div class="date' + (rouge ? '' : ' ok') + '">' + (d ? '<span class="m">' + MOIS[d.getMonth()].replace('.', '') + '</span><span class="j">' + d.getDate() + '</span>' : '<span class="m">—</span>') + '</div>';
+  }
   function ligneEcheance(x) {
-    var e = etatEch(x), d = x.date ? dateObj(x.date) : null;
-    return '<div class="ligne" data-ech="' + h(x.id) + '">' +
-      '<div class="date' + (e && e.cls === 'retard' ? '' : ' ok') + '">' + (d ? '<span class="m">' + MOIS[d.getMonth()].replace('.', '') + '</span><span class="j">' + d.getDate() + '</span>' : '<span class="m">—</span>') + '</div>' +
+    var e = etatEch(x);
+    return '<div class="ligne" data-ech="' + h(x.id) + '">' + blocDate(x.date, e && e.cls === 'retard') +
       '<div class="milieu"><div class="titre">' + h(x.titre) + '</div><div class="detail">' + h(x.type === 'entretien' ? 'Entretien' : 'Échéance') +
       (x.repetition && x.repetition !== 'aucune' ? ' · ' + h((REPETITIONS.filter(function (r) { return r[0] === x.repetition; })[0] || ['', ''])[1].toLowerCase()) : '') +
       (x.montant ? ' · ' + euros(x.montant) : '') + '</div></div>' +
       (e ? '<span class="badge ' + e.cls + '">' + e.t + '</span>' : '') + '</div>';
   }
+  function lignePrelevement(x) {
+    var c = categorie(x.categorie), j = joursAvant(x.date);
+    return '<div class="ligne" data-dep="' + h(x.id) + '">' + blocDate(x.date) +
+      '<div class="milieu"><div class="titre">' + h(x.libelle || c.nom) + '</div><div class="detail">' + c.ico + ' Prélèvement · ' + h(c.nom) + '</div></div>' +
+      '<div class="droite">' + euros(x.montant) + '<span class="petit">' + (j === 0 ? "aujourd'hui" : 'dans ' + j + ' j') + '</span></div></div>';
+  }
   function ligneDepense(x) {
-    var c = categorie(x.categorie);
-    var aVenir = String(x.date) > aujourdhui();   // prélèvement prévu (ex. crédit jusqu'en 2042)
-    return '<div class="ligne" data-dep="' + h(x.id) + '"' + (aVenir ? ' style="opacity:.6"' : '') + '>' +
+    var c = categorie(x.categorie), aVenir = String(x.date) > aujourdhui();
+    return '<div class="ligne' + (x.id === nouveauId ? ' nouveau' : '') + '" data-dep="' + h(x.id) + '"' + (aVenir ? ' style="opacity:.6"' : '') + '>' +
       '<div class="ico" style="background:' + c.coul + '22">' + c.ico + '</div>' +
-      '<div class="milieu"><div class="titre">' + h(x.libelle || c.nom) + '</div><div class="detail">' + h(c.nom) + ' · ' + h(dateLongue(x.date)) + (aVenir ? ' · prévu' : '') + '</div></div>' +
-      '<div class="droite">' + euros(x.montant) + '</div></div>';
+      '<div class="milieu"><div class="titre">' + h(x.libelle || c.nom) + '</div><div class="detail">' + h(c.nom) + ' · ' + h(dateLongue(x.date)) + (aVenir ? ' · prévu' : '') + (x.rec ? ' · 🔁' : '') + '</div></div>' +
+      '<div class="droite">' + euros(x.montant) + (/^tmp-/.test(x.id) ? '<span class="petit">envoi…</span>' : '') + '</div></div>';
   }
-
-  // ---------- Crédit immobilier ----------
-  function num(v) { var n = Number(String(v == null ? '' : v).replace(',', '.').replace(/\s/g, '')); return isFinite(n) ? n : 0; }
-  function infoCredit() {
-    var r = D.reglages, M = num(r.creditMensualite) || 361.45, fin = /^\d{4}-\d{2}-\d{2}$/.test(r.creditFin || '') ? r.creditFin : '2042-03-05';
-    var jour = Number(fin.slice(8, 10)), auj = aujourdhui();
-    function dateDu(a, m) { var dj = new Date(a, m, 0).getDate(); return a + '-' + ('0' + m).slice(-2) + '-' + ('0' + Math.min(jour, dj)).slice(-2); }
-    // Mensualités encore à venir (après aujourd'hui, jusqu'à la date de fin incluse), et leur répartition par année
-    var n = 0, prochaine = '', parAn = {}, a = Number(auj.slice(0, 4)), m = Number(auj.slice(5, 7));
-    for (var i = 0; i < 600; i++) {
-      var d = dateDu(a, m);
-      if (d > fin) break;
-      if (d > auj) { n++; if (!prochaine) prochaine = d; parAn[a] = (parAn[a] || 0) + 1; }
-      m++; if (m > 12) { m = 1; a++; }
-    }
-    var res = { M: M, fin: fin, n: n, prochaine: prochaine, reste: n * M, parAn: parAn, nTotal: 0, payes: 0, progression: null };
-    var debut = /^\d{4}-\d{2}-\d{2}$/.test(r.creditDebut || '') ? r.creditDebut : '';
-    if (debut) {
-      res.nTotal = (Number(fin.slice(0, 4)) - Number(debut.slice(0, 4))) * 12 + Number(fin.slice(5, 7)) - Number(debut.slice(5, 7)) + 1;
-      res.payes = Math.max(0, res.nTotal - n);
-      res.progression = res.nTotal > 0 ? res.payes / res.nTotal : null;
-      res.debut = debut;
-    }
-    var taux = num(r.creditTaux) / 100 / 12;
-    if (taux > 0 && n > 0) {
-      res.capital = M * (1 - Math.pow(1 + taux, -n)) / taux;   // capital restant dû = valeur des mensualités restantes
-      res.interets = res.reste - res.capital;
-    }
-    res.montant = num(r.creditMontant);
-    res.taux = num(r.creditTaux);
-    return res;
+  function ligneRecette(x) {
+    var c = catRecette(x.categorie);
+    return '<div class="ligne' + (x.id === nouveauId ? ' nouveau' : '') + '" data-rec="' + h(x.id) + '"' + (String(x.date) > aujourdhui() ? ' style="opacity:.6"' : '') + '>' +
+      '<div class="ico" style="background:' + c.coul + '22">' + c.ico + '</div>' +
+      '<div class="milieu"><div class="titre">' + h(x.libelle || c.nom) + '</div><div class="detail">' + h(c.nom) + ' · ' + h(dateLongue(x.date)) + '</div></div>' +
+      '<div class="droite vert">+' + euros(x.montant) + (/^tmp-/.test(x.id) ? '<span class="petit">envoi…</span>' : '') + '</div></div>';
   }
-  function dureeTexte(nMois) { var an = Math.floor(nMois / 12), mo = nMois % 12; return (an ? an + ' an' + (an > 1 ? 's' : '') : '') + (an && mo ? ' et ' : '') + (mo ? mo + ' mois' : '') || '0 mois'; }
-  function moisAnnee(s) { var d = dateObj(s); return MOIS[d.getMonth()].replace('.', '') + ' ' + d.getFullYear(); }
-
-  // Dernier mois complet connu pour une énergie (le mois en cours n'est souvent pas encore relevé)
-  function dernierMois(e) {
-    var c = consoParMois(e.id), cles = Object.keys(c).filter(function (k) { return k < moisCourant(0) && c[k] > 0; }).sort();
-    var k = cles[cles.length - 1];
-    return k ? { k: k, v: c[k], euros: c[k] * prix(e) } : null;
+  // Prochaines échéances : entretiens / contrats (2 mois) + prélèvements à venir (30 jours)
+  function prochainesEcheances(max) {
+    var auj = aujourdhui(), dans30 = ajouterJours(auj, 30);
+    var ech = echeancesTriees().filter(function (x) { return !x.fait && x.date && joursAvant(x.date) <= 60; }).map(function (x) { return { date: x.date, html: ligneEcheance(x) }; });
+    var prel = D.depenses.filter(function (x) { return x.date >= auj && x.date <= dans30; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })
+      .map(function (x) { return { date: x.date, html: lignePrelevement(x) }; });
+    // Les entretiens et contrats sont toujours montrés ; les prélèvements complètent la liste.
+    if (max) prel = prel.slice(0, Math.max(3, max - ech.length));
+    return ech.concat(prel).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
   }
-  function nomMois(k) { var d = dateObj(k + '-01'); return MOIS[d.getMonth()].replace('.', '') + ' ' + d.getFullYear(); }
+  function carteCredit(type) {
+    var cr = infoCredit(type);
+    return '<div class="carte" data-credit="' + type + '" style="cursor:pointer;margin-bottom:12px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="petit">' + cr.ico + ' ' + h(cr.nom) + ' · ' + (cr.capital != null ? 'capital restant dû' : 'reste à payer') + '</div>' +
+      '<div style="font-size:26px;font-weight:800;letter-spacing:-.5px">' + euros(cr.capital != null ? cr.capital : cr.reste, 0) + '</div></div>' +
+      '<div style="text-align:right"><div class="petit">Mensualité</div><b>' + euros(cr.M) + '</b></div></div>' +
+      (cr.progression != null ? '<div class="progres clair"><i style="width:' + Math.round(cr.progression * 100) + '%"></i></div>' : '') +
+      '<div class="petit" style="margin-top:8px">' + cr.n + ' mensualités restantes · fin ' + h(moisAnnee(cr.fin)) + (cr.prochaine ? ' · prochaine le ' + h(dateCourte(cr.prochaine)) : '') + '</div></div>';
+  }
 
   function vueAccueil() {
-    var r = D.reglages, mois = moisCourant(0), total = totalMois(mois), avant = totalMois(moisCourant(-1));
+    var r = D.reglages, mois = moisCle(0), total = totalMois(D.depenses, mois), avant = totalMois(D.depenses, moisCle(-1));
+    var recMois = totalMois(D.recettes, mois);
     var aFaire = D.echeances.filter(function (x) { return !x.fait && x.date && joursAvant(x.date) <= 30; }).length;
     var retards = D.echeances.filter(function (x) { return !x.fait && x.date && joursAvant(x.date) < 0; }).length;
-    var prochaines = echeancesTriees().filter(function (x) { return !x.fait && x.date && joursAvant(x.date) <= 60; }).slice(0, 3);
-    var dernieres = D.depenses.filter(function (x) { return String(x.date) <= aujourdhui(); }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }).slice(0, 4);
+    var prochaines = prochainesEcheances(6);
     var ecart = avant ? Math.round((total - avant) / avant * 100) : null;
     var energies = ENERGIES.map(function (e) { return { e: e, d: dernierMois(e) }; });
     var energieTotal = energies.reduce(function (s, x) { return s + (x.d ? x.d.euros : 0); }, 0);
-    var cr = infoCredit();
+    var credits = infoCredit('credit').M + infoCredit('creditauto').M;
     var jourTexte = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
     jourTexte = jourTexte.charAt(0).toUpperCase() + jourTexte.slice(1);
     el('vueAccueil').innerHTML =
-      '<div class="haut"><div><p class="bonjour">Bonjour' + (r.prenom ? ' ' + h(r.prenom) : '') + '</p><p class="jour">' + h(jourTexte) + '</p></div>' +
-      '<button class="rond" type="button" id="btnReglages" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>' +
-      // Bandeau : dépenses du mois + 3 chiffres clés
-      '<div class="hero"><div class="petit">Dépenses de ' + MOIS[new Date().getMonth()].replace('.', '') + '</div>' +
+      '<div class="haut"><div><p class="bonjour">Bonjour' + (r.prenom ? ' ' + h(r.prenom) : '') + '</p><p class="jour">' + h(jourTexte) + ' <span id="synchroBadge" class="puce2" hidden>⟳ envoi…</span></p></div>' +
+      '<button class="rond" type="button" data-aller="Reglages" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>' +
+      '<div class="hero" data-aller="Depenses" style="cursor:pointer"><div class="petit">Dépenses de ' + MOIS_LONGS[new Date().getMonth()] + '</div>' +
       '<div class="grand">' + euros(total) + '</div>' +
       '<span class="puce">' + (ecart === null ? 'Rien le mois dernier' : (ecart > 0 ? '+' : '') + ecart + ' % vs mois dernier') + '</span>' +
       '<div class="stats">' +
       '<div class="stat" data-aller="Energie"><div class="t">Énergie</div><div class="v">' + euros(energieTotal, 0) + '</div></div>' +
-      '<div class="stat" data-aller="Credit"><div class="t">Crédit</div><div class="v">' + euros(cr.M, 0) + '</div></div>' +
+      '<div class="stat" data-credit="credit"><div class="t">Crédits / mois</div><div class="v">' + euros(credits, 0) + '</div></div>' +
       '<div class="stat" data-aller="Echeances"><div class="t">À faire</div><div class="v">' + aFaire + (retards ? ' <small style="font-size:12px">(' + retards + ' en retard)</small>' : '') + '</div></div>' +
       '</div></div>' +
-      // La maison
+      '<div class="tuiles deux"><div class="tuile" data-aller="Recettes"><div class="t">Recettes de ' + MOIS_LONGS[new Date().getMonth()] + '</div><div class="v vert">' + euros(recMois) + '</div></div>' +
+      '<div class="tuile" data-aller="Recettes"><div class="t">Solde du mois</div><div class="v ' + (recMois - total >= 0 ? 'vert' : 'rouge') + '">' + euros(recMois - total) + '</div></div></div>' +
       '<div class="carte maisonCarte" style="margin-top:16px"><div class="ciel">' + MAISON_SVG + '</div>' +
       '<div class="etiquette">Résidence principale</div>' +
       '<div class="maisonNom"><div><b>' + h(r.nom || 'Metz') + '</b>' + (r.adresse ? '<div class="adresse">' + h(r.adresse) + '</div>' : '') + '</div>' +
       (r.lienDrive ? '<a class="pilule" href="' + h(r.lienDrive) + '" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Drive ›</a>' : '') + '</div></div>' +
-      // Énergie : dernier mois connu pour chacune
       '<h2>Énergie <span class="lien" data-aller="Energie">Tout voir ›</span></h2><div class="liste">' +
       energies.map(function (x) {
         var e = x.e, d = x.d;
         return '<div class="ligne" data-energie-aller="' + e.id + '"><div class="ico" style="background:' + e.coul + '1f">' + e.ico + '</div>' +
-          '<div class="milieu"><div class="titre">' + h(e.nom) + '</div><div class="detail">' + (d ? h(nomMois(d.k)) + ' · ' + nombre(d.v) + ' ' + e.unite : 'Aucun relevé') + '</div></div>' +
+          '<div class="milieu"><div class="titre">' + h(e.nom) + '</div><div class="detail">' + (d ? h(nomMois(d.k)) + ' · ' + nombre(d.v) + ' ' + e.unite : 'Aucun relevé récent') + '</div></div>' +
           '<div class="droite">' + (d ? '≈ ' + euros(d.euros, 0) : '') + '</div></div>';
       }).join('') + '</div>' +
-      // Crédit
-      '<h2>Crédit immobilier <span class="lien" data-aller="Credit">Détails ›</span></h2>' +
-      '<div class="carte" data-aller="Credit" style="cursor:pointer">' +
-      '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px"><div><div class="petit">Reste à payer</div><div style="font-size:26px;font-weight:800;letter-spacing:-.5px">' + euros(cr.reste, 0) + '</div></div>' +
-      '<div style="text-align:right"><div class="petit">Fin</div><b>' + h(moisAnnee(cr.fin)) + '</b></div></div>' +
-      (cr.progression != null ? '<div class="progres clair"><i style="width:' + Math.round(cr.progression * 100) + '%"></i></div><div class="petit">' + Math.round(cr.progression * 100) + ' % remboursé · ' : '<div class="petit" style="margin-top:10px">') +
-      cr.n + ' mensualités de ' + euros(cr.M) + ' restantes</div></div>' +
-      // Échéances
+      '<h2>Crédits</h2>' + carteCredit('credit') + carteCredit('creditauto') +
       '<h2>Prochaines échéances <span class="lien" data-aller="Echeances">Tout voir ›</span></h2>' +
-      (prochaines.length ? '<div class="liste">' + prochaines.map(ligneEcheance).join('') + '</div>' : '<div class="vide">Rien de prévu dans les 2 mois.</div>') +
-      // Dépenses
-      '<h2>Dernières dépenses <span class="lien" data-aller="Depenses">Tout voir ›</span></h2>' +
-      (dernieres.length ? '<div class="liste">' + dernieres.map(ligneDepense).join('') + '</div>' : '<div class="vide">Aucune dépense enregistrée.<br>Touchez <b>+</b> pour en ajouter une.</div>');
-    el('btnReglages').onclick = function () { aller('Reglages'); };
+      (prochaines.length ? '<div class="liste">' + prochaines.map(function (x) { return x.html; }).join('') + '</div>' : '<div class="vide">Rien de prévu dans les 2 mois.</div>');
+    montrerSynchro();
   }
 
   function vueCredit() {
-    var cr = infoCredit(), auj = aujourdhui();
-    var payeAppli = D.depenses.filter(function (x) { return x.categorie === 'credit' && String(x.date) <= auj; }).reduce(function (s, x) { return s + (Number(x.montant) || 0); }, 0);
-    var annees = Object.keys(cr.parAn).sort();
+    var cr = infoCredit(creditChoisi), auj = aujourdhui(), c = CREDITS[creditChoisi];
+    var payeAppli = somme(D.depenses.filter(function (x) { return x.categorie === creditChoisi && String(x.date) <= auj; }));
+    var tab = cr.tableau || [], parAn = {};
+    tab.forEach(function (l) { var a = l.date.slice(0, 4); var p = parAn[a] = parAn[a] || { n: 0, capital: 0, interet: 0, reste: 0, lignes: [] }; p.n++; p.capital += l.capital; p.interet += l.interet; p.reste = l.reste; p.lignes.push(l); });
     el('vueCredit').innerHTML =
-      '<div class="haut"><h1 style="margin:0">Crédit</h1><button class="rond" type="button" id="btnRetourCredit" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button></div>' +
-      '<p class="sous">Crédit immobilier · résidence principale</p>' +
-      '<div class="hero"><div class="petit">Reste à payer</div><div class="grand">' + euros(cr.reste, 0) + '</div>' +
+      '<div class="haut"><h1 style="margin:0">' + c.ico + ' ' + h(c.nom) + '</h1>' + retour('btnRetourCredit', retourVue === 'Credit' ? 'Accueil' : retourVue) + '</div>' +
+      '<div class="segments">' + Object.keys(CREDITS).map(function (k) { return '<button type="button" class="pilule' + (k === creditChoisi ? ' actif' : '') + '" data-choix-credit="' + k + '">' + CREDITS[k].ico + ' ' + CREDITS[k].nom + '</button>'; }).join('') + '</div>' +
+      '<div class="hero"><div class="petit">' + (cr.capital != null ? 'Capital restant dû aujourd\'hui' : 'Reste à payer') + '</div><div class="grand">' + euros(cr.capital != null ? cr.capital : cr.reste, cr.capital != null ? 2 : 0) + '</div>' +
       '<span class="puce">' + cr.n + ' mensualités de ' + euros(cr.M) + '</span>' +
       (cr.progression != null ? '<div class="progres"><i style="width:' + Math.round(cr.progression * 100) + '%"></i></div><div class="petit">' + Math.round(cr.progression * 100) + ' % remboursé (' + cr.payes + ' / ' + cr.nTotal + ' mensualités)</div>' : '') +
       '<div class="stats">' +
-      '<div class="stat"><div class="t">Prochaine</div><div class="v">' + (cr.prochaine ? h(dateLongue(cr.prochaine).replace(/ \d{4}$/, '')) : '—') + '</div></div>' +
+      '<div class="stat"><div class="t">Prochaine</div><div class="v">' + (cr.prochaine ? h(dateCourte(cr.prochaine)) : '—') + '</div></div>' +
       '<div class="stat"><div class="t">Fin</div><div class="v">' + h(moisAnnee(cr.fin)) + '</div></div>' +
-      '<div class="stat"><div class="t">Durée</div><div class="v">' + h(dureeTexte(cr.n)) + '</div></div>' +
+      '<div class="stat"><div class="t">Durée</div><div class="v">' + h(dureeCourte(cr.n)) + '</div></div>' +
       '</div></div>' +
       '<h2>Détails</h2><div class="carte">' +
       '<div class="info"><span>Mensualité</span><b>' + euros(cr.M) + '</b></div>' +
       '<div class="info"><span>Dernière mensualité</span><b>' + h(dateLongue(cr.fin)) + '</b></div>' +
+      '<div class="info"><span>Total des mensualités restantes</span><b>' + euros(cr.reste) + '</b></div>' +
+      (cr.capitalBanque ? '<div class="info"><span>Capital restant dû (banque, ' + h(dateLongue(cr.capitalDate)) + ')</span><b>' + euros(cr.capitalBanque) + '</b></div>' : '') +
+      (cr.interets != null ? '<div class="info"><span>Intérêts restants</span><b>' + euros(cr.interets) + '</b></div>' : '') +
+      (cr.tauxAnnuel ? '<div class="info"><span>Taux' + (cr.tauxEstime ? ' (estimé)' : '') + '</span><b>' + nombre(cr.tauxAnnuel, 2) + ' %</b></div>' : '') +
       (cr.debut ? '<div class="info"><span>Début du crédit</span><b>' + h(dateLongue(cr.debut)) + '</b></div>' : '') +
       (cr.montant ? '<div class="info"><span>Montant emprunté</span><b>' + euros(cr.montant, 0) + '</b></div>' : '') +
-      (cr.taux ? '<div class="info"><span>Taux</span><b>' + nombre(cr.taux, 2) + ' %</b></div>' : '') +
-      (cr.capital != null ? '<div class="info"><span>Capital restant dû</span><b>' + euros(cr.capital, 0) + '</b></div><div class="info"><span>Intérêts restants</span><b>' + euros(cr.interets, 0) + '</b></div>' : '') +
       '<div class="info"><span>Payé (enregistré dans l\'appli)</span><b>' + euros(payeAppli) + '</b></div>' +
       '</div>' +
-      (cr.debut && cr.montant && cr.taux ? '' : '<p class="petit" style="margin:10px 4px 0">Ajoutez la date de début, le montant emprunté et le taux pour voir la progression et le capital restant dû.</p>') +
-      '<button type="button" class="btn" id="btnInfosCredit" style="width:100%;margin-top:14px">✏️ Compléter les infos du crédit</button>' +
-      '<h2>Par année</h2><div class="carte"><table class="tableau">' +
-      annees.map(function (a) { return '<tr><td>' + a + '</td><td class="petit">' + cr.parAn[a] + ' mensualité' + (cr.parAn[a] > 1 ? 's' : '') + '</td><td>' + euros(cr.parAn[a] * cr.M, 0) + '</td></tr>'; }).join('') +
-      '</table></div>';
-    el('btnRetourCredit').onclick = function () { aller('Accueil'); };
-    el('btnInfosCredit').onclick = formCredit;
+      (cr.tauxEstime ? '<p class="petit" style="margin:10px 4px 0">Taux estimé à partir du capital restant dû et des mensualités. Si la mensualité comprend l\'assurance, le vrai taux est un peu plus bas : indiquez-le dans « Compléter les infos ».</p>' : '') +
+      '<div class="actions" style="margin-top:14px"><button type="button" class="btn" id="btnInfosCredit">✏️ Compléter les infos</button>' +
+      (cr.rec ? '<button type="button" class="btn" id="btnMensualite">🔁 Mensualité</button>' : '') + '</div>' +
+      '<h2>Tableau d\'amortissement</h2>' +
+      (tab.length ? '<div class="carte" style="padding:10px 14px"><table class="tableau amort"><thead><tr><td>Année</td><td>Capital</td><td>Intérêts</td><td>Restant dû</td></tr></thead><tbody>' +
+        Object.keys(parAn).sort().map(function (a) {
+          var p = parAn[a], ouvert = anneeOuverte === a;
+          return '<tr class="annee" data-amort="' + a + '"><td><b>' + (ouvert ? '▾ ' : '▸ ') + a + '</b> <span class="petit">' + p.n + ' m.</span></td><td>' + euros(p.capital, 0) + '</td><td>' + euros(p.interet, 0) + '</td><td>' + euros(p.reste, 0) + '</td></tr>' +
+            (ouvert ? p.lignes.map(function (l) { return '<tr class="mois' + (l.date <= auj ? ' passe' : '') + '"><td>' + h(dateCourte(l.date)) + '</td><td>' + euros(l.capital) + '</td><td>' + euros(l.interet) + '</td><td>' + euros(l.reste) + '</td></tr>'; }).join('') : '');
+        }).join('') + '</tbody></table><p class="petit" style="margin:8px 0 0">Touchez une année pour voir chaque mois.</p></div>'
+        : '<div class="vide">Indiquez le capital restant dû donné par la banque (et sa date) dans « Compléter les infos » pour voir le tableau d\'amortissement.</div>');
+    el('vueCredit').querySelectorAll('[data-choix-credit]').forEach(function (b) { b.onclick = function () { creditChoisi = b.getAttribute('data-choix-credit'); anneeOuverte = null; dessiner(); }; });
+    el('vueCredit').querySelectorAll('[data-amort]').forEach(function (b) { b.onclick = function () { var a = b.getAttribute('data-amort'); anneeOuverte = anneeOuverte === a ? null : a; dessiner(); }; });
+    el('btnInfosCredit').onclick = function () { formCredit(creditChoisi); };
+    if (cr.rec) el('btnMensualite').onclick = function () { formRecurrente(cr.rec); };
   }
-  function formCredit() {
-    var r = D.reglages;
-    ouvrir('<h3>Infos du crédit</h3>' +
-      '<div class="duo"><div class="champ"><label>Début du crédit</label><input id="fcDebut" type="date" value="' + h(r.creditDebut || '') + '"></div>' +
-      '<div class="champ"><label>Taux (%)</label><input id="fcTaux" type="text" inputmode="decimal" placeholder="ex. 1,35" value="' + h(String(r.creditTaux || '').replace('.', ',')) + '"></div></div>' +
-      '<div class="champ"><label>Montant emprunté (€)</label><input id="fcMontant" type="text" inputmode="decimal" placeholder="ex. 80 000" value="' + h(String(r.creditMontant || '').replace('.', ',')) + '"></div>' +
-      '<p class="petit" style="margin:0 4px 14px">Mensualité : ' + euros(num(r.creditMensualite) || 361.45) + ' · dernière le ' + h(dateLongue(r.creditFin || '2042-03-05')) + '</p>' +
+  function formCredit(type) {
+    var r = D.reglages, c = CREDITS[type], k = c.cle;
+    function v(x) { return h(String(r[k + x] || '').replace('.', ',')); }
+    ouvrir('<h3>' + c.ico + ' ' + h(c.nom) + '</h3>' +
+      '<div class="duo"><div class="champ"><label>Capital restant dû (banque, €)</label><input id="fcCapital" type="text" inputmode="decimal" placeholder="ex. 54 421,12" value="' + v('CapitalRestant') + '"></div>' +
+      '<div class="champ"><label>À la date du</label><input id="fcCapDate" type="date" value="' + h(r[k + 'CapitalDate'] || aujourdhui()) + '"></div></div>' +
+      '<div class="duo"><div class="champ"><label>Taux (%) — facultatif</label><input id="fcTaux" type="text" inputmode="decimal" placeholder="ex. 1,35" value="' + v('Taux') + '"></div>' +
+      '<div class="champ"><label>Début du crédit</label><input id="fcDebut" type="date" value="' + h(r[k + 'Debut'] || '') + '"></div></div>' +
+      '<div class="champ"><label>Montant emprunté (€)</label><input id="fcMontant" type="text" inputmode="decimal" placeholder="facultatif" value="' + v('Montant') + '"></div>' +
+      '<p class="petit" style="margin:0 4px 14px">La mensualité et la date de fin se changent dans le prélèvement automatique « ' + h(c.nom) + ' ».</p>' +
       '<div class="actions"><button type="button" class="btn principal" id="fcOk">Enregistrer</button></div>');
     el('fcOk').onclick = function () {
-      var v = { creditDebut: val('fcDebut'), creditTaux: val('fcTaux').replace(',', '.'), creditMontant: val('fcMontant').replace(/\s/g, '').replace(',', '.') };
-      ecrireServeur('majReglages', [v], 'Infos du crédit enregistrées');
+      var o = {};
+      o[k + 'CapitalRestant'] = val('fcCapital').replace(/\s/g, '').replace(',', '.');
+      o[k + 'CapitalDate'] = val('fcCapDate');
+      o[k + 'Taux'] = val('fcTaux').replace(',', '.');
+      o[k + 'Debut'] = val('fcDebut');
+      o[k + 'Montant'] = val('fcMontant').replace(/\s/g, '').replace(',', '.');
+      ecrireServeur('majReglages', [o], 'Infos du crédit enregistrées', function (d) { Object.assign(d.reglages, o); });
     };
   }
 
-  function vueDepenses() {
-    var a = anneeDep, liste = depensesAnnee(a).sort(function (x, y) { return x.date < y.date ? 1 : -1; });
-    var total = liste.reduce(function (s, x) { return s + (Number(x.montant) || 0); }, 0);
-    var moisEcoules = a < new Date().getFullYear() ? 12 : a > new Date().getFullYear() ? 12 : new Date().getMonth() + 1;
-    var parCat = {}; liste.forEach(function (x) { parCat[x.categorie] = (parCat[x.categorie] || 0) + (Number(x.montant) || 0); });
+  // Bascule Mois / Année pour « Par catégorie »
+  function blocCategories(liste, catFn, mode, mois, prefixe, annee) {
+    var choix = mode === 'mois' ? liste.filter(function (x) { return String(x.date).slice(0, 7) === mois; }) : liste.filter(function (x) { return String(x.date).slice(0, 4) === String(annee); });
+    var parCat = {}; choix.forEach(function (x) { parCat[x.categorie] = (parCat[x.categorie] || 0) + (Number(x.montant) || 0); });
     var cats = Object.keys(parCat).sort(function (x, y) { return parCat[y] - parCat[x]; });
-    var max = cats.length ? parCat[cats[0]] : 1;
-    var parMois = MOIS.map(function (_, i) { return totalMois(a + '-' + ('0' + (i + 1)).slice(-2)); });
-    var groupes = {}; liste.forEach(function (x) { var k = String(x.date).slice(0, 7); (groupes[k] = groupes[k] || []).push(x); });
-    el('vueDepenses').innerHTML =
-      '<h1>Dépenses</h1><p class="sous">' + h(D.reglages.nom || 'Metz') + '</p>' +
-      '<div class="annees"><button type="button" data-annee="' + (a - 1) + '">‹ ' + (a - 1) + '</button><button type="button" class="actif">Année ' + a + '</button><button type="button" data-annee="' + (a + 1) + '">' + (a + 1) + ' ›</button></div>' +
-      '<div class="tuiles deux"><div class="tuile"><div class="t">Total ' + a + '</div><div class="v">' + euros(total) + '</div></div>' +
-      '<div class="tuile"><div class="t">Moyenne par mois</div><div class="v">' + euros(total / moisEcoules) + '</div></div></div>' +
-      '<h2>Par mois</h2><div class="carte">' + graphBarres(parMois, '#4f46e5', function (v) { return euros(v, 0); }) + '</div>' +
-      '<h2>Par catégorie</h2>' +
-      (cats.length ? '<div class="carte barres">' + cats.map(function (k) { var c = categorie(k); return '<div class="barre"><div class="haut2"><span>' + c.ico + ' ' + h(c.nom) + '</span><b>' + euros(parCat[k]) + '</b></div><div class="rail"><i style="width:' + Math.max(3, parCat[k] / max * 100) + '%;background:' + c.coul + '"></i></div></div>'; }).join('') + '</div>' : '<div class="vide">Aucune dépense en ' + a + '.</div>') +
-      Object.keys(groupes).map(function (k) {
-        var d = dateObj(k + '-01');
-        return '<h2>' + MOIS[d.getMonth()].replace('.', '') + ' ' + d.getFullYear() + ' <span class="petit" style="font-weight:600">· ' + euros(groupes[k].reduce(function (s, x) { return s + (Number(x.montant) || 0); }, 0)) + '</span></h2><div class="liste">' + groupes[k].map(ligneDepense).join('') + '</div>';
-      }).join('');
-    el('vueDepenses').querySelectorAll('[data-annee]').forEach(function (b) { b.onclick = function () { anneeDep = Number(b.getAttribute('data-annee')); dessiner(); }; });
+    var max = cats.length ? Math.max.apply(null, cats.map(function (k) { return Math.abs(parCat[k]); })) : 1;
+    var peutReculer = decalerMois(mois, -1) >= ANNEE_MIN + '-01';
+    return '<h2>Par catégorie</h2>' +
+      '<div class="bascule"><button type="button" data-' + prefixe + 'mode="mois" class="' + (mode === 'mois' ? 'actif' : '') + '">Par mois</button><button type="button" data-' + prefixe + 'mode="annee" class="' + (mode === 'annee' ? 'actif' : '') + '">Sur l\'année</button></div>' +
+      (mode === 'mois' ? '<div class="annees" style="margin-top:0"><button type="button" data-' + prefixe + 'mois="-1"' + (peutReculer ? '' : ' disabled style="opacity:.3"') + '>‹</button><button type="button" class="actif">' + h(nomMoisLong(mois)) + '</button><button type="button" data-' + prefixe + 'mois="1">›</button></div>' : '') +
+      (cats.length ? '<div class="carte barres">' + cats.map(function (k) { var c = catFn(k); return '<div class="barre"><div class="haut2"><span>' + c.ico + ' ' + h(c.nom) + '</span><b>' + euros(parCat[k]) + '</b></div><div class="rail"><i style="width:' + Math.max(3, Math.abs(parCat[k]) / max * 100) + '%;background:' + c.coul + '"></i></div></div>'; }).join('') +
+        '<div class="haut2" style="display:flex;justify-content:space-between;border-top:1px solid var(--trait);padding-top:10px"><span>Total ' + (mode === 'mois' ? h(nomMoisLong(mois)) : annee) + '</span><b>' + euros(somme(choix)) + '</b></div></div>'
+        : '<div class="vide">Rien ' + (mode === 'mois' ? 'en ' + h(nomMoisLong(mois)) : 'en ' + annee) + '.</div>');
+  }
+  function brancherCategories(conteneur, prefixe, changer) {
+    conteneur.querySelectorAll('[data-' + prefixe + 'mode]').forEach(function (b) { b.onclick = function () { changer('mode', b.getAttribute('data-' + prefixe + 'mode')); }; });
+    conteneur.querySelectorAll('[data-' + prefixe + 'mois]').forEach(function (b) { b.onclick = function () { changer('mois', Number(b.getAttribute('data-' + prefixe + 'mois'))); }; });
+  }
+  function selecteurAnnee(a, attr) {
+    return '<div class="annees">' + (a - 1 >= ANNEE_MIN ? '<button type="button" data-' + attr + '="' + (a - 1) + '">‹ ' + (a - 1) + '</button>' : '') +
+      '<button type="button" class="actif">Année ' + a + '</button><button type="button" data-' + attr + '="' + (a + 1) + '">' + (a + 1) + ' ›</button></div>';
+  }
+  // Liste par mois : les mois passés d'abord (du plus récent), puis les prélèvements prévus (repliés).
+  function listeParMois(liste, ligneFn, totalSigne) {
+    var auj = aujourdhui(), moisActuel = moisCle(0);
+    var passes = liste.filter(function (x) { return String(x.date).slice(0, 7) <= moisActuel; });
+    var futurs = liste.filter(function (x) { return String(x.date).slice(0, 7) > moisActuel; });
+    var groupes = {}; passes.forEach(function (x) { var k = String(x.date).slice(0, 7); (groupes[k] = groupes[k] || []).push(x); });
+    var html = Object.keys(groupes).sort().reverse().map(function (k) {
+      var l = groupes[k].sort(function (a, b) {
+        var fa = a.date > auj, fb = b.date > auj;
+        if (fa !== fb) return fa ? 1 : -1;
+        return a.date < b.date ? 1 : a.date > b.date ? -1 : (String(a.cree) < String(b.cree) ? 1 : -1);
+      });
+      return '<h2>' + h(nomMoisLong(k).replace(/^./, function (c) { return c.toUpperCase(); })) + ' <span class="petit" style="font-weight:600">· ' + (totalSigne || '') + euros(somme(l)) + '</span></h2><div class="liste">' + l.map(ligneFn).join('') + '</div>';
+    }).join('');
+    if (futurs.length) {
+      html += '<h2>Prévu les mois suivants <span class="lien" id="btnPrevus">' + (voirPrevus ? 'Masquer' : 'Voir (' + futurs.length + ')') + '</span></h2>' +
+        (voirPrevus ? '<div class="liste">' + futurs.sort(function (a, b) { return a.date < b.date ? -1 : 1; }).map(ligneFn).join('') + '</div>' : '<div class="vide" style="padding:14px">' + futurs.length + ' prévus · ' + euros(somme(futurs)) + '</div>');
+    }
+    return html;
   }
 
-  function graphBarres(valeurs, couleur, format) {
+  function vueDepenses() {
+    var a = anneeDep, liste = depensesAnnee(a);
+    if (!moisCat) moisCat = moisCle(0);
+    var total = somme(liste);
+    var auj = aujourdhui(), dejaPaye = somme(liste.filter(function (x) { return x.date <= auj; }));
+    var parMois = MOIS.map(function (_, i) { return totalMois(D.depenses, a + '-' + ('0' + (i + 1)).slice(-2)); });
+    var nbRec = (D.recurrentes || []).filter(function (r) { return r.actif !== 'non'; }).length;
+    el('vueDepenses').innerHTML =
+      '<h1>Dépenses</h1><p class="sous">' + h(D.reglages.nom || 'Metz') + '</p>' +
+      selecteurAnnee(a, 'annee') +
+      '<div class="tuiles deux"><div class="tuile"><div class="t">Déjà payé en ' + a + '</div><div class="v">' + euros(dejaPaye) + '</div></div>' +
+      '<div class="tuile"><div class="t">Total ' + a + ' (prévus compris)</div><div class="v">' + euros(total) + '</div></div></div>' +
+      '<div class="actions" style="margin-top:14px"><button type="button" class="btn principal" id="btnNouvelleDep">+ Dépense</button><button type="button" class="btn" data-aller="Prelevements">🔁 Prélèvements (' + nbRec + ')</button></div>' +
+      '<h2>Par mois</h2><div class="carte">' + graphBarres(parMois, '#4f46e5', function (v) { return euros(v, 0); }, MOIS.map(function (m) { return m.charAt(0).toUpperCase(); }), a === new Date().getFullYear() ? new Date().getMonth() : -1) + '</div>' +
+      blocCategories(D.depenses, categorie, modeCat, moisCat, 'd', a) +
+      (liste.length ? listeParMois(liste, ligneDepense) : '<div class="vide" style="margin-top:16px">Aucune dépense en ' + a + '.</div>');
+    var v = el('vueDepenses');
+    v.querySelectorAll('[data-annee]').forEach(function (b) { b.onclick = function () { anneeDep = Number(b.getAttribute('data-annee')); if (modeCat === 'mois') moisCat = anneeDep === new Date().getFullYear() ? moisCle(0) : anneeDep + '-01'; dessiner(); }; });
+    brancherCategories(v, 'd', function (quoi, x) {
+      if (quoi === 'mode') modeCat = x; else { moisCat = decalerMois(moisCat, x); anneeDep = Number(moisCat.slice(0, 4)); }
+      dessiner();
+    });
+    el('btnNouvelleDep').onclick = function () { formDepense({}); };
+    if (el('btnPrevus')) el('btnPrevus').onclick = function () { voirPrevus = !voirPrevus; dessiner(); };
+  }
+
+  function vueRecettes() {
+    var a = anneeRec, liste = recettesAnnee(a);
+    if (!moisCatRec) moisCatRec = moisCle(0);
+    var total = somme(liste), dep = somme(depensesAnnee(a).filter(function (x) { return x.date <= aujourdhui(); }));
+    var moisEcoules = a === new Date().getFullYear() ? new Date().getMonth() + 1 : 12;
+    var parMois = MOIS.map(function (_, i) { return totalMois(D.recettes, a + '-' + ('0' + (i + 1)).slice(-2)); });
+    el('vueRecettes').innerHTML =
+      '<h1>Recettes</h1><p class="sous">Salaires, allocations, remboursements…</p>' +
+      selecteurAnnee(a, 'anneer') +
+      '<div class="tuiles deux"><div class="tuile"><div class="t">Total ' + a + '</div><div class="v vert">' + euros(total) + '</div></div>' +
+      '<div class="tuile"><div class="t">Moyenne par mois</div><div class="v">' + euros(total / moisEcoules) + '</div></div>' +
+      '<div class="tuile"><div class="t">Dépenses payées ' + a + '</div><div class="v">' + euros(dep) + '</div></div>' +
+      '<div class="tuile"><div class="t">Solde ' + a + '</div><div class="v ' + (total - dep >= 0 ? 'vert' : 'rouge') + '">' + euros(total - dep) + '</div></div></div>' +
+      '<button type="button" class="btn principal" id="btnNouvelleRec" style="width:100%;margin-top:14px">+ Nouvelle recette</button>' +
+      '<h2>Par mois</h2><div class="carte">' + graphBarres(parMois, '#16a34a', function (v) { return euros(v, 0); }, MOIS.map(function (m) { return m.charAt(0).toUpperCase(); }), a === new Date().getFullYear() ? new Date().getMonth() : -1) + '</div>' +
+      blocCategories(D.recettes, catRecette, modeCatRec, moisCatRec, 'r', a) +
+      (liste.length ? listeParMois(liste, ligneRecette, '+') : '<div class="vide" style="margin-top:16px">Aucune recette en ' + a + '.<br>Touchez « + Nouvelle recette » pour en ajouter une.</div>');
+    var v = el('vueRecettes');
+    v.querySelectorAll('[data-anneer]').forEach(function (b) { b.onclick = function () { anneeRec = Number(b.getAttribute('data-anneer')); if (modeCatRec === 'mois') moisCatRec = anneeRec === new Date().getFullYear() ? moisCle(0) : anneeRec + '-01'; dessiner(); }; });
+    brancherCategories(v, 'r', function (quoi, x) {
+      if (quoi === 'mode') modeCatRec = x; else { moisCatRec = decalerMois(moisCatRec, x); anneeRec = Number(moisCatRec.slice(0, 4)); }
+      dessiner();
+    });
+    el('btnNouvelleRec').onclick = function () { formRecette({}); };
+    if (el('btnPrevus')) el('btnPrevus').onclick = function () { voirPrevus = !voirPrevus; dessiner(); };
+  }
+
+  function graphBarres(valeurs, couleur, format, etiquettes, actif) {
     var max = Math.max.apply(null, valeurs.concat([1])), L = 340, H = 150, pas = L / valeurs.length, larg = pas * 0.58;
     var s = '<svg class="graph" viewBox="0 0 ' + L + ' ' + (H + 22) + '" preserveAspectRatio="none">';
     valeurs.forEach(function (v, i) {
       var hBar = v > 0 ? Math.max(3, v / max * (H - 18)) : 0, x = i * pas + (pas - larg) / 2;
-      s += '<rect x="' + x.toFixed(1) + '" y="' + (H - 18 - hBar + 14).toFixed(1) + '" width="' + larg.toFixed(1) + '" height="' + hBar.toFixed(1) + '" rx="4" fill="' + (i === new Date().getMonth() ? couleur : couleur + '99') + '"><title>' + MOIS[i] + ' : ' + format(v) + '</title></rect>';
-      s += '<text x="' + (i * pas + pas / 2).toFixed(1) + '" y="' + (H + 16) + '" text-anchor="middle" font-size="10" fill="#8a909c">' + MOIS[i].charAt(0).toUpperCase() + '</text>';
+      s += '<rect x="' + x.toFixed(1) + '" y="' + (H - 18 - hBar + 14).toFixed(1) + '" width="' + larg.toFixed(1) + '" height="' + hBar.toFixed(1) + '" rx="4" fill="' + (i === actif ? couleur : couleur + '99') + '"><title>' + h(etiquettes[i]) + ' : ' + h(format(v)) + '</title></rect>';
+      s += '<text x="' + (i * pas + pas / 2).toFixed(1) + '" y="' + (H + 16) + '" text-anchor="middle" font-size="10" fill="#8a909c">' + h(etiquettes[i]) + '</text>';
     });
-    var vmax = format(max);
-    return s + '<text x="2" y="10" font-size="10" fill="#8a909c">max ' + h(vmax) + '</text></svg>';
+    return s + '<text x="2" y="10" font-size="10" fill="#8a909c">max ' + h(format(max)) + '</text></svg>';
   }
 
   function vueEnergie() {
-    var e = energie(energieChoisie), conso = consoParMois(e.id), p = prix(e), an = new Date().getFullYear();
-    var parMois = MOIS.map(function (_, i) { return conso[an + '-' + ('0' + (i + 1)).slice(-2)] || 0; });
-    var rel = relevesDe(e.id), dernier = rel[0];
-    var ce = conso[moisCourant(0)] || 0, prec = conso[moisCourant(-1)] || 0;
-    var totalAn = parMois.reduce(function (s, v) { return s + v; }, 0);
-    var factures = depensesAnnee(an).filter(function (x) { return x.categorie === e.cat; }).reduce(function (s, x) { return s + (Number(x.montant) || 0); }, 0);
+    var e = energie(energieChoisie), ps = periodes(e), auj = aujourdhui();
+    var idx = periodeChoisie[e.id] == null || periodeChoisie[e.id] >= ps.length ? ps.length - 1 : periodeChoisie[e.id];
+    var P = ps[idx], finCalc = P.fin < auj ? P.fin : auj;
+    var b = bilan(e.id, P.debut, finCalc);
+    var mens = D.depenses.filter(function (x) { return x.categorie === e.cat && x.date >= P.debut && x.date <= P.fin; }).sort(function (a, c) { return a.date < c.date ? -1 : 1; });
+    var paye = somme(mens.filter(function (x) { return x.date <= auj; })), prevu = somme(mens);
+    var moisP = [], k = P.debut.slice(0, 7);
+    for (var i = 0; i < 13 && k <= P.fin.slice(0, 7); i++) { moisP.push(k); k = decalerMois(k, 1); }
+    var valeurs = moisP.map(function (m) { return bilan(e.id, m + '-01' < P.debut ? P.debut : m + '-01', finMois(m) > P.fin ? P.fin : finMois(m)).conso; });
+    var dernierAvecConso = intervalles(e.id).filter(function (it) { return it.d1 >= P.debut; }).map(function (it) { return it.d1; }).pop();
     el('vueEnergie').innerHTML =
-      '<h1>Énergie</h1><p class="sous">Relevés de compteurs et consommation</p>' +
+      '<h1>Énergie</h1><p class="sous">Consommation, échéanciers et factures</p>' +
       '<div class="segments">' + ENERGIES.map(function (x) { return '<button type="button" class="pilule' + (x.id === e.id ? ' actif' : '') + '" data-energie="' + x.id + '">' + x.ico + ' ' + x.nom + '</button>'; }).join('') + '</div>' +
+      '<div class="annees">' + (idx > 0 ? '<button type="button" data-periode="' + (idx - 1) + '">‹</button>' : '') + '<button type="button" class="actif">' + h(nomPeriode(P)) + '</button>' + (idx < ps.length - 1 ? '<button type="button" data-periode="' + (idx + 1) + '">›</button>' : '') + '</div>' +
+      '<p class="petit" style="text-align:center;margin:-6px 0 12px">Année comptable de l\'échéancier : du ' + h(dateLongue(P.debut)) + ' au ' + h(dateLongue(P.fin)) + '</p>' +
       '<div class="tuiles deux">' +
-      '<div class="tuile"><div class="t">Ce mois-ci</div><div class="v">' + nombre(ce) + ' ' + e.unite + '</div><div class="petit">≈ ' + euros(ce * p) + '</div></div>' +
-      '<div class="tuile"><div class="t">Mois dernier</div><div class="v">' + nombre(prec) + ' ' + e.unite + '</div><div class="petit">≈ ' + euros(prec * p) + '</div></div>' +
-      '<div class="tuile"><div class="t">Depuis janvier ' + an + '</div><div class="v">' + nombre(totalAn) + ' ' + e.unite + '</div><div class="petit">≈ ' + euros(totalAn * p) + '</div></div>' +
-      '<div class="tuile" data-aller="Depenses"><div class="t">Factures ' + an + '</div><div class="v">' + euros(factures, 0) + '</div><div class="petit">dans Dépenses</div></div></div>' +
-      '<h2>Consommation ' + an + '</h2><div class="carte">' + graphBarres(parMois, e.coul, function (v) { return nombre(v) + ' ' + e.unite; }) +
-      '<div class="petit" style="margin-top:6px">Prix utilisé : ' + nombre(p, 4) + ' € / ' + e.unite + (e.coef ? ' · ' + nombre(coef(e), 2) + ' kWh par m³' : '') + ' (modifiable dans Réglages)</div></div>' +
-      blocEcheancier(e) + blocFactures(e) +
+      '<div class="tuile"><div class="t">Consommation' + (P.fin > auj ? ' à ce jour' : '') + '</div><div class="v">' + nombre(b.conso) + ' ' + e.unite + '</div><div class="petit">' + (e.coef ? nombre(b.conso / coef(e)) + ' m³' : (dernierAvecConso ? 'relevé du ' + h(dateCourte(dernierAvecConso)) : 'aucun relevé')) + '</div></div>' +
+      '<div class="tuile"><div class="t">Coût estimé</div><div class="v">' + euros(b.cout, 0) + '</div><div class="petit">hors abonnement</div></div>' +
+      '<div class="tuile"><div class="t">Payé à ce jour</div><div class="v">' + euros(paye, 0) + '</div><div class="petit">prélèvements de la période</div></div>' +
+      '<div class="tuile"><div class="t">Échéancier complet</div><div class="v">' + euros(prevu, 0) + '</div><div class="petit">' + mens.length + ' prélèvements</div></div></div>' +
+      '<h2>Consommation par mois</h2><div class="carte">' + graphBarres(valeurs, e.coul, function (v) { return nombre(v) + ' ' + e.unite; }, moisP.map(function (m) { return MOIS[Number(m.slice(5, 7)) - 1].charAt(0).toUpperCase(); }), moisP.indexOf(moisCle(0))) +
+      '<div class="petit" style="margin-top:6px">' + prixTexte(e) + ' (modifiable dans Réglages)</div></div>' +
+      (e.id === 'elec' ? blocTempo(b, P) : '') +
+      blocEcheancier(e, mens) + blocDocuments(e) +
       '<h2>Relevés</h2>' +
       '<button type="button" class="btn principal" id="btnReleve" style="width:100%;margin-bottom:14px">+ Nouveau relevé ' + e.nom.toLowerCase() + '</button>' +
-      (rel.length ? '<div class="liste">' + rel.map(function (x, i) {
-        var suiv = rel[i + 1], delta = suiv ? x.index - suiv.index : null;
-        return '<div class="ligne" data-rel="' + h(x.id) + '"><div class="ico" style="background:' + e.coul + '22">' + e.ico + '</div>' +
-          '<div class="milieu"><div class="titre">' + nombre(x.index, 2) + ' ' + uniteIndex(e) + '</div><div class="detail">' + h(dateLongue(x.date)) + (x.note ? ' · ' + h(x.note) : '') + '</div></div>' +
-          (delta != null && delta >= 0 ? '<div class="droite">+' + nombre(delta) + (e.coef ? ' ' + uniteIndex(e) : '') + '</div>' : '') + '</div>';
-      }).join('') + '</div>' : '<div class="vide">Aucun relevé.<br>Notez l\'index du compteur une fois par mois<br>pour suivre la consommation.</div>') +
-      (dernier ? '' : '');
-    el('vueEnergie').querySelectorAll('[data-energie]').forEach(function (b) { b.onclick = function () { energieChoisie = b.getAttribute('data-energie'); dessiner(); }; });
+      listeReleves(e);
+    var v = el('vueEnergie');
+    v.querySelectorAll('[data-energie]').forEach(function (x) { x.onclick = function () { energieChoisie = x.getAttribute('data-energie'); dessiner(); }; });
+    v.querySelectorAll('[data-periode]').forEach(function (x) { x.onclick = function () { periodeChoisie[e.id] = Number(x.getAttribute('data-periode')); dessiner(); }; });
     el('btnReleve').onclick = function () { formReleve({ energie: e.id }); };
-    el('vueEnergie').querySelectorAll('[data-doc]').forEach(function (b) { b.onclick = function () { voirDocument(b.getAttribute('data-doc')); }; });
+    el('btnDocs').onclick = function () { formAjoutDocuments(e); };
+    v.querySelectorAll('[data-doc]').forEach(function (x) { x.onclick = function () { voirDocument(x.getAttribute('data-doc')); }; });
+    v.querySelectorAll('[data-doc-modif]').forEach(function (x) { x.onclick = function (ev) { ev.stopPropagation(); formDocument(trouver(D.documents, x.getAttribute('data-doc-modif'))); }; });
   }
-
-  // Échéancier du fournisseur : les mensualités (dépenses « … mensualité ») de cette énergie + le PDF s'il existe.
-  function blocEcheancier(e) {
+  function prixTexte(e) {
+    if (e.id === 'elec') return 'Tempo : bleu ' + nombre(prixTempo(true, 'Bleu'), 4) + ' / ' + nombre(prixTempo(false, 'Bleu'), 4) + ' · blanc ' + nombre(prixTempo(true, 'Blanc'), 4) + ' / ' + nombre(prixTempo(false, 'Blanc'), 4) +
+      ' · rouge ' + nombre(prixTempo(true, 'Rouge'), 4) + ' / ' + nombre(prixTempo(false, 'Rouge'), 4) + ' €/kWh (HP / HC)';
+    if (e.id === 'gaz') return 'Prix : ' + nombre(prix(e), 4) + ' €/kWh · ' + nombre(coef(e), 2) + ' kWh par m³, soit ≈ ' + nombre(prix(e) * coef(e), 3) + ' €/m³';
+    return 'Prix : ' + nombre(prix(e), 2) + ' €/m³';
+  }
+  function blocTempo(b, P) {
+    var c = b.couleurs;
+    var dernier = dernierTempo();
+    if (!c) return '<h2>Tempo par couleur</h2><div class="vide">Ajoutez un relevé avec les 6 index (heures pleines et creuses de chaque couleur).<br>La consommation par couleur apparaît dès le 2ᵉ relevé.' +
+      (dernier ? '<br><br>Dernier relevé Tempo : ' + h(dateLongue(dernier.date)) : '') + '</div>';
+    var tot = { hp: 0, hc: 0, cout: 0 };
+    TEMPO.forEach(function (t) { tot.hp += c[t.id].hp; tot.hc += c[t.id].hc; tot.cout += c[t.id].cout; });
+    return '<h2>Tempo par couleur</h2><div class="carte" style="padding:10px 14px"><table class="tableau tempo"><thead><tr><td></td><td>HP</td><td>HC</td><td>Total</td><td>≈ €</td></tr></thead><tbody>' +
+      TEMPO.map(function (t) { var x = c[t.id]; return '<tr><td><span class="pastille" style="background:' + t.coul + '"></span>' + t.nom + '</td><td>' + nombre(x.hp) + '</td><td>' + nombre(x.hc) + '</td><td><b>' + nombre(x.hp + x.hc) + '</b></td><td>' + euros(x.cout, 0) + '</td></tr>'; }).join('') +
+      '<tr class="total"><td>3 couleurs</td><td>' + nombre(tot.hp) + '</td><td>' + nombre(tot.hc) + '</td><td><b>' + nombre(tot.hp + tot.hc) + '</b></td><td>' + euros(tot.cout, 0) + '</td></tr></tbody></table>' +
+      '<p class="petit" style="margin:8px 0 0">kWh calculés entre vos relevés Tempo, pour ' + h(nomPeriode(P)) + '.</p></div>';
+  }
+  function blocEcheancier(e, mens) {
     var auj = aujourdhui();
-    var mens = (D.depenses || []).filter(function (x) { return x.categorie === e.cat && /mensualit/i.test(String(x.libelle || '')); })
-      .sort(function (a, b) { return String(a.date) < String(b.date) ? -1 : 1; });
-    var docs = (D.documents || []).filter(function (d) { return d.energie === e.id && !d.facture; });
-    if (!mens.length && !docs.length) return '';
-    var payees = mens.filter(function (x) { return String(x.date) <= auj; });
-    var total = mens.reduce(function (s, x) { return s + (Number(x.montant) || 0); }, 0);
-    var reste = total - payees.reduce(function (s, x) { return s + (Number(x.montant) || 0); }, 0);
-    return '<h2>Échéancier</h2><div class="carte">' +
-      (mens.length ? '<div class="petit" style="margin-bottom:8px">' + mens.length + ' mensualités · ' + euros(total) + ' au total · reste ' + euros(reste) + '</div>' +
-        '<table class="tableau"><tbody>' + mens.map(function (x) {
-          var fait = String(x.date) <= auj;
-          return '<tr><td>' + h(dateLongue(x.date)) + '</td><td style="text-align:right">' + euros(x.montant) + '</td>' +
-            '<td style="text-align:right;color:' + (fait ? '#16a34a' : 'var(--doux)') + '">' + (fait ? 'Payé' : 'À venir') + '</td></tr>';
-        }).join('') + '</tbody></table>' : '') +
-      docs.map(function (d) { return '<button type="button" class="btn" data-doc="' + h(d.id) + '" style="width:100%;margin-top:12px">📄 ' + h(d.nom) + ' (PDF)</button>'; }).join('') +
-      '</div>';
+    if (!mens.length) return '<h2>Échéancier</h2><div class="vide">Aucun prélèvement ' + h(e.nom.toLowerCase()) + ' sur cette période.<br><span class="lien" data-aller="Prelevements">Gérer les prélèvements ›</span></div>';
+    return '<h2>Échéancier <span class="lien" data-aller="Prelevements">Modifier ›</span></h2><div class="carte">' +
+      '<table class="tableau"><tbody>' + mens.map(function (x) {
+        var fait = String(x.date) <= auj;
+        return '<tr data-dep="' + h(x.id) + '" style="cursor:pointer"><td>' + h(dateLongue(x.date)) + '<div class="petit">' + h(x.libelle) + '</div></td><td style="text-align:right;white-space:nowrap">' + euros(x.montant) + '</td>' +
+          '<td style="text-align:right;color:' + (fait ? '#16a34a' : 'var(--doux)') + '">' + (fait ? 'Payé' : 'À venir') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
   }
-  // Factures du fournisseur (documents à consulter seulement, non comptés dans les dépenses).
-  function blocFactures(e) {
-    var docs = (D.documents || []).filter(function (d) { return d.energie === e.id && d.facture; })
+  function blocDocuments(e) {
+    var docs = (D.documents || []).filter(function (d) { return d.energie === e.id && String(d.date) >= DATE_MIN; })
       .sort(function (a, b) { return String(a.date) < String(b.date) ? 1 : -1; });
-    if (!docs.length) return '';
-    return '<h2>Factures</h2><div class="liste">' + docs.map(function (d) {
-      return '<div class="ligne" data-doc="' + h(d.id) + '" style="cursor:pointer"><div class="ico" style="background:' + e.coul + '22">📄</div>' +
-        '<div class="milieu"><div class="titre" style="white-space:normal;overflow:visible">' + h(d.nom) + '</div><div class="detail">' + h(dateLongue(d.date)) + '</div></div>' +
-        (d.montant ? '<div class="droite">' + h(d.montant) + '</div>' : '') + '</div>';
+    var nomType = { echeancier: 'Échéancier', facture: 'Facture', autre: 'Document' };
+    return '<h2>Échéanciers et factures (PDF)</h2>' +
+      (docs.length ? '<div class="liste">' + docs.map(function (d) {
+        return '<div class="ligne" data-doc="' + h(d.id) + '"><div class="ico" style="background:' + e.coul + '22">📄</div>' +
+          '<div class="milieu"><div class="titre" style="white-space:normal">' + h(d.nom) + '</div><div class="detail">' + h(nomType[d.type] || 'Document') + ' · ' + h(dateLongue(d.date)) + (d.montant ? ' · ' + h(d.montant) : '') + '</div></div>' +
+          '<button type="button" class="rond petitRond" data-doc-modif="' + h(d.id) + '" aria-label="Modifier">✏️</button></div>';
+      }).join('') + '</div>' : '<div class="vide">Aucun PDF pour ' + h(e.nom.toLowerCase()) + '.</div>') +
+      '<button type="button" class="btn" id="btnDocs" style="width:100%;margin-top:12px">📎 Ajouter un ou plusieurs PDF</button>';
+  }
+  function listeReleves(e) {
+    var rel = relevesDe(e.id), visibles = rel.filter(function (x) { return String(x.date) >= DATE_MIN; });
+    if (!visibles.length) return '<div class="vide">Aucun relevé.<br>Notez l\'index du compteur une fois par mois<br>pour suivre la consommation.</div>';
+    return '<div class="liste">' + visibles.map(function (x) {
+      var i = rel.indexOf(x), detail = '', droite = '';
+      if (estTempo(x)) {
+        var prec = rel.slice(i + 1).filter(estTempo)[0];
+        if (prec) {
+          var parts = TEMPO.map(function (t) { return { t: t, v: Math.max(0, num(x['hp' + t.id]) - num(prec['hp' + t.id])) + Math.max(0, num(x['hc' + t.id]) - num(prec['hc' + t.id])) }; });
+          detail = parts.map(function (p) { return p.t.nom + ' ' + nombre(p.v); }).join(' · ') + ' kWh';
+          droite = '+' + nombre(parts.reduce(function (s, p) { return s + p.v; }, 0)) + ' kWh';
+        } else detail = 'Premier relevé Tempo';
+        return '<div class="ligne" data-rel="' + h(x.id) + '"><div class="ico" style="background:' + e.coul + '22">' + e.ico + '</div>' +
+          '<div class="milieu"><div class="titre">Tempo · ' + h(dateLongue(x.date)) + '</div><div class="detail">' + h(detail) + '</div></div><div class="droite">' + droite + '</div></div>';
+      }
+      var suiv = rel.slice(i + 1).filter(function (r) { return !estTempo(r); })[0], delta = suiv ? x.index - suiv.index : null;
+      return '<div class="ligne" data-rel="' + h(x.id) + '"><div class="ico" style="background:' + e.coul + '22">' + e.ico + '</div>' +
+        '<div class="milieu"><div class="titre">' + nombre(x.index, 2) + ' ' + uniteIndex(e) + '</div><div class="detail">' + h(dateLongue(x.date)) + (x.note ? ' · ' + h(x.note) : '') + '</div></div>' +
+        (delta != null && delta >= 0 ? '<div class="droite">+' + nombre(delta, e.id === 'eau' ? 1 : 0) + ' ' + uniteIndex(e) + '</div>' : '') + '</div>';
     }).join('') + '</div>';
   }
   function voirDocument(id) {
@@ -735,39 +1021,78 @@
       var url = URL.createObjectURL(new Blob([octs], { type: d.type }));
       ouvrir('<h3>' + h(d.nom) + '</h3>' +
         (d.apercu ? '<div style="max-height:62vh;overflow:auto;border:1px solid #e5e7eb;border-radius:12px;background:#fff"><img src="data:image/png;base64,' + d.apercu + '" alt="' + h(d.nom) + '" style="width:100%;display:block"></div>'
+          : /^image\//.test(d.type) ? '<img src="' + url + '" alt="" style="width:100%;border-radius:12px">'
           : '<iframe src="' + url + '" title="' + h(d.nom) + '" style="width:100%;height:62vh;border:1px solid #e5e7eb;border-radius:12px;background:#fff"></iframe>') +
-        '<div class="actions"><a class="btn principal" href="' + url + '" download="' + h(d.nom) + '.pdf" style="text-align:center;text-decoration:none">Ouvrir / enregistrer le PDF</a></div>');
+        '<div class="actions"><a class="btn principal" href="' + url + '" target="_blank" download="' + h(d.nom) + (d.type === 'application/pdf' ? '.pdf' : '') + '" style="text-align:center;text-decoration:none">Ouvrir / enregistrer le PDF</a></div>');
     }).catch(function (e) { message(e.message || 'Document indisponible'); });
   }
 
   function vueEcheances() {
+    var auj = aujourdhui(), dans60 = ajouterJours(auj, 60);
     var toutes = echeancesTriees();
-    var liste = toutes.filter(function (x) {
-      if (filtreEch === 'avenir') return !x.fait;
-      if (filtreEch === 'entretien') return x.type === 'entretien';
-      if (filtreEch === 'echeance') return x.type !== 'entretien';
-      return true;
-    });
+    var contenu;
+    if (filtreEch === 'prelev') {
+      var p = D.depenses.filter(function (x) { return x.date >= auj && x.date <= dans60; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+      contenu = p.length ? '<p class="petit" style="margin:0 4px 10px">' + p.length + ' prélèvements dans les 60 jours · ' + euros(somme(p)) + '</p><div class="liste">' + p.map(lignePrelevement).join('') + '</div>' : '<div class="vide">Aucun prélèvement prévu.</div>';
+    } else {
+      var liste = toutes.filter(function (x) {
+        if (filtreEch === 'avenir') return !x.fait;
+        if (filtreEch === 'entretien') return x.type === 'entretien';
+        if (filtreEch === 'echeance') return x.type !== 'entretien';
+        return true;
+      });
+      contenu = liste.length ? '<div class="liste">' + liste.map(ligneEcheance).join('') + '</div>' : '<div class="vide">Rien ici pour le moment.</div>';
+    }
     el('vueEcheances').innerHTML =
-      '<h1>Échéances</h1><p class="sous">Contrats, garanties et entretien de la maison</p>' +
-      '<div class="segments">' + [['avenir','À faire'],['entretien','Entretien'],['echeance','Échéances'],['tout','Tout']].map(function (f) { return '<button type="button" class="pilule' + (f[0] === filtreEch ? ' actif' : '') + '" data-filtre="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div>' +
-      '<button type="button" class="btn principal" id="btnEch" style="width:100%;margin-bottom:14px">+ Nouvelle échéance ou entretien</button>' +
-      (liste.length ? '<div class="liste">' + liste.map(ligneEcheance).join('') + '</div>' : '<div class="vide">Rien ici pour le moment.</div>');
+      '<h1>Échéances</h1><p class="sous">Contrats, entretien de la maison et prélèvements à venir</p>' +
+      '<div class="segments">' + [['avenir','À faire'],['prelev','Prélèvements'],['entretien','Entretien'],['echeance','Contrats'],['tout','Tout']].map(function (f) { return '<button type="button" class="pilule' + (f[0] === filtreEch ? ' actif' : '') + '" data-filtre="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div>' +
+      '<button type="button" class="btn principal" id="btnEch" style="width:100%;margin-bottom:14px">' + (filtreEch === 'prelev' ? '+ Nouveau prélèvement automatique' : '+ Nouvelle échéance ou entretien') + '</button>' + contenu;
     el('vueEcheances').querySelectorAll('[data-filtre]').forEach(function (b) { b.onclick = function () { filtreEch = b.getAttribute('data-filtre'); dessiner(); }; });
-    el('btnEch').onclick = function () { formEcheance({}); };
+    el('btnEch').onclick = function () { if (filtreEch === 'prelev') formRecurrente({}); else formEcheance({}); };
+  }
+
+  function texteRecurrente(r) {
+    if (r.dates) { var l = String(r.dates).split(/[\s,;]+/).filter(Boolean); return l.length + ' date' + (l.length > 1 ? 's' : '') + ' : ' + l.map(dateCourte).slice(0, 3).join(', ') + (l.length > 3 ? '…' : '') + ' ' + (l.length ? l[l.length - 1].slice(0, 4) : ''); }
+    return 'le ' + Number(String(r.debut).slice(8, 10)) + ' de chaque mois' + (r.fin ? ' jusqu\'en ' + moisAnnee(r.fin) : ', sans fin') + (r.debut ? ' · depuis ' + moisAnnee(r.debut) : '');
+  }
+  function vuePrelevements() {
+    var recs = (D.recurrentes || []).slice().sort(function (a, b) { return (a.actif === 'non') - (b.actif === 'non') || num(b.montant) - num(a.montant); });
+    var mensuel = recs.filter(function (r) { return r.actif !== 'non' && !r.dates; }).reduce(function (s, r) { return s + num(r.montant); }, 0);
+    el('vuePrelevements').innerHTML =
+      '<div class="haut"><h1 style="margin:0">Prélèvements</h1>' + retour('btnRetourPrel', 'Depenses') + '</div>' +
+      '<p class="sous">Créés automatiquement dans les dépenses. Modifier un prélèvement change les mois à venir, pas les mois passés.</p>' +
+      '<div class="tuile" style="margin-bottom:14px"><div class="t">Prélèvements mensuels</div><div class="v">' + euros(mensuel) + ' / mois</div></div>' +
+      '<button type="button" class="btn principal" id="btnNouveauPrel" style="width:100%;margin-bottom:14px">+ Nouveau prélèvement</button>' +
+      (recs.length ? '<div class="liste">' + recs.map(function (r) {
+        var c = categorie(r.categorie);
+        return '<div class="ligne" data-recur="' + h(r.id) + '"' + (r.actif === 'non' ? ' style="opacity:.5"' : '') + '><div class="ico" style="background:' + c.coul + '22">' + c.ico + '</div>' +
+          '<div class="milieu"><div class="titre">' + h(r.libelle) + '</div><div class="detail" style="white-space:normal">' + h(texteRecurrente(r)) + (r.actif === 'non' ? ' · en pause' : '') + '</div></div>' +
+          '<div class="droite">' + euros(r.montant) + '</div></div>';
+      }).join('') + '</div>' : '<div class="vide">Aucun prélèvement.</div>');
+    el('btnNouveauPrel').onclick = function () { formRecurrente({}); };
   }
 
   function vueReglages() {
     var r = D.reglages;
-    function champ(k, label, type, aide) { return '<div class="champ"><label for="rg_' + k + '">' + label + '</label><input id="rg_' + k + '" type="' + (type || 'text') + '"' + (type === 'number' ? ' step="any" inputmode="decimal"' : '') + ' value="' + h(r[k] || '') + '"' + (aide ? ' placeholder="' + h(aide) + '"' : '') + '></div>'; }
+    function champ(k, label, type, aide) { return '<div class="champ"><label for="rg_' + k + '">' + label + '</label><input id="rg_' + k + '" type="' + (type === 'number' ? 'text' : (type || 'text')) + '"' + (type === 'number' ? ' inputmode="decimal"' : '') + ' value="' + h(type === 'number' ? String(r[k] || '').replace('.', ',') : (r[k] || '')) + '"' + (aide ? ' placeholder="' + h(aide) + '"' : '') + '></div>'; }
+    function champMD(k, label) { var v = String(r[k] || ''); return '<div class="champ"><label for="rg_' + k + '">' + label + '</label><input id="rg_' + k + '" type="text" inputmode="numeric" placeholder="JJ/MM" value="' + h(/^\d{2}-\d{2}$/.test(v) ? v.slice(3) + '/' + v.slice(0, 2) : v) + '"></div>'; }
     el('vueReglages').innerHTML =
-      '<div class="haut"><h1 style="margin:0">Réglages</h1><button class="rond" type="button" id="btnRetour" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button></div>' +
+      '<div class="haut"><h1 style="margin:0">Réglages</h1>' + retour('btnRetour', retourVue === 'Reglages' ? 'Accueil' : retourVue) + '</div>' +
       '<div class="carte">' + champ('prenom', 'Votre prénom (pour « Bonjour »)') + champ('nom', 'Nom de la maison') + champ('adresse', 'Adresse', 'text', 'rue, code postal, Metz') +
       champ('lienDrive', 'Lien du dossier Google Drive (factures, documents)', 'url', 'https://drive.google.com/…') + '</div>' +
-      '<h2>Prix de l\'énergie</h2><div class="carte"><div class="duo">' + champ('prixElec', 'Électricité (€/kWh)', 'number') + champ('prixGaz', 'Gaz (€/kWh)', 'number') + '</div>' + '<div class="duo">' + champ('prixEau', 'Eau (€/m³)', 'number') + champ('coefGaz', 'Gaz : kWh par m³', 'number') + '</div></div>' +
+      '<h2>Électricité (Tempo, € par kWh)</h2><div class="carte">' +
+      '<p class="petit" style="margin:0 4px 12px">Tarif réglementé au 1er août 2026 : à comparer avec votre facture UEM.</p>' +
+      TEMPO.map(function (t) { return '<div class="duo">' + champ('prix' + t.id + 'HP', '<span class="pastille" style="background:' + t.coul + '"></span>' + t.nom + ' heures pleines', 'number') + champ('prix' + t.id + 'HC', t.nom + ' heures creuses', 'number') + '</div>'; }).join('') +
+      champ('prixElec', 'Prix moyen (anciens relevés sans couleurs)', 'number') + '</div>' +
+      '<h2>Gaz et eau</h2><div class="carte"><div class="duo">' + champ('prixGaz', 'Gaz (€ par kWh)', 'number') + champ('coefGaz', 'Gaz : kWh par m³', 'number') + '</div>' +
+      '<p class="petit" style="margin:-4px 4px 12px">La facture Engie compte en kWh ; le compteur en m³. Soit ≈ ' + nombre(num(r.prixGaz) * num(r.coefGaz), 3) + ' € par m³.</p>' +
+      champ('prixEau', 'Eau (€ par m³, hors abonnement)', 'number') + '</div>' +
+      '<h2>Années comptables des échéanciers</h2><div class="carte"><p class="petit" style="margin:0 4px 12px">Date de début de chaque année (jour/mois), pour les calculs de l\'écran Énergie.</p>' +
+      '<div class="duo">' + champMD('debutAnneeGaz', '🔥 Gaz (Engie)') + champMD('debutAnneeElec', '⚡ Électricité (UEM)') + '</div>' + champMD('debutAnneeEau', '💧 Eau (Veolia)') + '</div>' +
       '<div class="actions" style="margin-top:18px"><button type="button" class="btn principal" id="btnSauver">Enregistrer</button></div>' +
       '<h2>Données</h2><div class="liste">' +
       (D.url ? '<a class="ligne" href="' + h(D.url) + '" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><div class="ico" style="background:#16a34a22">📊</div><div class="milieu"><div class="titre">Ouvrir le fichier Google Sheets</div><div class="detail">Toutes les données de l\'appli</div></div></a>' : '') +
+      '<a class="ligne" href="' + h(EDITEUR_SERVEUR) + '" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><div class="ico" style="background:#f59e0b22">🔑</div><div class="milieu"><div class="titre">Autoriser Drive</div><div class="detail" style="white-space:normal">Une seule fois si les PDF ne s\'ouvrent pas : lancer « autoriser »</div></div></a>' +
       '<div class="ligne" id="btnActualiser"><div class="ico" style="background:#2563eb22">🔄</div><div class="milieu"><div class="titre">Actualiser</div><div class="detail">Recharger les données</div></div></div>' +
       '<div class="ligne" id="btnDeconnexion"><div class="ico" style="background:#e11d4822">🚪</div><div class="milieu"><div class="titre">Se déconnecter</div><div class="detail">' + h(lire('maisonEmail') || '') + '</div></div></div></div>' +
       '<h2>Sécurité</h2><div class="liste">' +
@@ -775,11 +1100,18 @@
       '<div class="ligne" id="btnAppareils"><div class="ico" style="background:#4f46e522">📱</div><div class="milieu"><div class="titre">Appareils connectés</div><div class="detail">Voir qui a ouvert l\'appli</div></div></div>' +
       '<div class="ligne" id="btnPartout"><div class="ico" style="background:#e11d4822">⛔</div><div class="milieu"><div class="titre">Déconnecter tous les appareils</div><div class="detail">En cas de doute ou de téléphone perdu</div></div></div></div>' +
       '<p class="synchro">Maison · données dans le Google Drive de djephx57</p>';
-    el('btnRetour').onclick = function () { aller('Accueil'); };
     el('btnSauver').onclick = function () {
-      var v = {}; ['prenom', 'nom', 'adresse', 'lienDrive', 'prixElec', 'prixGaz', 'prixEau', 'coefGaz'].forEach(function (k) { v[k] = el('rg_' + k).value.trim(); });
+      var v = {}, nums = ['prixElec', 'prixGaz', 'prixEau', 'coefGaz', 'prixBleuHP', 'prixBleuHC', 'prixBlancHP', 'prixBlancHC', 'prixRougeHP', 'prixRougeHC'];
+      ['prenom', 'nom', 'adresse', 'lienDrive'].concat(nums).forEach(function (k) { v[k] = el('rg_' + k).value.trim(); if (nums.indexOf(k) >= 0) v[k] = v[k].replace(/\s/g, '').replace(',', '.'); });
+      var mauvais = '';
+      ['debutAnneeGaz', 'debutAnneeElec', 'debutAnneeEau'].forEach(function (k) {
+        var m = /^(\d{1,2})\s*[\/.-]\s*(\d{1,2})$/.exec(el('rg_' + k).value.trim());
+        if (!m || Number(m[2]) > 12 || Number(m[1]) > 31) mauvais = 'Date de début : écrivez jour/mois, ex. 09/02';
+        else v[k] = ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+      });
+      if (mauvais) { message(mauvais); return; }
       if (v.lienDrive && !/^https:\/\//.test(v.lienDrive)) { message('Le lien doit commencer par https://'); return; }
-      attente(true); appel('majReglages', [v]).then(function (d) { attente(false); recevoir(d); message('Réglages enregistrés'); }).catch(function (e) { attente(false); message(e.message); });
+      ecrireServeur('majReglages', [v], 'Réglages enregistrés', function (d) { Object.assign(d.reglages, v); });
     };
     el('btnActualiser').onclick = function () { message('Actualisation…'); charger(); };
     el('btnDeconnexion').onclick = function () { if (confirm('Se déconnecter de l\'appli Maison sur cet appareil ?')) { ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonVerrou', null); location.reload(); } };
@@ -790,8 +1122,7 @@
       }
       faceIdPossible().then(function (ok) {
         if (!ok) { message('Face ID n\'est pas disponible sur cet appareil'); return; }
-        activerFaceId().then(function () { dessiner(); message('Verrouillage Face ID activé'); })
-          .catch(function () { message('Activation annulée'); });
+        activerFaceId().then(function () { dessiner(); message('Verrouillage Face ID activé'); }).catch(function () { message('Activation annulée'); });
       });
     };
     el('btnAppareils').onclick = formAppareils;
@@ -808,52 +1139,136 @@
   el('fenetre').addEventListener('click', function (ev) { if (ev.target === el('fenetre') && !enAttente) fermer(); });
   function val(id) { var x = el(id); return x ? x.value.trim() : ''; }
   function nombreSaisi(id) { var v = val(id).replace(/\s/g, '').replace(',', '.'); return v === '' ? null : Number(v); }
+  function texteNombre(n) { return n != null && n !== '' ? h(String(n).replace('.', ',')) : ''; }
 
   function formPlus() {
     ouvrir('<h3>Ajouter</h3><div class="choix">' +
-      '<div class="ligne" id="chDep"><div class="ico" style="background:#f5c51833">💶</div><div class="milieu"><div class="titre">Une dépense</div><div class="detail">Facture, achat, crédit, travaux…</div></div></div>' +
-      '<div class="ligne" id="chRel"><div class="ico" style="background:#f59e0b22">⚡</div><div class="milieu"><div class="titre">Un relevé de compteur</div><div class="detail">Électricité, gaz ou eau</div></div></div>' +
+      '<div class="ligne" id="chDep"><div class="ico" style="background:#f5c51833">💶</div><div class="milieu"><div class="titre">Une dépense</div><div class="detail">Facture, achat, travaux…</div></div></div>' +
+      '<div class="ligne" id="chRec"><div class="ico" style="background:#16a34a22">💰</div><div class="milieu"><div class="titre">Une recette</div><div class="detail">Salaire, allocation, remboursement…</div></div></div>' +
+      '<div class="ligne" id="chRel"><div class="ico" style="background:#f59e0b22">⚡</div><div class="milieu"><div class="titre">Un relevé de compteur</div><div class="detail">Électricité (Tempo), gaz ou eau</div></div></div>' +
+      '<div class="ligne" id="chPrel"><div class="ico" style="background:#6366f122">🔁</div><div class="milieu"><div class="titre">Un prélèvement automatique</div><div class="detail">Crédit, assurance, abonnement…</div></div></div>' +
+      '<div class="ligne" id="chDoc"><div class="ico" style="background:#0ea5e922">📎</div><div class="milieu"><div class="titre">Un PDF (échéancier, facture)</div><div class="detail">Gaz, électricité ou eau</div></div></div>' +
       '<div class="ligne" id="chEch"><div class="ico" style="background:#e11d4822">📅</div><div class="milieu"><div class="titre">Une échéance ou un entretien</div><div class="detail">Garantie, contrat, chaudière, ramonage…</div></div></div></div>');
     el('chDep').onclick = function () { formDepense({}); };
+    el('chRec').onclick = function () { formRecette({}); };
     el('chRel').onclick = function () { formReleve({ energie: energieChoisie }); };
+    el('chPrel').onclick = function () { formRecurrente({}); };
+    el('chDoc').onclick = function () { formAjoutDocuments(energie(energieChoisie)); };
     el('chEch').onclick = function () { formEcheance({}); };
   }
 
   function formDepense(x) {
     var neuf = !x.id;
     ouvrir('<h3>' + (neuf ? 'Nouvelle dépense' : 'Modifier la dépense') + '</h3>' +
-      '<div class="champ"><label>Montant (€)</label><input id="fMontant" type="text" inputmode="decimal" placeholder="0,00" value="' + (x.montant != null ? h(String(x.montant).replace('.', ',')) : '') + '"></div>' +
-      '<div class="champ"><label>Catégorie</label><select id="fCat">' + CATEGORIES.map(function (c) { return '<option value="' + c.id + '"' + (c.id === (x.categorie || '') ? ' selected' : '') + '>' + c.ico + ' ' + h(c.nom) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="champ"><label>Montant (€)</label><input id="fMontant" type="text" inputmode="decimal" placeholder="0,00" value="' + texteNombre(x.montant) + '"></div>' +
+      '<div class="champ"><label>Catégorie</label><select id="fCat">' + CATEGORIES.map(function (c) { return '<option value="' + c.id + '"' + (c.id === (x.categorie || 'autre') ? ' selected' : '') + '>' + c.ico + ' ' + h(c.nom) + '</option>'; }).join('') + '</select></div>' +
       '<div class="duo"><div class="champ"><label>Date</label><input id="fDate" type="date" value="' + h(x.date || aujourdhui()) + '"></div>' +
-      '<div class="champ"><label>Libellé</label><input id="fLib" type="text" placeholder="ex. Facture EDF" value="' + h(x.libelle || '') + '"></div></div>' +
+      '<div class="champ"><label>Libellé</label><input id="fLib" type="text" placeholder="ex. Paypal, Leroy Merlin" value="' + h(x.libelle || '') + '"></div></div>' +
+      '<div class="champ"><label>Note</label><textarea id="fNote" placeholder="facultatif">' + h(x.note || '') + '</textarea></div>' +
+      (x.rec ? '<p class="petit" style="margin:0 4px 12px">🔁 Créée par un prélèvement automatique : changer ici ne modifie que ce mois-ci.</p>' : '') +
+      '<div class="actions">' + (neuf ? '' : '<button type="button" class="btn danger" id="fSuppr">Supprimer</button>') + '<button type="button" class="btn principal" id="fOk">' + (neuf ? 'Ajouter' : 'Enregistrer') + '</button></div>');
+    if (neuf) setTimeout(function () { el('fMontant').focus(); }, 250);
+    el('fOk').onclick = function () {
+      var m = nombreSaisi('fMontant');
+      if (m === null || !isFinite(m)) { message('Indiquez un montant.'); return; }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(val('fDate'))) { message('Indiquez la date.'); return; }
+      var o = { id: x.id || '', date: val('fDate'), categorie: val('fCat'), libelle: val('fLib'), montant: m, note: val('fNote') };
+      if (x.rec) o.rec = x.rec;
+      ecrireServeur('enregistrer', ['depenses', o], neuf ? 'Dépense ajoutée' : 'Dépense modifiée', localEnregistrer('depenses', o));
+      if (neuf) { anneeDep = Math.max(ANNEE_MIN, Number(o.date.slice(0, 4))); moisCat = o.date.slice(0, 7); if (vue !== 'Depenses') aller('Depenses'); }
+    };
+    if (!neuf) el('fSuppr').onclick = function () { if (confirm('Supprimer cette dépense ?')) ecrireServeur('supprimer', ['depenses', x.id], 'Dépense supprimée', localSupprimer('depenses', x.id)); };
+  }
+
+  function formRecette(x) {
+    var neuf = !x.id;
+    ouvrir('<h3>' + (neuf ? 'Nouvelle recette' : 'Modifier la recette') + '</h3>' +
+      '<div class="champ"><label>Montant (€)</label><input id="fMontant" type="text" inputmode="decimal" placeholder="0,00" value="' + texteNombre(x.montant) + '"></div>' +
+      '<div class="champ"><label>Catégorie</label><select id="fCat">' + CAT_RECETTES.map(function (c) { return '<option value="' + c.id + '"' + (c.id === (x.categorie || 'salaire') ? ' selected' : '') + '>' + c.ico + ' ' + h(c.nom) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="duo"><div class="champ"><label>Date</label><input id="fDate" type="date" value="' + h(x.date || aujourdhui()) + '"></div>' +
+      '<div class="champ"><label>Libellé</label><input id="fLib" type="text" placeholder="ex. Salaire décembre" value="' + h(x.libelle || '') + '"></div></div>' +
       '<div class="champ"><label>Note</label><textarea id="fNote" placeholder="facultatif">' + h(x.note || '') + '</textarea></div>' +
       '<div class="actions">' + (neuf ? '' : '<button type="button" class="btn danger" id="fSuppr">Supprimer</button>') + '<button type="button" class="btn principal" id="fOk">' + (neuf ? 'Ajouter' : 'Enregistrer') + '</button></div>');
     if (neuf) setTimeout(function () { el('fMontant').focus(); }, 250);
     el('fOk').onclick = function () {
       var m = nombreSaisi('fMontant');
       if (m === null || !isFinite(m)) { message('Indiquez un montant.'); return; }
-      if (!val('fDate')) { message('Indiquez la date.'); return; }
-      ecrireServeur('enregistrer', ['depenses', { id: x.id || '', date: val('fDate'), categorie: val('fCat'), libelle: val('fLib'), montant: m, note: val('fNote') }], neuf ? 'Dépense ajoutée' : 'Dépense modifiée');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(val('fDate'))) { message('Indiquez la date.'); return; }
+      var o = { id: x.id || '', date: val('fDate'), categorie: val('fCat'), libelle: val('fLib'), montant: m, note: val('fNote') };
+      ecrireServeur('enregistrer', ['recettes', o], neuf ? 'Recette ajoutée' : 'Recette modifiée', localEnregistrer('recettes', o));
+      if (neuf) { anneeRec = Math.max(ANNEE_MIN, Number(o.date.slice(0, 4))); moisCatRec = o.date.slice(0, 7); if (vue !== 'Recettes') aller('Recettes'); }
     };
-    if (!neuf) el('fSuppr').onclick = function () { if (confirm('Supprimer cette dépense ?')) ecrireServeur('supprimer', ['depenses', x.id], 'Dépense supprimée'); };
+    if (!neuf) el('fSuppr').onclick = function () { if (confirm('Supprimer cette recette ?')) ecrireServeur('supprimer', ['recettes', x.id], 'Recette supprimée', localSupprimer('recettes', x.id)); };
   }
 
   function formReleve(x) {
-    var neuf = !x.id, e = energie(x.energie || 'elec'), der = relevesDe(e.id)[0];
+    var neuf = !x.id, e = energie(x.energie || 'elec');
+    // Électricité : relevé Tempo à 6 index (sauf pour modifier un ancien relevé sans couleurs)
+    if (e.id === 'elec' && (neuf || estTempo(x))) return formReleveTempo(x);
+    var der = relevesDe(e.id).filter(function (r) { return !estTempo(r); })[0];
     ouvrir('<h3>' + (neuf ? 'Nouveau relevé' : 'Modifier le relevé') + '</h3>' +
       '<div class="champ"><label>Compteur</label><select id="fEn">' + ENERGIES.map(function (z) { return '<option value="' + z.id + '"' + (z.id === e.id ? ' selected' : '') + '>' + z.ico + ' ' + z.nom + ' (' + uniteIndex(z) + ')</option>'; }).join('') + '</select></div>' +
-      '<div class="duo"><div class="champ"><label>Index du compteur</label><input id="fIndex" type="text" inputmode="decimal" value="' + (x.index != null ? h(String(x.index).replace('.', ',')) : '') + '" placeholder="' + (der && neuf ? 'dernier : ' + h(nombre(der.index, 2)) : '') + '"></div>' +
+      '<div class="duo"><div class="champ"><label>Index du compteur (' + uniteIndex(e) + ')</label><input id="fIndex" type="text" inputmode="decimal" value="' + texteNombre(x.index) + '" placeholder="' + (der && neuf ? 'dernier : ' + h(nombre(der.index, 3)) : '') + '"></div>' +
       '<div class="champ"><label>Date</label><input id="fDate" type="date" value="' + h(x.date || aujourdhui()) + '"></div></div>' +
       '<div class="champ"><label>Note</label><input id="fNote" type="text" placeholder="facultatif" value="' + h(x.note || '') + '"></div>' +
       '<div class="actions">' + (neuf ? '' : '<button type="button" class="btn danger" id="fSuppr">Supprimer</button>') + '<button type="button" class="btn principal" id="fOk">' + (neuf ? 'Ajouter' : 'Enregistrer') + '</button></div>');
+    el('fEn').onchange = function () { if (val('fEn') === 'elec' && neuf) formReleveTempo({ energie: 'elec' }); else if (neuf) formReleve({ energie: val('fEn') }); };
     if (neuf) setTimeout(function () { el('fIndex').focus(); }, 250);
     el('fOk').onclick = function () {
       var i = nombreSaisi('fIndex');
       if (i === null || !isFinite(i)) { message('Indiquez l\'index du compteur.'); return; }
       energieChoisie = val('fEn');
-      ecrireServeur('enregistrer', ['releves', { id: x.id || '', date: val('fDate'), energie: val('fEn'), index: i, note: val('fNote') }], neuf ? 'Relevé ajouté' : 'Relevé modifié');
+      var o = { id: x.id || '', date: val('fDate'), energie: val('fEn'), index: i, note: val('fNote') };
+      ecrireServeur('enregistrer', ['releves', o], neuf ? 'Relevé ajouté' : 'Relevé modifié', localEnregistrer('releves', o));
     };
-    if (!neuf) el('fSuppr').onclick = function () { if (confirm('Supprimer ce relevé ?')) ecrireServeur('supprimer', ['releves', x.id], 'Relevé supprimé'); };
+    if (!neuf) el('fSuppr').onclick = function () { if (confirm('Supprimer ce relevé ?')) ecrireServeur('supprimer', ['releves', x.id], 'Relevé supprimé', localSupprimer('releves', x.id)); };
+  }
+  function formReleveTempo(x) {
+    var neuf = !x.id, tous = relevesDe('elec').filter(estTempo);
+    var prec = neuf ? tous[0] : tous.filter(function (r) { return r.id !== x.id && r.date <= x.date; })[0];
+    ouvrir('<h3>' + (neuf ? 'Nouveau relevé électrique' : 'Modifier le relevé') + '</h3>' +
+      (neuf ? '<div class="champ"><label>Compteur</label><select id="fEn">' + ENERGIES.map(function (z) { return '<option value="' + z.id + '"' + (z.id === 'elec' ? ' selected' : '') + '>' + z.ico + ' ' + z.nom + '</option>'; }).join('') + '</select></div>' : '') +
+      '<p class="petit" style="margin:0 4px 10px">Index du compteur Linky (kWh), tels qu\'affichés pour chaque période Tempo.</p>' +
+      TEMPO.map(function (t) {
+        return '<div class="tempoBloc" style="border-left:4px solid ' + t.coul + ';background:' + t.fond + '"><div class="tempoTitre" style="color:' + t.coul + '">Jours ' + t.nom.toLowerCase() + 's</div><div class="duo">' +
+          ['hp', 'hc'].map(function (p) {
+            var c = p + t.id;
+            return '<div class="champ"><label>Heures ' + (p === 'hp' ? 'pleines' : 'creuses') + '</label><input id="f_' + c + '" data-tempo type="text" inputmode="decimal" value="' + texteNombre(x[c]) + '" placeholder="' + (prec ? 'dernier : ' + h(nombre(prec[c], 0)) : 'index') + '"></div>';
+          }).join('') + '</div></div>';
+      }).join('') +
+      '<div class="carte" id="fCalcul" style="padding:12px 14px;margin-bottom:13px"></div>' +
+      '<div class="duo"><div class="champ"><label>Date</label><input id="fDate" type="date" value="' + h(x.date || aujourdhui()) + '"></div>' +
+      '<div class="champ"><label>Note</label><input id="fNote" type="text" placeholder="facultatif" value="' + h(x.note || '') + '"></div></div>' +
+      '<div class="actions">' + (neuf ? '' : '<button type="button" class="btn danger" id="fSuppr">Supprimer</button>') + '<button type="button" class="btn principal" id="fOk">' + (neuf ? 'Ajouter' : 'Enregistrer') + '</button></div>');
+    if (neuf) el('fEn').onchange = function () { if (val('fEn') !== 'elec') formReleve({ energie: val('fEn') }); };
+    function lireChamps() { var o = {}; CHAMPS_TEMPO.forEach(function (c) { o[c] = nombreSaisi('f_' + c); }); return o; }
+    function calculer() {
+      var v = lireChamps(), lignes = [], totalIdx = 0, totalConso = 0, complet = true;
+      TEMPO.forEach(function (t) {
+        var hp = v['hp' + t.id], hc = v['hc' + t.id];
+        if (hp == null || hc == null || !isFinite(hp) || !isFinite(hc)) { complet = false; }
+        totalIdx += (hp || 0) + (hc || 0);
+        var cons = null;
+        if (prec && hp != null && hc != null) { cons = Math.max(0, hp - num(prec['hp' + t.id])) + Math.max(0, hc - num(prec['hc' + t.id])); totalConso += cons; }
+        lignes.push('<div class="info"><span><span class="pastille" style="background:' + t.coul + '"></span>' + t.nom + '</span><b>' + (cons != null ? nombre(cons) + ' kWh' : '—') + '</b></div>');
+      });
+      el('fCalcul').innerHTML = '<div class="petit" style="margin-bottom:4px">' + (prec ? 'Consommation depuis le relevé du ' + h(dateLongue(prec.date)) : 'Premier relevé Tempo : la consommation sera calculée au prochain relevé.') + '</div>' +
+        (prec ? lignes.join('') + '<div class="info"><span><b>Total des 3 couleurs</b></span><b>' + nombre(totalConso) + ' kWh</b></div>' : '') +
+        '<div class="info"><span>Total des 6 index</span><b>' + (complet ? nombre(totalIdx) + ' kWh' : '—') + '</b></div>';
+    }
+    el('feuille').querySelectorAll('[data-tempo]').forEach(function (i) { i.oninput = calculer; });
+    calculer();
+    if (neuf) setTimeout(function () { el('f_hpBleu').focus(); }, 250);
+    el('fOk').onclick = function () {
+      var v = lireChamps(), ok = CHAMPS_TEMPO.every(function (c) { return v[c] != null && isFinite(v[c]); });
+      if (!ok) { message('Indiquez les 6 index (heures pleines et creuses de chaque couleur).'); return; }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(val('fDate'))) { message('Indiquez la date.'); return; }
+      energieChoisie = 'elec';
+      var o = Object.assign({ id: x.id || '', date: val('fDate'), energie: 'elec', note: val('fNote') }, v);
+      o.index = CHAMPS_TEMPO.reduce(function (s, c) { return s + v[c]; }, 0);
+      ecrireServeur('enregistrer', ['releves', o], neuf ? 'Relevé ajouté' : 'Relevé modifié', localEnregistrer('releves', o));
+    };
+    if (!neuf) el('fSuppr').onclick = function () { if (confirm('Supprimer ce relevé ?')) ecrireServeur('supprimer', ['releves', x.id], 'Relevé supprimé', localSupprimer('releves', x.id)); };
   }
 
   function formEcheance(x) {
@@ -864,7 +1279,7 @@
       '<div class="duo"><div class="champ"><label>Type</label><select id="fType"><option value="entretien"' + (x.type === 'entretien' ? ' selected' : '') + '>Entretien</option><option value="echeance"' + (x.type === 'echeance' ? ' selected' : '') + '>Échéance / contrat</option></select></div>' +
       '<div class="champ"><label>Date</label><input id="fDate" type="date" value="' + h(x.date || '') + '"></div></div>' +
       '<div class="duo"><div class="champ"><label>Répétition</label><select id="fRep">' + REPETITIONS.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === (x.repetition || 'aucune') ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select></div>' +
-      '<div class="champ"><label>Montant prévu (€)</label><input id="fMontant" type="text" inputmode="decimal" placeholder="facultatif" value="' + (x.montant != null ? h(String(x.montant).replace('.', ',')) : '') + '"></div></div>' +
+      '<div class="champ"><label>Montant prévu (€)</label><input id="fMontant" type="text" inputmode="decimal" placeholder="facultatif" value="' + texteNombre(x.montant) + '"></div></div>' +
       '<div class="champ"><label>Note</label><textarea id="fNote" placeholder="société, n° de contrat, téléphone…">' + h(x.note || '') + '</textarea></div>' +
       (neuf ? '' : '<div class="actions" style="margin-bottom:12px"><button type="button" class="btn" id="fFait">' + (x.repetition && x.repetition !== 'aucune' ? '✅ Fait — passer à la prochaine date' : (x.fait ? '↩️ Marquer à faire' : '✅ Marquer comme fait')) + '</button></div>') +
       '<div class="actions">' + (neuf ? '' : '<button type="button" class="btn danger" id="fSuppr">Supprimer</button>') + '<button type="button" class="btn principal" id="fOk">' + (neuf ? 'Ajouter' : 'Enregistrer') + '</button></div>');
@@ -873,22 +1288,125 @@
     });
     el('fOk').onclick = function () {
       if (!val('fTitre')) { message('Indiquez un titre.'); return; }
-      ecrireServeur('enregistrer', ['echeances', { id: x.id || '', titre: val('fTitre'), type: val('fType'), date: val('fDate'), repetition: val('fRep'), montant: nombreSaisi('fMontant'), note: val('fNote'), fait: x.fait || '' }], neuf ? 'Échéance ajoutée' : 'Échéance modifiée');
+      var o = { id: x.id || '', titre: val('fTitre'), type: val('fType'), date: val('fDate'), repetition: val('fRep'), montant: nombreSaisi('fMontant'), note: val('fNote'), fait: x.fait || '' };
+      ecrireServeur('enregistrer', ['echeances', o], neuf ? 'Échéance ajoutée' : 'Échéance modifiée', localEnregistrer('echeances', o));
     };
     if (!neuf) {
       el('fFait').onclick = function () { ecrireServeur('marquerFait', [x.id], 'C\'est noté'); };
-      el('fSuppr').onclick = function () { if (confirm('Supprimer cette échéance ?')) ecrireServeur('supprimer', ['echeances', x.id], 'Échéance supprimée'); };
+      el('fSuppr').onclick = function () { if (confirm('Supprimer cette échéance ?')) ecrireServeur('supprimer', ['echeances', x.id], 'Échéance supprimée', localSupprimer('echeances', x.id)); };
     }
+  }
+
+  // Dates écrites « 05/01/2027, 05/02/2027 » ou « 2027-01-05 »
+  function lireDates(t) {
+    var res = [], mauvaise = '';
+    String(t || '').split(/[\s,;]+/).filter(Boolean).forEach(function (s) {
+      var m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(s), m2 = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+      if (m) res.push(m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2));
+      else if (m2) res.push(s);
+      else mauvaise = s;
+    });
+    return { dates: res.sort(), mauvaise: mauvaise };
+  }
+  function formRecurrente(x) {
+    var neuf = !x.id, precis = !!x.dates;
+    var datesTexte = x.dates ? String(x.dates).split(/[\s,;]+/).filter(Boolean).map(function (d) { return d.split('-').reverse().join('/'); }).join(', ') : '';
+    ouvrir('<h3>' + (neuf ? 'Nouveau prélèvement' : 'Modifier le prélèvement') + '</h3>' +
+      '<div class="champ"><label>Libellé</label><input id="pLib" type="text" placeholder="ex. MAAF, Netflix" value="' + h(x.libelle || '') + '"></div>' +
+      '<div class="duo"><div class="champ"><label>Montant (€)</label><input id="pMontant" type="text" inputmode="decimal" placeholder="0,00" value="' + texteNombre(x.montant) + '"></div>' +
+      '<div class="champ"><label>Catégorie</label><select id="pCat">' + CATEGORIES.map(function (c) { return '<option value="' + c.id + '"' + (c.id === (x.categorie || 'autre') ? ' selected' : '') + '>' + c.ico + ' ' + h(c.nom) + '</option>'; }).join('') + '</select></div></div>' +
+      '<div class="bascule" style="margin-bottom:12px"><button type="button" id="pMensuel" class="' + (precis ? '' : 'actif') + '">Chaque mois</button><button type="button" id="pPrecis" class="' + (precis ? 'actif' : '') + '">Dates précises</button></div>' +
+      '<div id="pBlocMensuel"' + (precis ? ' hidden' : '') + '><div class="duo"><div class="champ"><label>Premier prélèvement</label><input id="pDebut" type="date" value="' + h(x.debut || aujourdhui()) + '"></div>' +
+      '<div class="champ"><label>Dernier (vide = sans fin)</label><input id="pFin" type="date" value="' + h(x.fin || '') + '"></div></div></div>' +
+      '<div id="pBlocPrecis"' + (precis ? '' : ' hidden') + '><div class="champ"><label>Dates (jj/mm/aaaa, séparées par des virgules)</label><textarea id="pDates" placeholder="22/01/2027, 22/02/2027">' + h(datesTexte) + '</textarea></div></div>' +
+      '<div class="duo"><div class="champ"><label>État</label><select id="pActif"><option value="oui"' + (x.actif !== 'non' ? ' selected' : '') + '>Actif</option><option value="non"' + (x.actif === 'non' ? ' selected' : '') + '>En pause</option></select></div>' +
+      '<div class="champ"><label>Note</label><input id="pNote" type="text" placeholder="facultatif" value="' + h(x.note || '') + '"></div></div>' +
+      '<p class="petit" style="margin:0 4px 12px">Les dépenses à venir sont créées ou mises à jour automatiquement ; les mois déjà passés ne changent pas.</p>' +
+      '<div class="actions">' + (neuf ? '' : '<button type="button" class="btn danger" id="pSuppr">Supprimer</button>') + '<button type="button" class="btn principal" id="pOk">' + (neuf ? 'Ajouter' : 'Enregistrer') + '</button></div>');
+    var modePrecis = precis;
+    el('pMensuel').onclick = function () { modePrecis = false; el('pMensuel').className = 'actif'; el('pPrecis').className = ''; el('pBlocMensuel').hidden = false; el('pBlocPrecis').hidden = true; };
+    el('pPrecis').onclick = function () { modePrecis = true; el('pPrecis').className = 'actif'; el('pMensuel').className = ''; el('pBlocMensuel').hidden = true; el('pBlocPrecis').hidden = false; };
+    el('pOk').onclick = function () {
+      var m = nombreSaisi('pMontant');
+      if (!val('pLib')) { message('Indiquez un libellé.'); return; }
+      if (m === null || !isFinite(m)) { message('Indiquez un montant.'); return; }
+      var o = { id: x.id || '', libelle: val('pLib'), montant: m, categorie: val('pCat'), actif: val('pActif'), note: val('pNote'), debut: '', fin: '', dates: '' };
+      if (modePrecis) {
+        var l = lireDates(val('pDates'));
+        if (l.mauvaise) { message('Date non comprise : ' + l.mauvaise); return; }
+        if (!l.dates.length) { message('Indiquez au moins une date.'); return; }
+        o.dates = l.dates.join(',');
+      } else {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(val('pDebut'))) { message('Indiquez la date du premier prélèvement.'); return; }
+        o.debut = val('pDebut'); o.fin = val('pFin');
+        if (o.fin && o.fin < o.debut) { message('Le dernier prélèvement est avant le premier.'); return; }
+      }
+      ecrireServeur('enregistrerRecurrente', [o], neuf ? 'Prélèvement ajouté' : 'Prélèvement modifié');
+    };
+    if (!neuf) el('pSuppr').onclick = function () {
+      if (confirm('Supprimer le prélèvement « ' + x.libelle + ' » ?\nLes dépenses déjà passées restent ; celles à venir sont retirées.')) ecrireServeur('supprimerRecurrente', [x.id], 'Prélèvement supprimé');
+    };
+  }
+
+  function formAjoutDocuments(e) {
+    ouvrir('<h3>Ajouter des PDF</h3>' +
+      '<div class="champ"><label>Énergie</label><select id="dEn">' + ENERGIES.map(function (z) { return '<option value="' + z.id + '"' + (z.id === e.id ? ' selected' : '') + '>' + z.ico + ' ' + z.nom + '</option>'; }).join('') + '</select></div>' +
+      '<div class="duo"><div class="champ"><label>Type</label><select id="dType"><option value="facture">Facture</option><option value="echeancier">Échéancier</option><option value="autre">Autre</option></select></div>' +
+      '<div class="champ"><label>Date</label><input id="dDate" type="date" value="' + aujourdhui() + '"></div></div>' +
+      '<div class="champ"><label>Fichiers (un ou plusieurs)</label><input id="dFichiers" type="file" accept="application/pdf,image/*" multiple></div>' +
+      '<div class="champ"><label>Nom (facultatif, sinon le nom du fichier)</label><input id="dNom" type="text" placeholder="ex. Échéancier Engie 2027-2028"></div>' +
+      '<div class="champ"><label>Montant (facultatif)</label><input id="dMontant" type="text" placeholder="ex. 164,68 €"></div>' +
+      '<p class="petit" id="dEtat" style="margin:0 4px 12px">Les fichiers sont rangés dans le dossier Drive « Maison – documents ».</p>' +
+      '<div class="actions"><button type="button" class="btn principal" id="dOk">Envoyer</button></div>');
+    el('dOk').onclick = function () {
+      var fichiers = Array.prototype.slice.call(el('dFichiers').files || []);
+      if (!fichiers.length) { message('Choisissez au moins un fichier.'); return; }
+      var trop = fichiers.filter(function (f) { return f.size > 15 * 1024 * 1024; })[0];
+      if (trop) { message(trop.name + ' est trop gros (15 Mo au plus).'); return; }
+      el('dEtat').textContent = 'Préparation de ' + fichiers.length + ' fichier' + (fichiers.length > 1 ? 's' : '') + '…';
+      attente(true);
+      Promise.all(fichiers.map(function (f) {
+        return new Promise(function (ok, ko) {
+          var r = new FileReader();
+          r.onload = function () { ok({ nom: fichiers.length === 1 && val('dNom') ? val('dNom') : f.name.replace(/\.pdf$/i, ''), energie: val('dEn'), type: val('dType'), date: val('dDate') || aujourdhui(),
+            montant: fichiers.length === 1 ? val('dMontant') : '', mime: f.type || 'application/pdf', b64: String(r.result).split(',')[1] || '' }); };
+          r.onerror = function () { ko(new Error('Lecture impossible : ' + f.name)); };
+          r.readAsDataURL(f);
+        });
+      })).then(function (docs) {
+        el('dEtat').textContent = 'Envoi vers Google Drive…';
+        energieChoisie = val('dEn');
+        return appel('ajouterDocuments', [docs]).then(function (d) { attente(false); fermer(); recevoir(d); message(docs.length > 1 ? docs.length + ' PDF ajoutés' : 'PDF ajouté'); if (vue !== 'Energie') aller('Energie'); });
+      }).catch(function (er) { attente(false); el('dEtat').textContent = er.message || 'Erreur'; message(er.message || 'Erreur'); });
+    };
+  }
+  function formDocument(d) {
+    if (!d) return;
+    ouvrir('<h3>Modifier le document</h3>' +
+      '<div class="champ"><label>Nom</label><input id="dNom" type="text" value="' + h(d.nom) + '"></div>' +
+      '<div class="duo"><div class="champ"><label>Type</label><select id="dType">' + [['facture', 'Facture'], ['echeancier', 'Échéancier'], ['autre', 'Autre']].map(function (t) { return '<option value="' + t[0] + '"' + (t[0] === d.type ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select></div>' +
+      '<div class="champ"><label>Date</label><input id="dDate" type="date" value="' + h(d.date) + '"></div></div>' +
+      '<div class="duo"><div class="champ"><label>Énergie</label><select id="dEn">' + ENERGIES.map(function (z) { return '<option value="' + z.id + '"' + (z.id === d.energie ? ' selected' : '') + '>' + z.ico + ' ' + z.nom + '</option>'; }).join('') + '</select></div>' +
+      '<div class="champ"><label>Montant</label><input id="dMontant" type="text" value="' + h(d.montant || '') + '"></div></div>' +
+      '<div class="actions"><button type="button" class="btn danger" id="dSuppr">Supprimer</button><button type="button" class="btn principal" id="dOk">Enregistrer</button></div>');
+    el('dOk').onclick = function () {
+      var o = { id: d.id, nom: val('dNom') || d.nom, type: val('dType'), date: val('dDate'), energie: val('dEn'), montant: val('dMontant') };
+      ecrireServeur('enregistrer', ['documents', o], 'Document modifié', function (x) { var l = trouver(x.documents, d.id); if (l) { Object.assign(l, o); l.facture = o.type === 'facture'; } });
+    };
+    el('dSuppr').onclick = function () { if (confirm('Supprimer « ' + d.nom + ' » ?\nLe fichier va dans la corbeille de Google Drive.')) ecrireServeur('supprimerDocument', [d.id], 'Document supprimé', localSupprimer('documents', d.id)); };
   }
 
   // Clics dans les listes (délégation)
   document.addEventListener('click', function (ev) {
-    var t = ev.target.closest ? ev.target.closest('[data-dep],[data-rel],[data-ech],[data-energie-aller],[data-aller]') : null;
+    var t = ev.target.closest ? ev.target.closest('[data-dep],[data-rec],[data-rel],[data-ech],[data-recur],[data-credit],[data-energie-aller],[data-aller]') : null;
     if (!t || !D || t.closest('.feuille')) return;
     var id;
-    if ((id = t.getAttribute('data-dep'))) formDepense(D.depenses.filter(function (x) { return x.id === id; })[0] || {});
-    else if ((id = t.getAttribute('data-rel'))) formReleve(D.releves.filter(function (x) { return x.id === id; })[0] || {});
-    else if ((id = t.getAttribute('data-ech'))) formEcheance(D.echeances.filter(function (x) { return x.id === id; })[0] || {});
+    if ((id = t.getAttribute('data-dep'))) formDepense(trouver(D.depenses, id) || {});
+    else if ((id = t.getAttribute('data-rec'))) formRecette(trouver(D.recettes, id) || {});
+    else if ((id = t.getAttribute('data-rel'))) formReleve(trouver(D.releves, id) || {});
+    else if ((id = t.getAttribute('data-ech'))) formEcheance(trouver(D.echeances, id) || {});
+    else if ((id = t.getAttribute('data-recur'))) formRecurrente(trouver(D.recurrentes, id) || {});
+    else if ((id = t.getAttribute('data-credit'))) { ev.stopPropagation(); creditChoisi = id; anneeOuverte = null; aller('Credit'); }
     else if ((id = t.getAttribute('data-energie-aller'))) { energieChoisie = id; aller('Energie'); }
     else if ((id = t.getAttribute('data-aller'))) aller(id);
   });
@@ -901,7 +1419,7 @@
   el('btnConnexion').onclick = function () { location.href = CONNEXION; };
 
   function charger() {
-    return appel('toutLire', []).then(function (d) { recevoir(d); donneesFraiches = true; if (!verrouActif()) montrerAppli(); })
+    return appel('toutLire', []).then(function (d) { if (!envoisEnCours) recevoir(d); donneesFraiches = true; if (!verrouActif()) montrerAppli(); })
       .catch(function (e) {
         if (!lire(K_JETON)) return;
         if (!D) { el('ecranChargement').innerHTML = '<div><img src="/maison/icone-512.png" alt=""><p>' + h(e.message || 'Connexion impossible') + '</p><button class="btn principal" type="button" onclick="location.reload()" style="padding:14px 26px">Réessayer</button></div>'; }
@@ -916,9 +1434,9 @@
     history.replaceState(null, '', location.pathname);
   }
   if (!lire(K_JETON)) { montrerConnexion(); return; }
-  try { D = JSON.parse(lire(K_DONNEES) || 'null'); } catch (e) { D = null; }
-  // Verrouillée : Face ID tout de suite, et les données se chargent pendant ce temps (sans être affichées).
+  try { D = JSON.parse(lire(K_DONNEES) || 'null'); if (D) completer(D); } catch (e) { D = null; }
   if (lire('maisonVerrou')) { montrerVerrou(); charger(); setTimeout(surveillerAppareils, 4000); return; }
+  // Les données de la dernière visite s'affichent tout de suite ; la mise à jour arrive ensuite.
   if (D) { montrerAppli(); dessiner(); } else { el('ecranChargement').hidden = false; }
   charger();
   setTimeout(surveillerAppareils, 4000);

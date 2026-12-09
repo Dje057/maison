@@ -7,3 +7,6 @@ connexion/Code.js
 serveur/Code.js
 node_modules/
 Thumbs.db
+
+# Copie locale des données pour les tests (jamais dans le dépôt)
+tests/donnees-test.json

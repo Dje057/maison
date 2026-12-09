@@ -1,39 +1,66 @@
 // ===== Maison Metz : serveur (Google Apps Script) =====
 // Ce code est envoyé dans deux projets Google du compte djephx57 :
 //  - « Maison - connexion » (exécuté en tant que la personne connectée) : vérifie le compte Google
-//    et donne un jeton signé, puis renvoie vers https://jeromenfd.github.io/maison/
+//    et donne un jeton signé, puis renvoie vers https://dje057.github.io/maison/
 //  - « Maison - serveur » (exécuté en tant que djephx57) : lit et écrit le fichier « Maison Metz – données »
-//    pour l'appli, seulement avec un jeton valable.
+//    et le dossier Drive « Maison – documents » pour l'appli, seulement avec un jeton valable.
 // La clé de signature (SECRET_JETON, fichier Secret.js) est ajoutée par GitHub au moment de la mise en ligne.
 
 // Comptes autorisés à ouvrir l'appli (ajouter l'adresse Gmail de Madame ici).
 const AUTORISES = ['djephx57@gmail.com'];
-const ADRESSE_APPLI = 'https://jeromenfd.github.io/maison/';
+const ADRESSE_APPLI = 'https://dje057.github.io/maison/';
 const DUREE_JETON_JOURS = 30;
+// Dossier Drive « Maison – documents » (factures et échéanciers en PDF), créé le 09/12/2026.
+const DOSSIER_DOCUMENTS = '1699w7tryrV5trgOlbNjdghmghda6KK94';
+const TAILLE_MAX_PDF = 15 * 1024 * 1024;
 
 // Onglets du fichier de données et leurs colonnes (la colonne id est toujours la première).
+// Les nouvelles colonnes sont toujours ajoutées à la fin, pour que les anciennes lignes restent justes.
 const TABLES = {
-  depenses:   ['id', 'date', 'categorie', 'libelle', 'montant', 'note', 'cree'],
-  releves:    ['id', 'date', 'energie', 'index', 'note', 'cree'],
-  echeances:  ['id', 'titre', 'type', 'date', 'repetition', 'montant', 'note', 'fait', 'cree'],
-  reglages:   ['cle', 'valeur']
+  depenses:    ['id', 'date', 'categorie', 'libelle', 'montant', 'note', 'cree', 'rec'],
+  recettes:    ['id', 'date', 'categorie', 'libelle', 'montant', 'note', 'cree'],
+  releves:     ['id', 'date', 'energie', 'index', 'note', 'cree', 'hpBleu', 'hcBleu', 'hpBlanc', 'hcBlanc', 'hpRouge', 'hcRouge'],
+  echeances:   ['id', 'titre', 'type', 'date', 'repetition', 'montant', 'note', 'fait', 'cree'],
+  recurrentes: ['id', 'libelle', 'categorie', 'montant', 'debut', 'fin', 'dates', 'actif', 'jusqua', 'note', 'cree'],
+  documents:   ['id', 'nom', 'energie', 'type', 'date', 'montant', 'fichier', 'apercu', 'cree'],
+  reglages:    ['cle', 'valeur']
 };
-const NUMERIQUES = { montant: true, index: true };
+const MODIFIABLES = { depenses: true, recettes: true, releves: true, echeances: true, documents: true };
+const NUMERIQUES = { montant: true, index: true, hpBleu: true, hcBleu: true, hpBlanc: true, hcBlanc: true, hpRouge: true, hcRouge: true };
 const REGLAGES_DEFAUT = {
   nom: 'Metz',
   adresse: '',
   prenom: '',
-  prixElec: '0.2516',
-  prixGaz: '0.1053',
-  prixEau: '4.34',
+  // Électricité UEM, contrat Tempo : prix TTC du kWh du tarif réglementé au 1er août 2026 (à vérifier sur la facture UEM).
+  prixBleuHP: '0.1654', prixBleuHC: '0.1356',
+  prixBlancHP: '0.1921', prixBlancHC: '0.1536',
+  prixRougeHP: '0.7295', prixRougeHC: '0.1615',
+  prixElec: '0.2516',   // prix moyen, seulement pour les anciens relevés sans couleurs
+  prixGaz: '0.1053',    // € TTC par kWh, hors abonnement (facture Engie du 08/02/2026)
+  prixEau: '3.22',      // € TTC par m³, hors abonnement (factures Veolia avril et octobre 2026)
   uniteGaz: 'kWh',
-  coefGaz: '11.1',   // kWh par m³ de gaz (moyenne des factures Engie)
+  coefGaz: '11.1',      // kWh par m³ de gaz (moyenne des factures Engie)
+  // Début de l'année comptable de chaque échéancier (mois-jour)
+  debutAnneeGaz: '02-09',   // Engie : du 09/02 au 08/02
+  debutAnneeElec: '09-01',  // UEM : de septembre à août (régularisation en septembre)
+  debutAnneeEau: '03-27',   // Veolia : relevé fin mars, solde en avril
+  // Crédit immobilier (la mensualité et la date de fin viennent du prélèvement « Crédit immobilier »)
   creditMensualite: '361.45',
   creditFin: '2042-03-05',
   creditDebut: '',
   creditMontant: '',
   creditTaux: '',
-  lienDrive: ''
+  creditCapitalRestant: '54421.12',   // donné par la banque le 08/12/2026
+  creditCapitalDate: '2026-12-08',
+  // Crédit auto
+  creditAutoMensualite: '377.82',
+  creditAutoFin: '2033-05-10',
+  creditAutoDebut: '',
+  creditAutoMontant: '',
+  creditAutoTaux: '',
+  creditAutoCapitalRestant: '',
+  creditAutoCapitalDate: '',
+  lienDrive: 'https://drive.google.com/drive/folders/' + DOSSIER_DOCUMENTS
 };
 
 // ---------- Connexion ----------
@@ -88,28 +115,38 @@ function verifierJeton_(jeton) {
   if (!(Number(p[1]) > Date.now())) return '';
   if (AUTORISES.indexOf(email) < 0) return '';
   // « Déconnecter tous les appareils » : les jetons créés avant cette date ne marchent plus.
-  const limite = Number(PropertiesService.getScriptProperties().getProperty('JETONS_VALIDES_APRES') || 0);
+  const limite = Number(proprietes_().JETONS_VALIDES_APRES || 0);
   if (limite && !(Number(p[2]) > limite)) return '';
   JETON_EN_COURS_.num = String(p[3] || 'ancien');
   return email;
 }
 const JETON_EN_COURS_ = {};
 
+// Toutes les propriétés du script lues en une seule fois (plus rapide que plusieurs lectures).
+const PROPS_ = {};
+function proprietes_() {
+  if (!PROPS_.v) PROPS_.v = PropertiesService.getScriptProperties().getProperties();
+  return PROPS_.v;
+}
+function ecrireProp_(k, v) {
+  PropertiesService.getScriptProperties().setProperty(k, String(v));
+  if (PROPS_.v) PROPS_.v[k] = String(v);
+}
+
 // ---------- Appareils connectés ----------
 // Chaque appareil connecté est noté (première et dernière utilisation) pour pouvoir repérer un inconnu.
 function noterAppareil_(description) {
   const num = JETON_EN_COURS_.num; if (!num) return;
-  const props = PropertiesService.getScriptProperties();
-  let liste = {}; try { liste = JSON.parse(props.getProperty('APPAREILS') || '{}'); } catch (e) { liste = {}; }
+  let liste = {}; try { liste = JSON.parse(proprietes_().APPAREILS || '{}'); } catch (e) { liste = {}; }
   const maintenant = Date.now(), a = liste[num];
   if (a && maintenant - a.dernier < 3600000) return;   // une écriture par heure au plus
   liste[num] = { appareil: String(description || 'Appareil inconnu').slice(0, 80), premier: a ? a.premier : maintenant, dernier: maintenant };
   const nums = Object.keys(liste).sort((x, y) => liste[y].dernier - liste[x].dernier);
   nums.slice(20).forEach(n => { delete liste[n]; });
-  props.setProperty('APPAREILS', JSON.stringify(liste));
+  ecrireProp_('APPAREILS', JSON.stringify(liste));
 }
 function appareils() {
-  let liste = {}; try { liste = JSON.parse(PropertiesService.getScriptProperties().getProperty('APPAREILS') || '{}'); } catch (e) { liste = {}; }
+  let liste = {}; try { liste = JSON.parse(proprietes_().APPAREILS || '{}'); } catch (e) { liste = {}; }
   return Object.keys(liste).map(n => ({ num: n, appareil: liste[n].appareil, premier: liste[n].premier, dernier: liste[n].dernier, moi: n === JETON_EN_COURS_.num }))
     .sort((a, b) => b.dernier - a.dernier);
 }
@@ -121,86 +158,101 @@ function deconnecterPartout() {
 }
 
 // ---------- Fichier de données ----------
-const CACHE_FICHIER_ = {};
+const CACHE_ = {};
 function fichier_() {
-  if (CACHE_FICHIER_.ss) return CACHE_FICHIER_.ss;
-  const p = PropertiesService.getScriptProperties();
-  let id = p.getProperty('DONNEES_ID'), ss = null;
+  if (CACHE_.ss) return CACHE_.ss;
+  let id = proprietes_().DONNEES_ID, ss = null;
   if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
   if (!ss) {
     ss = SpreadsheetApp.create('Maison Metz – données');
-    p.setProperty('DONNEES_ID', ss.getId());
+    ecrireProp_('DONNEES_ID', ss.getId());
   }
-  Object.keys(TABLES).forEach(nom => {
-    let f = ss.getSheetByName(nom);
-    if (!f) {
-      f = ss.insertSheet(nom);
-      f.getRange(1, 1, 1, TABLES[nom].length).setValues([TABLES[nom]]).setFontWeight('bold');
-      f.setFrozenRows(1);
-      f.getRange('A:Z').setNumberFormat('@');
-      if (nom === 'reglages') {
-        const l = Object.keys(REGLAGES_DEFAUT).map(k => [k, REGLAGES_DEFAUT[k]]);
-        f.getRange(2, 1, l.length, 2).setValues(l);
-      }
-    }
-  });
-  const vide = ss.getSheetByName('Feuille 1') || ss.getSheetByName('Sheet1');
-  if (vide && ss.getSheets().length > 1) ss.deleteSheet(vide);
-  CACHE_FICHIER_.ss = ss;
+  CACHE_.ss = ss;
   return ss;
 }
+// Onglet d'une table : créé s'il manque, et les colonnes ajoutées depuis sont écrites dans l'en-tête.
+function onglet_(nom) {
+  CACHE_.onglets = CACHE_.onglets || {};
+  if (CACHE_.onglets[nom]) return CACHE_.onglets[nom];
+  const ss = fichier_(), cols = TABLES[nom];
+  let f = ss.getSheetByName(nom);
+  if (!f) {
+    f = ss.insertSheet(nom);
+    f.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold');
+    f.setFrozenRows(1);
+    f.getRange('A:Z').setNumberFormat('@');
+    if (nom === 'reglages') {
+      const l = Object.keys(REGLAGES_DEFAUT).map(k => [k, REGLAGES_DEFAUT[k]]);
+      f.getRange(2, 1, l.length, 2).setValues(l);
+    }
+    const vide = ss.getSheetByName('Feuille 1') || ss.getSheetByName('Sheet1');
+    if (vide && ss.getSheets().length > 1) ss.deleteSheet(vide);
+  } else {
+    const avant = f.getLastColumn();
+    if (avant < cols.length) {
+      f.getRange(1, avant + 1, Math.max(1, f.getMaxRows()), cols.length - avant).setNumberFormat('@');
+      f.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold');
+    }
+  }
+  CACHE_.onglets[nom] = f;
+  return f;
+}
 function lireTable_(nom) {
-  const f = fichier_().getSheetByName(nom), cols = TABLES[nom];
+  CACHE_.tables = CACHE_.tables || {};
+  if (CACHE_.tables[nom]) return CACHE_.tables[nom];
+  const f = onglet_(nom), cols = TABLES[nom];
   const n = f.getLastRow() - 1;
-  if (n < 1) return [];
-  return f.getRange(2, 1, n, cols.length).getValues().map(l => {
-    const o = {};
-    cols.forEach((c, j) => { const v = l[j]; o[c] = NUMERIQUES[c] ? (v === '' ? null : Number(String(v).replace(',', '.'))) : String(v); });
-    return o;
-  }).filter(o => o[cols[0]]);
+  let res = [];
+  if (n >= 1) {
+    res = f.getRange(2, 1, n, cols.length).getValues().map(l => {
+      const o = {};
+      cols.forEach((c, j) => { const v = l[j]; o[c] = NUMERIQUES[c] ? (v === '' || v === null ? null : Number(String(v).replace(',', '.'))) : String(v == null ? '' : v); });
+      return o;
+    }).filter(o => o[cols[0]]);
+  }
+  CACHE_.tables[nom] = res;
+  return res;
+}
+function oublierTable_(nom) { if (CACHE_.tables) delete CACHE_.tables[nom]; }
+function ligne_(nom, o) { return TABLES[nom].map(c => valeurCellule_(c, o[c])); }
+function ajouterLignes_(nom, lignes) {
+  if (!lignes.length) return;
+  const f = onglet_(nom);
+  f.getRange(f.getLastRow() + 1, 1, lignes.length, TABLES[nom].length).setValues(lignes);
+  oublierTable_(nom);
+}
+// Réécrit toute la table (utilisé pour supprimer plusieurs lignes d'un coup).
+function reecrireTable_(nom, objets) {
+  const f = onglet_(nom), cols = TABLES[nom], n = f.getLastRow() - 1;
+  if (n > 0) f.getRange(2, 1, n, cols.length).clearContent();
+  if (objets.length) f.getRange(2, 1, objets.length, cols.length).setValues(objets.map(o => ligne_(nom, o)));
+  oublierTable_(nom);
 }
 function valeurCellule_(col, v) {
   if (v === null || v === undefined) return '';
-  if (NUMERIQUES[col]) { const n = Number(String(v).replace(',', '.')); return isFinite(n) ? String(n) : ''; }
+  if (NUMERIQUES[col]) { const n = Number(String(v).replace(',', '.')); return isFinite(n) && String(v) !== '' ? String(n) : ''; }
   return String(v).slice(0, 500);
 }
 function reglages_() {
   const r = Object.assign({}, REGLAGES_DEFAUT);
-  lireTable_('reglages').forEach(x => { r[x.cle] = x.valeur; });
+  lireTable_('reglages').forEach(x => { if (x.valeur !== '' || !(x.cle in REGLAGES_DEFAUT)) r[x.cle] = x.valeur; });
+  // Les prix qui avaient été mis par erreur avant le 09/12/2026 sont corrigés.
+  if (r.prixEau === '4.34') r.prixEau = REGLAGES_DEFAUT.prixEau;
   return r;
 }
-
-// ---------- Fonctions appelées par l'appli ----------
-// Relevés réels du compteur de gaz (index en m³) repris de l'espace client Engie le 08/12/2026.
-// Ajoutés une seule fois dans le fichier, à la prochaine ouverture de l'appli (les dates déjà présentes sont ignorées).
-const IMPORT_ENGIE_ = [['2023-12-07', 10163], ['2024-01-06', 10448], ['2024-02-06', 10819], ['2024-03-06', 11056], ['2024-04-06', 11246], ['2024-05-06', 11381], ['2024-06-06', 11428], ['2024-07-06', 11459], ['2024-08-06', 11485], ['2024-09-06', 11507], ['2024-10-06', 11570], ['2024-11-06', 11699], ['2024-12-06', 11973], ['2025-01-06', 12332], ['2025-02-06', 12708], ['2025-03-06', 12979], ['2025-04-06', 13150], ['2025-05-06', 13235], ['2025-06-06', 13277], ['2025-07-06', 13299], ['2025-08-06', 13323], ['2025-09-06', 13345], ['2025-10-06', 13407], ['2025-11-06', 13537], ['2025-12-06', 13794], ['2026-01-06', 14117], ['2026-02-06', 14469], ['2026-03-06', 14693], ['2026-04-06', 14893], ['2026-05-06', 14968], ['2026-06-06', 15027], ['2026-07-06', 15049], ['2026-08-06', 15069], ['2026-09-06', 15090], ['2026-10-06', 15112], ['2026-11-06', 15253], ['2026-12-06', 15540]];
-// Électricité UEM (contrat Tempo) : UEM ne donne que la consommation de chaque mois (mai 2024 → mai 2026),
-// pas l'index du compteur. On l'enregistre comme un cumul (0 au 01/05/2024) : l'écran Énergie retrouve ainsi
-// exactement les kWh de chaque mois. Repris de l'agence en ligne UEM le 08/12/2026.
-const IMPORT_UEM_ = [['2024-05-01', 0], ['2024-06-01', 268], ['2024-07-01', 434], ['2024-08-01', 588], ['2024-09-01', 742], ['2024-10-01', 920], ['2024-11-01', 1104], ['2024-12-01', 1517], ['2025-01-01', 1758], ['2025-02-01', 1999], ['2025-03-01', 2217], ['2025-04-01', 2386], ['2025-05-01', 2585], ['2025-06-01', 2791], ['2025-07-01', 2990], ['2025-08-01', 3196], ['2025-09-01', 3402], ['2025-10-01', 3601], ['2025-11-01', 3807], ['2025-12-01', 4041], ['2026-01-01', 4300], ['2026-02-01', 4559], ['2026-03-01', 4794], ['2026-04-01', 5018], ['2026-05-01', 5243], ['2026-06-01', 5476]];
-function importUem_() {
-  const props = PropertiesService.getScriptProperties();
-  if (props.getProperty('importUem20261208')) return;
-  const verrou = LockService.getScriptLock();
-  verrou.waitLock(20000);
-  try {
-    if (props.getProperty('importUem20261208')) return;
-    const deja = {};
-    lireTable_('releves').forEach(x => { if (x.energie === 'elec') deja[x.date] = true; });
-    const cols = TABLES.releves, maintenant = new Date().toISOString();
-    const lignes = IMPORT_UEM_.filter(r => !deja[r[0]]).map(r => {
-      const o = { id: Utilities.getUuid().slice(0, 13), date: r[0], energie: 'elec', index: r[1], note: 'UEM (cumul des consommations mensuelles)', cree: maintenant };
-      return cols.map(c => valeurCellule_(c, o[c]));
-    });
-    if (lignes.length) {
-      const f = fichier_().getSheetByName('releves');
-      f.getRange(f.getLastRow() + 1, 1, lignes.length, cols.length).setValues(lignes);
-    }
-    props.setProperty('importUem20261208', String(lignes.length));
-  } finally { verrou.releaseLock(); }
+function nouvelId_() { return Utilities.getUuid().slice(0, 13); }
+function aujourdhui_() { return Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd'); }
+function verrou_(fn) {
+  const v = LockService.getScriptLock();
+  v.waitLock(25000);
+  try { return fn(); } finally { v.releaseLock(); }
 }
-// Eau (Veolia / Eau de Metz) : index du compteur au 1er de chaque mois, en m³, repris le 08/12/2026.
-// Le compteur a été changé en mai 2025 : l'ancien finit à 1310,472 m³, le nouveau repart de 0.
+
+// ---------- Imports faits une seule fois (relevés repris des espaces clients le 08/12/2026) ----------
+const IMPORT_ENGIE_ = [['2023-12-07', 10163], ['2024-01-06', 10448], ['2024-02-06', 10819], ['2024-03-06', 11056], ['2024-04-06', 11246], ['2024-05-06', 11381], ['2024-06-06', 11428], ['2024-07-06', 11459], ['2024-08-06', 11485], ['2024-09-06', 11507], ['2024-10-06', 11570], ['2024-11-06', 11699], ['2024-12-06', 11973], ['2025-01-06', 12332], ['2025-02-06', 12708], ['2025-03-06', 12979], ['2025-04-06', 13150], ['2025-05-06', 13235], ['2025-06-06', 13277], ['2025-07-06', 13299], ['2025-08-06', 13323], ['2025-09-06', 13345], ['2025-10-06', 13407], ['2025-11-06', 13537], ['2025-12-06', 13794], ['2026-01-06', 14117], ['2026-02-06', 14469], ['2026-03-06', 14693], ['2026-04-06', 14893], ['2026-05-06', 14968], ['2026-06-06', 15027], ['2026-07-06', 15049], ['2026-08-06', 15069], ['2026-09-06', 15090], ['2026-10-06', 15112], ['2026-11-06', 15253], ['2026-12-06', 15540]];
+// Électricité UEM : consommations mensuelles enregistrées comme un cumul (0 au 01/05/2024).
+const IMPORT_UEM_ = [['2024-05-01', 0], ['2024-06-01', 268], ['2024-07-01', 434], ['2024-08-01', 588], ['2024-09-01', 742], ['2024-10-01', 920], ['2024-11-01', 1104], ['2024-12-01', 1517], ['2025-01-01', 1758], ['2025-02-01', 1999], ['2025-03-01', 2217], ['2025-04-01', 2386], ['2025-05-01', 2585], ['2025-06-01', 2791], ['2025-07-01', 2990], ['2025-08-01', 3196], ['2025-09-01', 3402], ['2025-10-01', 3601], ['2025-11-01', 3807], ['2025-12-01', 4041], ['2026-01-01', 4300], ['2026-02-01', 4559], ['2026-03-01', 4794], ['2026-04-01', 5018], ['2026-05-01', 5243], ['2026-06-01', 5476]];
+// Eau Veolia : index au 1er de chaque mois (compteur changé en mai 2025).
 const IMPORT_EAU_ = [
   ['2024-12-01', 1270.116, 'ancien compteur'], ['2025-01-01', 1277.243, 'ancien compteur'], ['2025-02-01', 1285.396, 'ancien compteur'],
   ['2025-03-01', 1293.176, 'ancien compteur'], ['2025-04-01', 1301.75, 'ancien compteur'], ['2025-04-30', 1310.472, 'ancien compteur'],
@@ -209,209 +261,269 @@ const IMPORT_EAU_ = [
   ['2026-04-01', 82.936], ['2026-05-01', 90.773], ['2026-06-01', 98.031], ['2026-07-01', 105.647], ['2026-08-01', 111.263], ['2026-09-01', 118.754],
   ['2026-10-01', 124.68], ['2026-11-01', 131.523], ['2026-12-01', 138.186]
 ];
-function importEau_() {
-  const props = PropertiesService.getScriptProperties();
-  if (props.getProperty('importEau20261208')) return;
-  const verrou = LockService.getScriptLock();
-  verrou.waitLock(20000);
-  try {
-    if (props.getProperty('importEau20261208')) return;
-    const deja = {};
-    lireTable_('releves').forEach(x => { if (x.energie === 'eau') deja[x.date] = true; });
-    const cols = TABLES.releves, maintenant = new Date().toISOString();
-    const lignes = IMPORT_EAU_.filter(r => !deja[r[0]]).map(r => {
-      const o = { id: Utilities.getUuid().slice(0, 13), date: r[0], energie: 'eau', index: r[1], note: 'Veolia' + (r[2] ? ' (' + r[2] + ')' : ''), cree: maintenant };
-      return cols.map(c => valeurCellule_(c, o[c]));
-    });
-    if (lignes.length) {
-      const f = fichier_().getSheetByName('releves');
-      f.getRange(f.getLastRow() + 1, 1, lignes.length, cols.length).setValues(lignes);
-    }
-    props.setProperty('importEau20261208', String(lignes.length));
-  } finally { verrou.releaseLock(); }
-}
-function importEngie_() {
-  const props = PropertiesService.getScriptProperties();
-  if (props.getProperty('importEngie20261208')) return;
-  const verrou = LockService.getScriptLock();
-  verrou.waitLock(20000);
-  try {
-    if (props.getProperty('importEngie20261208')) return;
-    const deja = {};
-    lireTable_('releves').forEach(x => { if (x.energie === 'gaz') deja[x.date] = true; });
-    const cols = TABLES.releves, maintenant = new Date().toISOString();
-    const lignes = IMPORT_ENGIE_.filter(r => !deja[r[0]]).map(r => {
-      const o = { id: Utilities.getUuid().slice(0, 13), date: r[0], energie: 'gaz', index: r[1], note: 'Engie (relevé réel)', cree: maintenant };
-      return cols.map(c => valeurCellule_(c, o[c]));
-    });
-    if (lignes.length) {
-      const f = fichier_().getSheetByName('releves');
-      f.getRange(f.getLastRow() + 1, 1, lignes.length, cols.length).setValues(lignes);
-    }
-    props.setProperty('importEngie20261208', String(lignes.length));
-  } finally { verrou.releaseLock(); }
+function importReleves_(cle, energieId, donnees, note) {
+  if (proprietes_()[cle]) return;
+  const deja = {};
+  lireTable_('releves').forEach(x => { if (x.energie === energieId) deja[x.date] = true; });
+  const maintenant = new Date().toISOString();
+  ajouterLignes_('releves', donnees.filter(r => !deja[r[0]]).map(r =>
+    ligne_('releves', { id: nouvelId_(), date: r[0], energie: energieId, index: r[1], note: note(r), cree: maintenant })));
+  ecrireProp_(cle, 'fait');
 }
 
-// Dépenses qui reviennent chaque mois, du mois de début jusqu'à la date de fin, le même jour du mois.
-// Un mois qui a déjà une dépense du même montant n'est pas doublé (donc la saisie faite à la main compte).
-const RECURRENTES_ = [
-  // crédit immobilier, demandé le 08/12/2026 : 361,45 € le 5 de chaque mois jusqu'au 05/03/2042
+// ---------- Prélèvements automatiques (onglet « recurrentes », modifiables dans l'appli) ----------
+// Au premier lancement, les prélèvements qui étaient écrits dans le code sont recopiés dans l'onglet.
+// « jusqua » = date de la dernière dépense déjà créée : une dépense supprimée à la main n'est donc pas recréée.
+const RECURRENTES_INIT_ = [
   { libelle: 'Crédit immobilier', categorie: 'credit', montant: 361.45, debut: '2026-12-05', fin: '2042-03-05' },
-  // crédit auto, demandé le 08/12/2026 : 377,82 € le 10 de chaque mois jusqu'au 10/05/2033
   { libelle: 'Crédit auto', categorie: 'creditauto', montant: 377.82, debut: '2026-12-10', fin: '2033-05-10' },
-  // Sosh (internet), demandé le 08/12/2026 (depuis janvier 2026 pour avoir l'année complète) : 29,99 € le 30 de chaque mois, sans date de fin
-  // (sans fin : les mensualités sont créées jusqu'à 12 mois à l'avance, puis complétées à chaque ouverture)
+  { libelle: 'MAAF', categorie: 'assurance', montant: 100, debut: '2026-12-05', fin: '', note: 'Mensualité MAAF (demandée le 08/12/2026)' },
   { libelle: 'Sosh', categorie: 'internet', montant: 29.99, debut: '2026-01-30', fin: '' },
-  // Bouygues Telecom (abonnement téléphone), demandé le 08/12/2026 (depuis janvier 2026) : 9,99 € le 30 de chaque mois, sans date de fin
   { libelle: 'Bouygues Telecom', categorie: 'internet', montant: 9.99, debut: '2026-01-30', fin: '' },
-  // Électricité UEM (contrat Tempo 547020), échéancier lu sur l'agence en ligne le 08/12/2026 :
-  // 10 mensualités de 70 € le 5 du mois, de novembre 2026 à août 2027 (pas de prélèvement en septembre
-  // et octobre : régularisation prévue le 09/09/2027, puis nouvel échéancier à ajouter ici).
-  { libelle: 'UEM électricité (mensualité)', categorie: 'electricite', montant: 70, debut: '2026-11-05', fin: '2027-08-05' },
-  // Gaz Engie (compte 511 571 158), échéancier mis à jour lu sur l'espace client le 08/12/2026 : 240 € aux dates ci-dessous
-  // (facture annuelle de régularisation vers le 08/02/2027, avec un nouvel échéancier à ajouter ici).
-  { libelle: 'Engie gaz (mensualité)', categorie: 'gaz', montant: 240, dates: ['2026-09-22', '2026-10-22', '2026-11-23', '2026-12-22', '2027-01-22'] },
-  // Veolia eau : plan de mensualisation 2026-2027 (espace client, 08/12/2026) ; la dernière est de 43,76 €.
-  { libelle: 'Veolia eau (mensualité)', categorie: 'eau', montant: 43.80, dates: ['2026-06-05', '2026-07-06', '2026-08-05', '2026-09-07', '2026-10-05', '2026-11-05', '2026-12-07', '2027-01-05', '2027-02-05'] },
-  { libelle: 'Veolia eau (mensualité)', categorie: 'eau', montant: 43.76, dates: ['2027-03-05'] },
-  // Début 2026 : prélèvements réels des plans précédents et régularisations (repris des factures, 08/12/2026).
-  { libelle: 'Engie gaz – prélèvement', categorie: 'gaz', montant: 240.41, dates: ['2026-01-22'] },
-  { libelle: 'Engie gaz – régularisation (remboursé)', categorie: 'gaz', montant: -271.24, dates: ['2026-02-08'] },
-  { libelle: 'Engie gaz – prélèvement', categorie: 'gaz', montant: 230, dates: ['2026-03-23', '2026-04-22', '2026-05-22', '2026-06-22', '2026-07-22', '2026-08-24'] },
-  { libelle: 'UEM électricité – prélèvement', categorie: 'electricite', montant: 63, dates: ['2026-01-05', '2026-02-05', '2026-03-05', '2026-04-05', '2026-05-05', '2026-06-05', '2026-07-05', '2026-08-05', '2026-09-05'] },
-  { libelle: 'UEM électricité – régularisation (remboursé)', categorie: 'electricite', montant: -24.49, dates: ['2026-09-21'] },
-  { libelle: 'Veolia eau – prélèvement', categorie: 'eau', montant: 35.61, dates: ['2026-01-05', '2026-02-05'] },
-  { libelle: 'Veolia eau – prélèvement', categorie: 'eau', montant: 35.62, dates: ['2026-03-05'] },
-  { libelle: 'Veolia eau – solde de la facture', categorie: 'eau', montant: 81.85, dates: ['2026-04-17'] }
+  { libelle: 'UEM électricité (mensualité)', categorie: 'electricite', montant: 70, debut: '2026-11-05', fin: '2027-08-05', note: 'Échéancier UEM : régularisation vers le 09/09/2027' },
+  { libelle: 'Engie gaz (mensualité)', categorie: 'gaz', montant: 240, dates: '2026-09-22,2026-10-22,2026-11-23,2026-12-22,2027-01-22', note: 'Échéancier Engie : facture annuelle vers le 08/02/2027' },
+  { libelle: 'Veolia eau (mensualité)', categorie: 'eau', montant: 43.80, dates: '2026-06-05,2026-07-06,2026-08-05,2026-09-07,2026-10-05,2026-11-05,2026-12-07,2027-01-05,2027-02-05' },
+  { libelle: 'Veolia eau (mensualité)', categorie: 'eau', montant: 43.76, dates: '2027-03-05' }
 ];
-function recurrentes_() {
-  const depenses = lireTable_('depenses');
-  const cols = TABLES.depenses, lignes = [];
-  const dansUnAn = new Date(); dansUnAn.setFullYear(dansUnAn.getFullYear() + 1);
-  const limiteSansFin = Utilities.formatDate(dansUnAn, 'Europe/Paris', 'yyyy-MM-dd');
-  RECURRENTES_.forEach(rc => {
-    // Échéancier à dates précises (fournisseur) : une dépense par date, sauf si le mois a déjà ce montant.
-    if (rc.dates) {
-      const dejaMois = {};
-      depenses.filter(x => Math.abs((x.montant || 0) - rc.montant) < 0.005 && /^\d{4}-\d{2}-\d{2}$/.test(x.date)).forEach(x => { dejaMois[x.date.slice(0, 7)] = true; });
-      rc.dates.forEach(date => {
-        if (dejaMois[date.slice(0, 7)]) return;
-        const o = { id: Utilities.getUuid().slice(0, 13), date: date, categorie: rc.categorie, libelle: rc.libelle, montant: rc.montant,
-          note: 'Échéancier du fournisseur', cree: new Date().toISOString() };
-        lignes.push(cols.map(c => valeurCellule_(c, o[c])));
-      });
-      return;
-    }
-    const fin = rc.fin || limiteSansFin;
-    const memes = depenses.filter(x => Math.abs((x.montant || 0) - rc.montant) < 0.005 && /^\d{4}-\d{2}-\d{2}$/.test(x.date));
-    const moisPris = {}; memes.forEach(x => { moisPris[x.date.slice(0, 7)] = true; });
-    const jour = Number(rc.debut.slice(8, 10));
-    let a = Number(rc.debut.slice(0, 4)), m = Number(rc.debut.slice(5, 7));
-    for (let n = 0; n < 600; n++) {
-      const dernierJour = new Date(a, m, 0).getDate();
-      const date = a + '-' + ('0' + m).slice(-2) + '-' + ('0' + Math.min(jour, dernierJour)).slice(-2);
-      if (date > fin) break;
-      if (!moisPris[date.slice(0, 7)]) {
-        const o = { id: Utilities.getUuid().slice(0, 13), date: date, categorie: rc.categorie, libelle: rc.libelle, montant: rc.montant,
-          note: rc.fin ? 'Prélèvement mensuel (jusqu\'au ' + rc.fin.split('-').reverse().join('/') + ')' : 'Prélèvement mensuel', cree: new Date().toISOString() };
-        lignes.push(cols.map(c => valeurCellule_(c, o[c])));
-      }
-      m++; if (m > 12) { m = 1; a++; }
+function initRecurrentes_() {
+  if (proprietes_().recurrentesInit) return;
+  const existantes = lireTable_('recurrentes');
+  if (!existantes.length) {
+    const depenses = lireTable_('depenses'), maintenant = new Date().toISOString();
+    const lignes = [], marques = {};
+    RECURRENTES_INIT_.forEach(rc => {
+      const id = nouvelId_();
+      const memes = depenses.filter(x => x.libelle === rc.libelle && Math.abs((x.montant || 0) - rc.montant) < 0.005);
+      memes.forEach(x => { marques[x.id] = id; });
+      const jusqua = memes.reduce((m, x) => x.date > m ? x.date : m, '');
+      lignes.push(ligne_('recurrentes', Object.assign({ id: id, actif: 'oui', jusqua: jusqua, cree: maintenant, debut: '', fin: '', dates: '', note: '' }, rc)));
+    });
+    ajouterLignes_('recurrentes', lignes);
+    if (Object.keys(marques).length) reecrireTable_('depenses', depenses.map(x => marques[x.id] ? Object.assign({}, x, { rec: marques[x.id] }) : x));
+  }
+  ecrireProp_('recurrentesInit', 'fait');
+}
+// Dates prévues d'un prélèvement : liste précise (« dates »), ou chaque mois le même jour de « debut » à « fin ».
+// Sans date de fin, les mensualités sont créées jusqu'à 12 mois à l'avance.
+function datesRecurrente_(rc, horizon) {
+  if (rc.dates) return String(rc.dates).split(/[\s,;]+/).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(rc.debut)) return [];
+  const fin = /^\d{4}-\d{2}-\d{2}$/.test(rc.fin) ? rc.fin : horizon;
+  const jour = Number(rc.debut.slice(8, 10)), res = [];
+  let a = Number(rc.debut.slice(0, 4)), m = Number(rc.debut.slice(5, 7));
+  for (let n = 0; n < 600; n++) {
+    const dernierJour = new Date(a, m, 0).getDate();
+    const d = a + '-' + ('0' + m).slice(-2) + '-' + ('0' + Math.min(jour, dernierJour)).slice(-2);
+    if (d > fin) break;
+    res.push(d);
+    m++; if (m > 12) { m = 1; a++; }
+  }
+  return res;
+}
+function horizon_() { const d = new Date(); d.setFullYear(d.getFullYear() + 1); return Utilities.formatDate(d, 'Europe/Paris', 'yyyy-MM-dd'); }
+// Crée les dépenses prévues qui manquent (après « jusqua ») ; seulement pour les prélèvements donnés, ou tous.
+function genererRecurrentes_(seulement) {
+  const recs = lireTable_('recurrentes'), horizon = horizon_(), maintenant = new Date().toISOString();
+  const lignes = [], majs = {};
+  recs.forEach(rc => {
+    if (seulement && !seulement[rc.id]) return;
+    if (rc.actif === 'non') return;
+    const dates = datesRecurrente_(rc, horizon).filter(d => !rc.jusqua || d > rc.jusqua);
+    if (!dates.length) return;
+    dates.forEach(d => lignes.push(ligne_('depenses', { id: nouvelId_(), date: d, categorie: rc.categorie, libelle: rc.libelle, montant: rc.montant,
+      note: rc.note || (rc.fin ? 'Prélèvement mensuel (jusqu\'au ' + rc.fin.split('-').reverse().join('/') + ')' : 'Prélèvement automatique'), cree: maintenant, rec: rc.id })));
+    majs[rc.id] = dates[dates.length - 1];
+  });
+  ajouterLignes_('depenses', lignes);
+  if (Object.keys(majs).length) reecrireTable_('recurrentes', lireTable_('recurrentes').map(r => majs[r.id] ? Object.assign({}, r, { jusqua: majs[r.id] }) : r));
+}
+// Une fois par jour au plus : imports et mensualités à venir.
+function entretienQuotidien_() {
+  const p = proprietes_(), jour = aujourdhui_();
+  if (p.entretienJour === jour && p.recurrentesInit && p.importEngie20261208 && p.importUem20261208 && p.importEau20261208) return;
+  verrou_(() => {
+    PROPS_.v = null;
+    const q = proprietes_();
+    if (q.entretienJour === jour) return;
+    try { importReleves_('importEngie20261208', 'gaz', IMPORT_ENGIE_, () => 'Engie (relevé réel)'); } catch (e) { console.error(e); }
+    try { importReleves_('importUem20261208', 'elec', IMPORT_UEM_, () => 'UEM (cumul des consommations mensuelles)'); } catch (e) { console.error(e); }
+    try { importReleves_('importEau20261208', 'eau', IMPORT_EAU_, r => 'Veolia' + (r[2] ? ' (' + r[2] + ')' : '')); } catch (e) { console.error(e); }
+    try { initDocuments_(); } catch (e) { console.error(e); }
+    try { initRecurrentes_(); } catch (e) { console.error(e); }
+    try { genererRecurrentes_(); } catch (e) { console.error(e); }
+    ecrireProp_('entretienJour', jour);
+  });
+}
+
+function enregistrerRecurrente(obj) {
+  verrou_(() => {
+    const o = Object.assign({}, obj || {});
+    if (!o.libelle) throw new Error('Indiquez un libellé.');
+    if (!(Number(o.montant) || Number(o.montant) === 0)) throw new Error('Indiquez un montant.');
+    const auj = aujourdhui_(), recs = lireTable_('recurrentes');
+    if (o.id) {
+      const ancien = recs.find(r => r.id === String(o.id));
+      if (!ancien) throw new Error('Prélèvement introuvable, rechargez l\'appli.');
+      // Les dépenses déjà passées restent ; celles à venir sont refaites avec les nouvelles valeurs.
+      reecrireTable_('depenses', lireTable_('depenses').filter(x => !(x.rec === ancien.id && x.date > auj)));
+      const nouveau = Object.assign({}, ancien, o, { id: ancien.id, cree: ancien.cree, jusqua: ancien.jusqua && ancien.jusqua < auj ? ancien.jusqua : auj });
+      reecrireTable_('recurrentes', recs.map(r => r.id === ancien.id ? nouveau : r));
+      genererRecurrentes_({ [ancien.id]: true });
+    } else {
+      o.id = nouvelId_(); o.cree = new Date().toISOString(); o.actif = o.actif || 'oui'; o.jusqua = '';
+      ajouterLignes_('recurrentes', [ligne_('recurrentes', o)]);
+      genererRecurrentes_({ [o.id]: true });
     }
   });
-  if (!lignes.length) return;
-  const f = fichier_().getSheetByName('depenses');
-  f.getRange(f.getLastRow() + 1, 1, lignes.length, cols.length).setValues(lignes);
-}function recurrentesVerrou_() {
-  const verrou = LockService.getScriptLock();
-  verrou.waitLock(20000);
-  try { recurrentes_(); } finally { verrou.releaseLock(); }
+  return toutLire();
+}
+function supprimerRecurrente(id) {
+  verrou_(() => {
+    const auj = aujourdhui_();
+    reecrireTable_('depenses', lireTable_('depenses').filter(x => !(x.rec === String(id) && x.date > auj)));
+    reecrireTable_('recurrentes', lireTable_('recurrentes').filter(r => r.id !== String(id)));
+  });
+  return toutLire();
 }
 
-// Documents PDF (échéanciers…) : fichier Documents.js, présent seulement dans le projet serveur.
-function documentsListe_() {
-  if (typeof DOCUMENTS_ === 'undefined') return [];
-  return Object.keys(DOCUMENTS_).map(id => ({ id: id, nom: DOCUMENTS_[id].nom, energie: DOCUMENTS_[id].energie || '', date: DOCUMENTS_[id].date || '', facture: !!DOCUMENTS_[id].facture, montant: DOCUMENTS_[id].montant || '' }));
+// ---------- Documents PDF (dossier Drive « Maison – documents ») ----------
+// Les 11 documents qui étaient dans le code ont été copiés dans le dossier le 09/12/2026 (PDF + aperçu PNG).
+const DOCUMENTS_INIT_ = [
+  ['Échéancier UEM 2026-2027', 'elec', 'echeancier', '2026-12-08', '', '1a_terxd9_NRHuaHrHs3j8ly-aP2419zT', '1Cic1Z_5jiKFsUnU5dQTy9OkVNkeEIyDR'],
+  ['Échéancier Engie gaz 2026-2027', 'gaz', 'echeancier', '2026-12-08', '', '1_x64i3N6cvaIGK0w1quNIaa5kr3qeS5B', '1-AVtfpmuwe76YMTpcRWzqfmkoCIm62uK'],
+  ['Facture annuelle Engie 2026', 'gaz', 'facture', '2026-02-08', '-271,24 € (remboursé)', '1s78Qhnv9wRzlOLqlj7_NGPFWOmk5CYxr', '1M6ko0UTSzt67EnIPnUmNJqB6SBPgXWAt'],
+  ['Facture annuelle Engie 2025', 'gaz', 'facture', '2025-02-08', '46,33 €', '1gX1uhjrHvDZJ4hZ-XL4IKqCe4GxmJFT_', '12lLGgIZmou1wr7n-_0UnZQ5UzvGjUsAZ'],
+  ['Facture annuelle Engie 2024', 'gaz', 'facture', '2024-02-08', '-234,26 € (remboursé)', '15bERqM-xz2337I7ysRTy32FKmXQftKIj', '1RX0JXQ6gugZTvu0hwUqzvQbrlctg_2QC'],
+  ['Facture Veolia eau oct. 2026 (avec l\'échéancier)', 'eau', 'facture', '2026-10-01', '164,68 €', '1wTcA2LHwhYntxJf5c80MBu8HmbpJgv68', '1IhbXWb6Djuv7qKbHTZwJFxQtBhfM6BPF'],
+  ['Facture Veolia eau avril 2026', 'eau', 'facture', '2026-04-03', '184,87 €', '1ewk6mS1PlMffuMC2RCCWqGSN_jCybioB', '1gg7f7qIAmJQuFQVQb8R8GAt3ppcKLkX2'],
+  ['Facture Veolia eau oct. 2025', 'eau', 'facture', '2025-10-02', '253,09 €', '1_-oNPY2DE1-utoIsZI2EmjKpkvpU7b0I', '1-65a0SEYglgw-7lhcWh7l8Be378n27XF'],
+  ['Facture Veolia eau avril 2025', 'eau', 'facture', '2025-04-04', '189,54 €', '1IwTtfDI_QZ6R8zRCIcPyNuRsakBvB04m', '17PTawGUZLh_I82-Ul80U86j7L-Mvt4Z6'],
+  ['Facture Veolia eau oct. 2024', 'eau', 'facture', '2024-10-15', '166,57 €', '1ZwEcfyN_2ip2HLgrJjx9b4U1kWSBVEBe', '1hZybTOco-v5t7YH_2k5bgMxbyx51l9Dk'],
+  ['Facture Veolia eau avril 2024', 'eau', 'facture', '2024-04-10', '166,51 €', '1FAuREG0rH-yYMJlEZZAuTw3BzLnpM5ZL', '1XcqtPYyMsJ9qCqpF16KePmzrF0Pp6lAR']
+];
+function initDocuments_() {
+  if (proprietes_().documentsInit) return;
+  if (!lireTable_('documents').length) {
+    const maintenant = new Date().toISOString();
+    ajouterLignes_('documents', DOCUMENTS_INIT_.map(d => ligne_('documents',
+      { id: nouvelId_(), nom: d[0], energie: d[1], type: d[2], date: d[3], montant: d[4], fichier: d[5], apercu: d[6], cree: maintenant })));
+  }
+  ecrireProp_('documentsInit', 'fait');
+}
+function drive_(fn) {
+  try { return fn(); } catch (e) {
+    if (/autoris|authoriz|permission/i.test(String(e && e.message))) throw new Error('Google Drive doit être autorisé une fois : ouvrez le lien « Autoriser Drive » dans Réglages.');
+    throw e;
+  }
 }
 function documentLire(id) {
-  if (typeof DOCUMENTS_ === 'undefined' || !Object.prototype.hasOwnProperty.call(DOCUMENTS_, String(id))) throw new Error('Document introuvable.');
-  const d = DOCUMENTS_[String(id)];
-  return { nom: d.nom, type: d.type || 'application/pdf', b64: d.b64, apercu: d.apercu || '' };
+  const d = lireTable_('documents').find(x => x.id === String(id));
+  if (!d || !d.fichier) throw new Error('Document introuvable.');
+  return drive_(() => {
+    const f = DriveApp.getFileById(d.fichier), blob = f.getBlob();
+    let apercu = '';
+    if (d.apercu) { try { apercu = Utilities.base64Encode(DriveApp.getFileById(d.apercu).getBlob().getBytes()); } catch (e) { apercu = ''; } }
+    return { nom: d.nom, type: blob.getContentType() || 'application/pdf', b64: Utilities.base64Encode(blob.getBytes()), apercu: apercu };
+  });
+}
+// Ajoute un ou plusieurs PDF : [{ nom, energie, type, date, montant, mime, b64 }]
+function ajouterDocuments(liste) {
+  const docs = (Array.isArray(liste) ? liste : [liste]).filter(Boolean);
+  if (!docs.length) throw new Error('Aucun fichier.');
+  drive_(() => {
+    const dossier = DriveApp.getFolderById(DOSSIER_DOCUMENTS), maintenant = new Date().toISOString(), lignes = [];
+    docs.forEach(d => {
+      const octets = Utilities.base64Decode(String(d.b64 || ''));
+      if (!octets.length) throw new Error('Fichier vide : ' + (d.nom || ''));
+      if (octets.length > TAILLE_MAX_PDF) throw new Error('Fichier trop gros (15 Mo au plus) : ' + (d.nom || ''));
+      const nom = String(d.nom || 'Document').slice(0, 120);
+      const mime = /^(application\/pdf|image\/(png|jpeg|heic))$/.test(String(d.mime)) ? String(d.mime) : 'application/pdf';
+      const fichier = dossier.createFile(Utilities.newBlob(octets, mime, nom + (mime === 'application/pdf' ? '.pdf' : '')));
+      lignes.push(ligne_('documents', { id: nouvelId_(), nom: nom, energie: d.energie || '', type: d.type || 'facture', date: d.date || aujourdhui_(),
+        montant: d.montant || '', fichier: fichier.getId(), apercu: '', cree: maintenant }));
+    });
+    verrou_(() => ajouterLignes_('documents', lignes));
+  });
+  return toutLire();
+}
+function supprimerDocument(id) {
+  const d = lireTable_('documents').find(x => x.id === String(id));
+  if (d) {
+    try { DriveApp.getFileById(d.fichier).setTrashed(true); if (d.apercu) DriveApp.getFileById(d.apercu).setTrashed(true); } catch (e) { console.error(e); }
+  }
+  return supprimer('documents', id);
 }
 
+// ---------- Fonctions appelées par l'appli ----------
 function toutLire() {
-  const ss = fichier_();
-  try { importEngie_(); } catch (e) { console.error(e); }
-  try { importUem_(); } catch (e) { console.error(e); }
-  try { importEau_(); } catch (e) { console.error(e); }
-  try { recurrentesVerrou_(); } catch (e) { console.error(e); }
+  entretienQuotidien_();
   return {
     depenses: lireTable_('depenses'),
+    recettes: lireTable_('recettes'),
     releves: lireTable_('releves'),
     echeances: lireTable_('echeances'),
+    recurrentes: lireTable_('recurrentes'),
+    documents: lireTable_('documents').map(d => ({ id: d.id, nom: d.nom, energie: d.energie, type: d.type, facture: d.type === 'facture', date: d.date, montant: d.montant })),
     reglages: reglages_(),
-    documents: documentsListe_(),
-    url: ss.getUrl()
+    url: fichier_().getUrl(),
+    serveur: 2
   };
 }
 function enregistrer(table, obj) {
-  if (!TABLES[table] || table === 'reglages') throw new Error('Table inconnue.');
-  const cols = TABLES[table], f = fichier_().getSheetByName(table);
-  const verrou = LockService.getScriptLock();
-  verrou.waitLock(20000);
-  try {
-    const o = Object.assign({}, obj || {});
-    if (o.id) {
+  if (!MODIFIABLES[table]) throw new Error('Table inconnue.');
+  const cols = TABLES[table];
+  verrou_(() => {
+    const f = onglet_(table), o = Object.assign({}, obj || {});
+    if (o.id && !/^tmp-/.test(String(o.id))) {
       const ids = f.getLastRow() > 1 ? f.getRange(2, 1, f.getLastRow() - 1, 1).getValues().map(l => String(l[0])) : [];
       const i = ids.indexOf(String(o.id));
       if (i < 0) throw new Error('Élément introuvable, rechargez l\'appli.');
       const ancien = f.getRange(i + 2, 1, 1, cols.length).getValues()[0];
-      f.getRange(i + 2, 1, 1, cols.length).setValues([cols.map((c, j) => c === 'id' || c === 'cree' ? String(ancien[j]) : valeurCellule_(c, o[c]))]);
+      // Une colonne absente de la demande garde sa valeur (ex. le fichier Drive d'un document).
+      f.getRange(i + 2, 1, 1, cols.length).setValues([cols.map((c, j) => c === 'id' || c === 'cree' || o[c] === undefined ? String(ancien[j]) : valeurCellule_(c, o[c]))]);
     } else {
-      o.id = Utilities.getUuid().slice(0, 13);
+      o.id = nouvelId_();
       o.cree = new Date().toISOString();
-      f.appendRow(cols.map(c => valeurCellule_(c, o[c])));
+      f.appendRow(ligne_(table, o));
     }
-  } finally { verrou.releaseLock(); }
+    oublierTable_(table);
+  });
   return toutLire();
 }
 function supprimer(table, id) {
-  if (!TABLES[table] || table === 'reglages') throw new Error('Table inconnue.');
-  const f = fichier_().getSheetByName(table);
-  const verrou = LockService.getScriptLock();
-  verrou.waitLock(20000);
-  try {
-    const n = f.getLastRow() - 1;
+  if (!MODIFIABLES[table]) throw new Error('Table inconnue.');
+  verrou_(() => {
+    const f = onglet_(table), n = f.getLastRow() - 1;
     if (n > 0) {
       const ids = f.getRange(2, 1, n, 1).getValues().map(l => String(l[0]));
       const i = ids.indexOf(String(id));
       if (i >= 0) f.deleteRow(i + 2);
     }
-  } finally { verrou.releaseLock(); }
+    oublierTable_(table);
+  });
   return toutLire();
 }
 function majReglages(valeurs) {
-  const f = fichier_().getSheetByName('reglages');
-  const verrou = LockService.getScriptLock();
-  verrou.waitLock(20000);
-  try {
-    const n = f.getLastRow() - 1;
+  verrou_(() => {
+    const f = onglet_('reglages'), n = f.getLastRow() - 1;
     const cles = n > 0 ? f.getRange(2, 1, n, 1).getValues().map(l => String(l[0])) : [];
+    const ajouts = [];
     Object.keys(valeurs || {}).forEach(k => {
       if (!Object.prototype.hasOwnProperty.call(REGLAGES_DEFAUT, k)) return;
       const v = String(valeurs[k] == null ? '' : valeurs[k]).slice(0, 500);
       const i = cles.indexOf(k);
       if (i >= 0) f.getRange(i + 2, 2).setValue(v);
-      else { f.appendRow([k, v]); cles.push(k); }
+      else ajouts.push([k, v]);
     });
-  } finally { verrou.releaseLock(); }
+    if (ajouts.length) f.getRange(f.getLastRow() + 1, 1, ajouts.length, 2).setValues(ajouts);
+    oublierTable_('reglages');
+  });
   return toutLire();
 }
 // Marque une échéance comme faite ; si elle se répète, la prochaine date est calculée.
 function marquerFait(id) {
-  const liste = lireTable_('echeances');
-  const e = liste.find(x => x.id === String(id));
-  if (!e) throw new Error('Échéance introuvable.');
+  const e = Object.assign({}, lireTable_('echeances').find(x => x.id === String(id)) || {});
+  if (!e.id) throw new Error('Échéance introuvable.');
   const mois = { mensuelle: 1, trimestrielle: 3, semestrielle: 6, annuelle: 12, '2ans': 24 }[e.repetition];
   if (mois && /^\d{4}-\d{2}-\d{2}$/.test(e.date)) {
     const d = new Date(e.date + 'T12:00:00');
@@ -425,7 +537,9 @@ function marquerFait(id) {
 }
 
 const API_ = { toutLire: toutLire, enregistrer: enregistrer, supprimer: supprimer, majReglages: majReglages, marquerFait: marquerFait,
-  appareils: appareils, deconnecterPartout: deconnecterPartout, documentLire: documentLire };
+  enregistrerRecurrente: enregistrerRecurrente, supprimerRecurrente: supprimerRecurrente,
+  ajouterDocuments: ajouterDocuments, supprimerDocument: supprimerDocument, documentLire: documentLire,
+  appareils: appareils, deconnecterPartout: deconnecterPartout };
 
 function doPost(e) {
   let rep;
@@ -445,5 +559,5 @@ function doPost(e) {
   return ContentService.createTextOutput(JSON.stringify(rep)).setMimeType(ContentService.MimeType.JSON);
 }
 
-// À lancer une fois dans l'éditeur du projet « serveur » pour donner les autorisations.
-function autoriser() { return fichier_().getUrl(); }
+// À lancer une fois dans l'éditeur du projet « serveur » pour donner les autorisations (fichier et Drive).
+function autoriser() { DriveApp.getFolderById(DOSSIER_DOCUMENTS).getName(); return fichier_().getUrl(); }

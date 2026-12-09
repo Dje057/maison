@@ -1,0 +1,54 @@
+# À lancer une seule fois (onglet Actions → « Connexion Google » → Run workflow) avec l'adresse copiée
+# après l'autorisation Google du compte djephx57. L'accès est gardé chiffré (clé APP_SECRET) dans le dépôt,
+# puis l'appli est mise en ligne.
+name: Connexion Google (une seule fois)
+
+on:
+  workflow_dispatch:
+    inputs:
+      adresse:
+        description: "Adresse copiée après l'autorisation Google (commence par http://localhost:8888)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  acces:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Masquer l'adresse dans les journaux
+        env:
+          ADRESSE: ${{ inputs.adresse }}
+        run: echo "::add-mask::$ADRESSE"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Échanger le code contre un accès Google (chiffré)
+        env:
+          ADRESSE: ${{ inputs.adresse }}
+          APP_SECRET: ${{ secrets.APP_SECRET }}
+        run: |
+          if [ ${#APP_SECRET} -lt 32 ]; then echo "Ajoutez d'abord le secret APP_SECRET (Settings → Secrets and variables → Actions)." >&2; exit 1; fi
+          node .github/outils/acces-google.js > "$RUNNER_TEMP/clasprc.json"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -a -pass env:APP_SECRET -in "$RUNNER_TEMP/clasprc.json" -out .github/acces-google.enc
+          rm -f "$RUNNER_TEMP/clasprc.json"
+
+      - name: Enregistrer l'accès chiffré dans le dépôt
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/acces-google.enc
+          git commit -m "Accès Google pour la mise en ligne (chiffré)"
+          git push
+
+  mise-en-ligne:
+    needs: acces
+    uses: ./.github/workflows/mise-en-ligne.yml
+    secrets: inherit
