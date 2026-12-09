@@ -94,6 +94,8 @@ function fauxGoogle(donnees, options) {
     Session: { getActiveUser() { return { getEmail() { return options.email || 'djephx57@gmail.com'; } }; } },
     Utilities: {
       Charset: { UTF_8: 'utf8' },
+      DigestAlgorithm: { SHA_256: 'sha256' },
+      computeDigest(alg, t) { return Array.from(crypto.createHash('sha256').update(typeof t === 'string' ? Buffer.from(t, 'utf8') : Buffer.from(Array.from(t, x => x & 255))).digest()).map(x => x > 127 ? x - 256 : x); },
       getUuid() { return crypto.randomUUID(); },
       formatDate(d, tz, fmt) {
         const p = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
@@ -124,6 +126,7 @@ function fauxGoogle(donnees, options) {
         return { getName() { return 'Maison – documents'; }, createFile(blob) { const id = 'drive-' + crypto.randomUUID().slice(0, 8); fichiersDrive[id] = { buf: blob.buf, mime: blob.getContentType(), nom: blob.nom }; return { getId() { return id; } }; } };
       }
     },
+    UrlFetchApp: { fetch(url, o) { (options.envois = options.envois || []).push({ url, o }); const c = options.codePush || 201; return { getResponseCode() { return c; }, getContentText() { return ''; } }; } },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput(s) { return { texte: s, setMimeType() { return this; } }; } },
     HtmlService: { createHtmlOutput(h) { return { html: h, setTitle() { return this; }, addMetaTag() { return this; } }; } }
   };

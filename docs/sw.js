@@ -4,6 +4,8 @@ self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim(
 self.addEventListener('push', function (e) {
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (er) { d = { texte: e.data ? e.data.text() : '' }; }
+  // Notification sans contenu = alerte immédiate du serveur : un nouvel appareil vient de se connecter.
+  if (!d.titre && !d.texte) d = { titre: '🔐 Nouvel appareil connecté', texte: 'Un appareil vient de se connecter à Maison. Si ce n\'est pas toi : Réglages → Appareils connectés.', vue: 'Reglages' };
   e.waitUntil(self.registration.showNotification(d.titre || 'Maison', {
     body: d.texte || '', icon: '/maison/icone-192.png?v=3', badge: '/maison/icone-192.png?v=3',
     data: { vue: d.vue || 'Accueil' }

@@ -151,6 +151,7 @@ function noterAppareil_(description) {
   const maintenant = Date.now(), a = liste[num];
   if (a && maintenant - a.dernier < 3600000) return;   // une écriture par heure au plus
   liste[num] = { appareil: String(description || 'Appareil inconnu').slice(0, 80), premier: a ? a.premier : maintenant, dernier: maintenant };
+  if (!a) { try { if (alerteImmediate_()) ecrireProp_('NOTIF_VU_APPAREILS', String(maintenant)); } catch (e) { console.error(e); } }
   const nums = Object.keys(liste).sort((x, y) => liste[y].dernier - liste[x].dernier);
   nums.slice(20).forEach(n => { delete liste[n]; });
   ecrireProp_('APPAREILS', JSON.stringify(liste));
@@ -160,6 +161,75 @@ function appareils() {
   return Object.keys(liste).filter(n => !/^robot-/.test(n)).map(n => ({ num: n, appareil: liste[n].appareil, premier: liste[n].premier, dernier: liste[n].dernier, moi: n === JETON_EN_COURS_.num }))
     .sort((a, b) => b.dernier - a.dernier);
 }
+// ---------- Alerte immédiate (nouvel appareil) : le serveur envoie lui-même une notification sans contenu ----------
+// Signature ES256 (courbe P-256) écrite ici, car Apps Script n'a pas d'outil pour la faire.
+const P256_ = {
+  p: BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'),
+  n: BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'),
+  gx: BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'),
+  gy: BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')
+};
+function modP_(a, m) { const r = a % m; return r < 0n ? r + m : r; }
+function invP_(a, m) {
+  let [x0, x1, r0, r1] = [0n, 1n, m, modP_(a, m)];
+  while (r1 !== 0n) { const q = r0 / r1; [r0, r1] = [r1, r0 - q * r1]; [x0, x1] = [x1, x0 - q * x1]; }
+  return modP_(x0, m);
+}
+function ajoutP_(A, B) {
+  const p = P256_.p;
+  if (!A) return B; if (!B) return A;
+  let l;
+  if (A[0] === B[0]) {
+    if (modP_(A[1] + B[1], p) === 0n) return null;
+    l = modP_((3n * A[0] * A[0] - 3n) * invP_(2n * A[1], p), p);
+  } else l = modP_((B[1] - A[1]) * invP_(B[0] - A[0], p), p);
+  const x = modP_(l * l - A[0] - B[0], p);
+  return [x, modP_(l * (A[0] - x) - A[1], p)];
+}
+function multP_(k, Pt) { let R = null, Q = Pt; while (k > 0n) { if (k & 1n) R = ajoutP_(R, Q); Q = ajoutP_(Q, Q); k >>= 1n; } return R; }
+function octetsVersGrand_(o) { let x = 0n; for (let i = 0; i < o.length; i++) x = (x << 8n) | BigInt(o[i] & 255); return x; }
+function grandVers32_(x) { const o = []; for (let i = 0; i < 32; i++) { o.unshift(Number(x & 255n)); x >>= 8n; } return o.map(b => b > 127 ? b - 256 : b); }
+function b64u_(v) { return Utilities.base64EncodeWebSafe(v).replace(/=+$/, ''); }
+function signerES256_(texte, cleB64) {
+  const n = P256_.n, d = octetsVersGrand_(Utilities.base64DecodeWebSafe(cleB64 + '==='.slice((cleB64.length + 3) % 4)));
+  const e = octetsVersGrand_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, texte, Utilities.Charset.UTF_8));
+  for (;;) {
+    // k aléatoire : 3 identifiants aléatoires (SecureRandom côté Google) passés dans SHA-256
+    const k = modP_(octetsVersGrand_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid() + Date.now(), Utilities.Charset.UTF_8)), n);
+    if (k === 0n) continue;
+    const R = multP_(k, [P256_.gx, P256_.gy]), rr = modP_(R[0], n);
+    if (rr === 0n) continue;
+    const ss = modP_(invP_(k, n) * (e + rr * d), n);
+    if (ss === 0n) continue;
+    return b64u_(grandVers32_(rr).concat(grandVers32_(ss)));
+  }
+}
+function secretsNotif_() {
+  const secrets = {}, f = fichier_().getSheetByName('secrets');
+  if (f && f.getLastRow() > 1) f.getRange(2, 1, f.getLastRow() - 1, 2).getValues().forEach(l => { secrets[String(l[0])] = String(l[1]); });
+  return secrets;
+}
+// Notification sans contenu à chaque téléphone abonné : le téléphone affiche « Nouvel appareil connecté ».
+function alerteImmediate_() {
+  const abos = abonnementsNotif_(); if (!abos.length) return false;
+  const sec = secretsNotif_(); if (!sec.vapidPrivee || !sec.vapidPublique) return false;
+  let ok = false; const perimes = [];
+  abos.forEach(a => {
+    try {
+      const aud = String(a.endpoint).match(/^https:\/\/[^/]+/)[0];
+      const corps = Utilities.base64EncodeWebSafe(JSON.stringify({ typ: 'JWT', alg: 'ES256' }), Utilities.Charset.UTF_8).replace(/=+$/, '') + '.' +
+        Utilities.base64EncodeWebSafe(JSON.stringify({ aud: aud, exp: Math.floor(Date.now() / 1000) + 43200, sub: 'mailto:djephx57@gmail.com' }), Utilities.Charset.UTF_8).replace(/=+$/, '');
+      const jwt = corps + '.' + signerES256_(corps, sec.vapidPrivee);
+      const rep = UrlFetchApp.fetch(a.endpoint, { method: 'post', muteHttpExceptions: true, payload: '',
+        headers: { Authorization: 'vapid t=' + jwt + ', k=' + sec.vapidPublique, TTL: '86400', Urgency: 'high' } });
+      const c = rep.getResponseCode();
+      if (c >= 200 && c < 300) ok = true; else if (c === 404 || c === 410) perimes.push(a.endpoint); else console.error('Push ' + c + ' ' + rep.getContentText().slice(0, 200));
+    } catch (e) { console.error(e); }
+  });
+  if (perimes.length) ecrireProp_('NOTIF_ABONNEMENTS', JSON.stringify(abonnementsNotif_().filter(a => perimes.indexOf(a.endpoint) < 0)));
+  return ok;
+}
+
 // ---------- Notifications (envoyées par le robot GitHub « Notifications Maison ») ----------
 const ROBOT_NOTIF_ = 'robot-notifications';
 function abonnementsNotif_() { try { return JSON.parse(proprietes_().NOTIF_ABONNEMENTS || '[]'); } catch (e) { return []; } }

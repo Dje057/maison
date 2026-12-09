@@ -270,4 +270,24 @@ test('notifications : abonnement, alerte nouvel appareil, réservé au robot', (
   assert.strictEqual(appel(robot, 'notificationsAEnvoyer', [true], 'Robot').resultat.abonnements.length, 0);
 });
 
+test('alerte immédiate : notification signée (ES256) envoyée une fois quand un nouvel appareil se connecte', () => {
+  const crypto = require('crypto');
+  const e = crypto.createECDH('prime256v1'); e.generateKeys();
+  const d = copie(); d.secrets = [['cle', 'valeur'], ['vapidPublique', e.getPublicKey().toString('base64url')], ['vapidPrivee', e.getPrivateKey().toString('base64url')]];
+  const opts = { proprietes: Object.assign({}, PROPS_REELLES) };
+  const g = fauxGoogle(d, opts);
+  const appel = (jeton, fn, args, appareil) => JSON.parse(g.api.doPost({ postData: { contents: JSON.stringify({ jeton, fn, args: args || [], appareil: appareil || 'iPhone · Safari' }) } }).texte);
+  const moi = g.api.creerJeton_('djephx57@gmail.com', 'monIphone1');
+  appel(moi, 'abonnerNotifications', [{ endpoint: 'https://web.push.apple.com/abc', keys: { p256dh: 'a', auth: 'b' } }, 'iPhone']);
+  const avant = (opts.envois || []).length;
+  const pirate = g.api.creerJeton_('djephx57@gmail.com', 'pirate42');
+  appel(pirate, 'toutLire', [], 'Windows · Chrome');
+  appel(pirate, 'toutLire', [], 'Windows · Chrome');
+  assert.strictEqual(opts.envois.length, avant + 1, 'une seule alerte');
+  const env = opts.envois[opts.envois.length - 1], jwt = env.o.headers.Authorization.match(/t=([^,]+)/)[1], [h, p, s] = jwt.split('.');
+  const cle = crypto.createPublicKey({ key: { kty: 'EC', crv: 'P-256', x: e.getPublicKey().subarray(1, 33).toString('base64url'), y: e.getPublicKey().subarray(33).toString('base64url') }, format: 'jwk' });
+  assert.ok(crypto.verify('sha256', Buffer.from(h + '.' + p), { key: cle, dsaEncoding: 'ieee-p1363' }, Buffer.from(s, 'base64url')), 'signature valide');
+  assert.strictEqual(JSON.parse(Buffer.from(p, 'base64url')).aud, 'https://web.push.apple.com');
+});
+
 console.log('\n' + n + ' tests réussis.');
