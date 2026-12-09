@@ -213,7 +213,12 @@ function lireTable_(nom) {
   if (n >= 1) {
     res = f.getRange(2, 1, n, cols.length).getValues().map(l => {
       const o = {};
-      cols.forEach((c, j) => { const v = l[j]; o[c] = NUMERIQUES[c] ? (v === '' || v === null ? null : Number(String(v).replace(',', '.'))) : String(v == null ? '' : v); });
+      cols.forEach((c, j) => {
+        const v = l[j];
+        // Une case que Google a transformée en vraie date est remise au format 2026-12-15.
+        if (v instanceof Date) { o[c] = Utilities.formatDate(v, 'Europe/Paris', 'yyyy-MM-dd'); return; }
+        o[c] = NUMERIQUES[c] ? (v === '' || v === null ? null : Number(String(v).replace(',', '.'))) : String(v == null ? '' : v);
+      });
       return o;
     }).filter(o => o[cols[0]]);
   }
