@@ -488,7 +488,18 @@
 
   // ---------- Calculs ----------
   function depensesAnnee(a) { return D.depenses.filter(function (x) { return String(x.date).slice(0, 4) === String(a); }); }
-  function recettesAnnee(a) { return D.recettes.filter(function (x) { return String(x.date).slice(0, 4) === String(a); }); }
+  // Salaire versé à partir du 20 du mois : il sert au mois suivant (payé avec un mois de décalage).
+  // On le range au 1er du mois suivant pour tous les calculs ; la vraie date de versement reste affichée.
+  function dateBudget(x) {
+    var d = String(x.date || '');
+    if (x.categorie !== 'salaire' || d.length < 10 || Number(d.slice(8, 10)) < 20) return d;
+    var y = Number(d.slice(0, 4)), m = Number(d.slice(5, 7)) + 1; if (m > 12) { m = 1; y++; }
+    return y + '-' + ('0' + m).slice(-2) + '-01';
+  }
+  function recettesBudget() {
+    return D.recettes.map(function (x) { var b = dateBudget(x); return b === x.date ? x : Object.assign({}, x, { date: b, verse: x.date }); });
+  }
+  function recettesAnnee(a) { return recettesBudget().filter(function (x) { return String(x.date).slice(0, 4) === String(a); }); }
   function totalMois(liste, ym) { return somme(liste.filter(function (x) { return String(x.date).slice(0, 7) === ym; })); }
   function estTempo(r) { return CHAMPS_TEMPO.some(function (c) { return r[c] != null && r[c] !== ''; }); }
   // Intervalles entre deux relevés du même type (un relevé Tempo ne se compare qu'à un autre relevé Tempo).
@@ -726,9 +737,9 @@
   }
   function ligneRecette(x) {
     var c = catRecette(x.categorie);
-    return '<div class="ligne' + (x.id === nouveauId ? ' nouveau' : '') + '" data-rec="' + h(x.id) + '"' + (String(x.date) > aujourdhui() ? ' style="opacity:.6"' : '') + '>' +
+    return '<div class="ligne' + (x.id === nouveauId ? ' nouveau' : '') + '" data-rec="' + h(x.id) + '"' + (String(x.verse || x.date) > aujourdhui() ? ' style="opacity:.6"' : '') + '>' +
       '<div class="ico" style="background:' + c.coul + '22">' + c.ico + '</div>' +
-      '<div class="milieu"><div class="titre">' + h(x.libelle || c.nom) + '</div><div class="detail">' + h(c.nom) + ' · ' + h(dateLongue(x.date)) + '</div></div>' +
+      '<div class="milieu"><div class="titre">' + h(x.libelle || c.nom) + '</div><div class="detail">' + h(c.nom) + ' · ' + (x.verse ? 'versé le ' + h(dateLongue(x.verse)) + ', compté en ' + h(nomMoisLong(String(x.date).slice(0, 7))) : h(dateLongue(x.date))) + '</div></div>' +
       '<div class="droite vert">+' + euros(x.montant) + (/^tmp-/.test(x.id) ? '<span class="petit">envoi…</span>' : '') + '</div></div>';
   }
   // Prochaines échéances : entretiens / contrats (2 mois) + prélèvements à venir (30 jours)
@@ -755,7 +766,7 @@
   // Ce qui reste dans le mois : recettes moins dépenses, au fil des prélèvements et des rentrées.
   function blocReste(mois) {
     var auj = aujourdhui();
-    var mv = D.recettes.filter(function (x) { return String(x.date).slice(0, 7) === mois; }).map(function (x) { return { date: x.date, lib: x.libelle || catRecette(x.categorie).nom, m: num(x.montant) }; })
+    var mv = recettesBudget().filter(function (x) { return String(x.date).slice(0, 7) === mois; }).map(function (x) { return { date: x.date, lib: (x.libelle || catRecette(x.categorie).nom) + (x.verse ? ' (versé le ' + Number(x.verse.slice(8, 10)) + ' ' + MOIS[Number(x.verse.slice(5, 7)) - 1] + ')' : ''), m: num(x.montant) }; })
       .concat(D.depenses.filter(function (x) { return String(x.date).slice(0, 7) === mois; }).map(function (x) { return { date: x.date, lib: x.libelle || categorie(x.categorie).nom, m: -num(x.montant) }; }))
       .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : b.m - a.m; });
     if (!mv.length) return '';
@@ -780,7 +791,7 @@
   }
   function vueAccueil() {
     var r = D.reglages, mois = moisCle(0), total = totalMois(D.depenses, mois), avant = totalMois(D.depenses, moisCle(-1));
-    var recMois = totalMois(D.recettes, mois);
+    var recMois = totalMois(recettesBudget(), mois);
     var aFaire = D.echeances.filter(function (x) { return !x.fait && x.date && joursAvant(x.date) <= 30; }).length;
     var retards = D.echeances.filter(function (x) { return !x.fait && x.date && joursAvant(x.date) < 0; }).length;
     var prochaines = prochainesEcheances(6);
@@ -980,9 +991,10 @@
     if (!moisCatRec) moisCatRec = moisCle(0);
     var total = somme(liste), dep = somme(depensesAnnee(a).filter(function (x) { return x.date <= aujourdhui(); }));
     var moisEcoules = a === new Date().getFullYear() ? new Date().getMonth() + 1 : 12;
-    var parMois = MOIS.map(function (_, i) { return totalMois(D.recettes, a + '-' + ('0' + (i + 1)).slice(-2)); });
+    var RB = recettesBudget();
+    var parMois = MOIS.map(function (_, i) { return totalMois(RB, a + '-' + ('0' + (i + 1)).slice(-2)); });
     el('vueRecettes').innerHTML =
-      '<h1>Recettes</h1><p class="sous">Salaires, allocations, remboursements…</p>' +
+      '<h1>Recettes</h1><p class="sous">Salaires, allocations, remboursements… Un salaire versé en fin de mois compte pour le mois suivant.</p>' +
       selecteurAnnee(a, 'anneer') +
       '<div class="tuiles deux"><div class="tuile"><div class="t">Total ' + a + '</div><div class="v vert">' + euros(total) + '</div></div>' +
       '<div class="tuile"><div class="t">Moyenne par mois</div><div class="v">' + euros(total / moisEcoules) + '</div></div>' +
@@ -990,7 +1002,7 @@
       '<div class="tuile"><div class="t">Solde ' + a + '</div><div class="v ' + (total - dep >= 0 ? 'vert' : 'rouge') + '">' + euros(total - dep) + '</div></div></div>' +
       '<div class="actions" style="margin-top:14px"><button type="button" class="btn principal" id="btnNouvelleRec">+ Recette</button><button type="button" class="btn" data-aller="RecettesMens">🔁 Mensuelles (' + (D.recurrentes || []).filter(function (r) { return r.actif !== 'non' && estRecetteMens(r); }).length + ')</button></div>' +
       '<h2>Par mois</h2><div class="carte">' + graphBarres(parMois, '#16a34a', function (v) { return euros(v, 0); }, MOIS.map(function (m) { return m.charAt(0).toUpperCase(); }), a === new Date().getFullYear() ? new Date().getMonth() : -1) + '</div>' +
-      blocCategories(D.recettes, catRecette, modeCatRec, moisCatRec, 'r', a) +
+      blocCategories(RB, catRecette, modeCatRec, moisCatRec, 'r', a) +
       (liste.length ? listeParMois(liste, ligneRecette, '+') : '<div class="vide" style="margin-top:16px">Aucune recette en ' + a + '.<br>Touchez « + Nouvelle recette » pour en ajouter une.</div>');
     var v = el('vueRecettes');
     v.querySelectorAll('[data-anneer]').forEach(function (b) { b.onclick = function () { anneeRec = Number(b.getAttribute('data-anneer')); if (modeCatRec === 'mois') moisCatRec = anneeRec === new Date().getFullYear() ? moisCle(0) : anneeRec + '-01'; dessiner(); }; });
