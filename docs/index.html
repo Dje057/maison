@@ -423,7 +423,7 @@
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (d.jeton) ecrire(K_JETON, d.jeton);   // connexion renouvelée par le serveur
-        if (d.connexion) { ecrire(K_JETON, null); montrerConnexion(); throw new Error('Reconnectez-vous.'); }
+        if (d.connexion) { ecrire(K_JETON, null); connexionAuto(); throw new Error('Reconnectez-vous.'); }
         if (d.erreur) throw new Error(d.erreur);
         return d.resultat;
       });
@@ -1437,6 +1437,16 @@
   function montrerConnexion() { el('appli').hidden = true; el('barre').hidden = true; el('ecranChargement').hidden = true; el('ecranConnexion').hidden = false; }
   function montrerAppli() { el('ecranConnexion').hidden = true; el('ecranChargement').hidden = true; el('appli').hidden = false; el('barre').hidden = false; }
   el('btnConnexion').onclick = function () { location.href = CONNEXION; };
+  // Pas encore connecté sur cet appareil : on part directement vers Google, sans écran intermédiaire.
+  // (Si on en revient sans jeton dans la minute, on montre le bouton pour éviter une boucle.)
+  function connexionAuto() {
+    var dernier = 0;
+    try { dernier = Number(sessionStorage.getItem('maisonEssai') || 0); } catch (e) {}
+    if (Date.now() - dernier < 60000) { montrerConnexion(); return; }
+    try { sessionStorage.setItem('maisonEssai', String(Date.now())); } catch (e) {}
+    el('ecranChargement').hidden = false;
+    location.replace(CONNEXION);
+  }
 
   function charger(forcer) {
     return appel('toutLire', forcer ? [true] : []).then(function (d) { if (!envoisEnCours) recevoir(d); donneesFraiches = true; if (!verrouActif()) montrerAppli(); })
@@ -1453,7 +1463,7 @@
     try { ecrire('maisonEmail', atob(hs.get('jeton').split('.')[0].replace(/-/g, '+').replace(/_/g, '/')).split('|')[0]); } catch (e) {}
     history.replaceState(null, '', location.pathname);
   }
-  if (!lire(K_JETON)) { montrerConnexion(); return; }
+  if (!lire(K_JETON)) { connexionAuto(); return; }
   try { D = JSON.parse(lire(K_DONNEES) || 'null'); if (D) completer(D); } catch (e) { D = null; }
   if (lire('maisonVerrou')) { montrerVerrou(); charger(); setTimeout(surveillerAppareils, 4000); return; }
   // Les données de la dernière visite s'affichent tout de suite ; la mise à jour arrive ensuite.
