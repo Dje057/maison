@@ -698,6 +698,12 @@
       '<div class="milieu"><div class="titre">' + h(x.libelle || c.nom) + '</div><div class="detail">' + c.ico + ' Prélèvement · ' + h(c.nom) + '</div></div>' +
       '<div class="droite">' + euros(x.montant) + '<span class="petit">' + (j === 0 ? "aujourd'hui" : 'dans ' + j + ' j') + '</span></div></div>';
   }
+  function ligneRecetteAVenir(x) {
+    var c = catRecette(x.categorie), j = joursAvant(x.date);
+    return '<div class="ligne" data-rec="' + h(x.id) + '">' + blocDate(x.date) +
+      '<div class="milieu"><div class="titre">' + h(x.libelle || c.nom) + '</div><div class="detail">' + c.ico + ' Recette · ' + h(c.nom) + '</div></div>' +
+      '<div class="droite" style="color:#16a34a">+' + euros(x.montant) + '<span class="petit">' + (j === 0 ? "aujourd'hui" : 'dans ' + j + ' j') + '</span></div></div>';
+  }
   function ligneDepense(x) {
     var c = categorie(x.categorie), aVenir = String(x.date) > aujourdhui();
     return '<div class="ligne' + (x.id === nouveauId ? ' nouveau' : '') + '" data-dep="' + h(x.id) + '"' + (aVenir ? ' style="opacity:.6"' : '') + '>' +
@@ -718,9 +724,10 @@
     var ech = echeancesTriees().filter(function (x) { return !x.fait && x.date && joursAvant(x.date) <= 60; }).map(function (x) { return { date: x.date, html: ligneEcheance(x) }; });
     var prel = D.depenses.filter(function (x) { return x.date >= auj && x.date <= dans30; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })
       .map(function (x) { return { date: x.date, html: lignePrelevement(x) }; });
-    // Les entretiens et contrats sont toujours montrés ; les prélèvements complètent la liste.
-    if (max) prel = prel.slice(0, Math.max(3, max - ech.length));
-    return ech.concat(prel).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    var rec = D.recettes.filter(function (x) { return x.date >= auj && x.date <= dans30; }).map(function (x) { return { date: x.date, html: ligneRecetteAVenir(x) }; });
+    // Les entretiens, contrats et recettes sont toujours montrés ; les prélèvements complètent la liste.
+    if (max) prel = prel.slice(0, Math.max(3, max - ech.length - rec.length));
+    return ech.concat(rec, prel).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
   }
   function carteCredit(type) {
     var cr = infoCredit(type);
