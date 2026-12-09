@@ -37,6 +37,9 @@ const REGLAGES_DEFAUT = {
   prixBleuHP: '0.1609', prixBleuHC: '0.1296',
   prixBlancHP: '0.1894', prixBlancHC: '0.1486',
   prixRougeHP: '0.7562', prixRougeHC: '0.1568',
+  // Banque : découvert autorisé (en €, positif) et soldes de départ saisis par mois (JSON { "2027-01": -250 })
+  decouvertAutorise: '',
+  soldesDepart: '{}',
   prixElec: '0.1662',   // prix moyen TTC hors abonnement (facture UEM 2025-2026), pour les anciens relevés sans couleurs
   prixGaz: '0.1053',    // € TTC par kWh, hors abonnement (facture Engie du 08/02/2026)
   prixEau: '3.22',      // € TTC par m³, hors abonnement (factures Veolia avril et octobre 2026)
@@ -754,7 +757,7 @@ function majReglages(valeurs) {
     const ajouts = [];
     Object.keys(valeurs || {}).forEach(k => {
       if (!Object.prototype.hasOwnProperty.call(REGLAGES_DEFAUT, k)) return;
-      const v = String(valeurs[k] == null ? '' : valeurs[k]).slice(0, 500);
+      const v = String(valeurs[k] == null ? '' : valeurs[k]).slice(0, 4000);
       const i = cles.indexOf(k);
       if (i >= 0) f.getRange(i + 2, 2).setValue(v);
       else ajouts.push([k, v]);
