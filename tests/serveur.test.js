@@ -18,7 +18,8 @@ const base = fs.existsSync(FICHIER) ? JSON.parse(fs.readFileSync(FICHIER, 'utf8'
 const DOCS_TEST = [['id', 'nom', 'energie', 'type', 'date', 'montant', 'fichier', 'apercu', 'cree'],
   ['doc-uem', 'Échéancier UEM 2026-2027', 'elec', 'echeancier', '2026-12-08', '', '1a_terxd9_NRHuaHrHs3j8ly-aP2419zT', '1Cic1Z_5jiKFsUnU5dQTy9OkVNkeEIyDR', '2026-12-09']]
   .concat(Array.from({ length: 10 }, (_, i) => ['doc-' + i, 'Facture test ' + i, 'gaz', 'facture', '2026-0' + (i % 9 + 1) + '-01', '', 'f' + i, '', '2026-12-09']));
-const copie = () => { const d = JSON.parse(JSON.stringify(base)); d.documents = JSON.parse(JSON.stringify(DOCS_TEST)); return d; };
+const RELEVES_TEST = JSON.parse(fs.readFileSync(path.join(__dirname, 'releves-test.json'), 'utf8'));
+const copie = () => { const d = JSON.parse(JSON.stringify(base)); d.documents = JSON.parse(JSON.stringify(DOCS_TEST)); if (!d.releves || d.releves.length < 2) d.releves = JSON.parse(JSON.stringify(RELEVES_TEST)); return d; };
 const AUJ = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date());
 let n = 0;
 function test(nom, fn) { fn(); n++; console.log('✓ ' + nom); }

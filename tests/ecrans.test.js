@@ -12,6 +12,12 @@ const DOSSIER = path.join(__dirname, '..', 'docs');
 const CAPTURES = process.env.CAPTURES || '';
 const FICHIER = path.join(__dirname, 'donnees-test.json');
 const donnees = JSON.parse(fs.readFileSync(FICHIER, 'utf8'));
+// Relevés et documents de test (le serveur ne les recopie plus lui-même).
+if (!donnees.releves || donnees.releves.length < 2) donnees.releves = JSON.parse(fs.readFileSync(path.join(__dirname, 'releves-test.json'), 'utf8'));
+if (!donnees.documents || donnees.documents.length < 2) donnees.documents = [['id', 'nom', 'energie', 'type', 'date', 'montant', 'fichier', 'apercu', 'cree'],
+  ['doc-uem', 'Échéancier UEM 2026-2027', 'elec', 'echeancier', '2026-12-08', '', '1a_terxd9_NRHuaHrHs3j8ly-aP2419zT', '', '2026-12-09'],
+  ['doc-engie', 'Facture annuelle Engie 2026', 'gaz', 'facture', '2026-02-08', '-271,24 € (remboursé)', 'f-engie', '', '2026-12-09'],
+  ['doc-eau', 'Facture Veolia eau oct. 2026', 'eau', 'facture', '2026-10-01', '164,68 €', 'f-eau', '', '2026-12-09']];
 const g = fauxGoogle(donnees, { proprietes: {},
   drive: { '1a_terxd9_NRHuaHrHs3j8ly-aP2419zT': { buf: Buffer.from('%PDF-1.4 essai'), mime: 'application/pdf', nom: 'uem.pdf' } } });
 const jeton = g.api.creerJeton_('djephx57@gmail.com');
