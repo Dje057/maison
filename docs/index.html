@@ -1847,10 +1847,15 @@
   function empreinte(t) { var x = 0; for (var i = 0; i < t.length; i++) x = (x * 31 + t.charCodeAt(i)) | 0; return String(x); }
   function verifierVersion() {
     if (!window.fetch) return;
-    fetch('/maison/index.html?v=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : null; }).then(function (t) {
+    // Demande seulement l'étiquette de version (ETag) de la page, sans la télécharger : quasi instantané.
+    fetch('/maison/index.html?v=' + Date.now(), { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+      var tag = r.ok && (r.headers.get('etag') || r.headers.get('last-modified'));
+      if (tag) return tag;
+      return fetch('/maison/index.html?v=' + Date.now(), { cache: 'no-store' }).then(function (r2) { return r2.ok ? r2.text() : null; });
+    }).then(function (t) {
       if (!t) return;
-      var e = empreinte(t), avant = lire('maisonVersion');
-      ecrire('maisonVersion', e);
+      var e = empreinte(t), avant = lire('maisonVersion2');
+      ecrire('maisonVersion2', e);
       if (avant && avant !== e && !envoisEnCours && location.search.indexOf('v=' + e) < 0) {
         // Adresse neuve (?v=…) : le téléphone ne peut pas reprendre l'ancienne page gardée en mémoire.
         location.replace(location.pathname + '?v=' + e + location.hash);
