@@ -1359,12 +1359,20 @@
       '<div class="ligne" id="btnAppareils"><div class="ico" style="background:#0e749022">📱</div><div class="milieu"><div class="titre">Appareils connectés</div><div class="detail">Voir qui a ouvert l\'appli</div></div></div>' +
       '<div class="ligne" id="btnPartout"><div class="ico" style="background:#e11d4822">⛔</div><div class="milieu"><div class="titre">Déconnecter tous les appareils</div><div class="detail">En cas de doute ou de téléphone perdu</div></div></div></div>' +
       '<p class="synchro">Maison · données dans le Google Drive de djephx57</p>';
+    ['debutAnneeGaz', 'debutAnneeElec', 'debutAnneeEau'].forEach(function (k) {
+      el('rg_' + k).addEventListener('input', function (ev) {
+        var c = this.value.replace(/\D/g, '').slice(0, 4);
+        if (ev.inputType && ev.inputType.indexOf('delete') === 0) return;
+        this.value = c.length > 2 ? c.slice(0, 2) + '/' + c.slice(2) : c;
+      });
+    });
     el('btnSauver').onclick = function () {
       var v = {}, nums = ['decouvertAutorise', 'seuilOrange', 'prixElec', 'prixGaz', 'prixEau', 'coefGaz', 'prixBleuHP', 'prixBleuHC', 'prixBlancHP', 'prixBlancHC', 'prixRougeHP', 'prixRougeHC'];
       ['prenom', 'nom', 'adresse', 'lienDrive'].concat(nums).forEach(function (k) { v[k] = el('rg_' + k).value.trim(); if (nums.indexOf(k) >= 0) v[k] = v[k].replace(/\s/g, '').replace(',', '.'); });
       var mauvais = '';
       ['debutAnneeGaz', 'debutAnneeElec', 'debutAnneeEau'].forEach(function (k) {
-        var m = /^(\d{1,2})\s*[\/.-]\s*(\d{1,2})$/.exec(el('rg_' + k).value.trim());
+        var t = el('rg_' + k).value.trim();
+        var m = /^(\d{1,2})\s*[\/.\- ]\s*(\d{1,2})$/.exec(t) || /^(\d{1,2})(\d{2})$/.exec(t);
         if (!m || Number(m[2]) > 12 || Number(m[1]) > 31) mauvais = 'Date de début : écrivez jour/mois, ex. 09/02';
         else v[k] = ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
       });
