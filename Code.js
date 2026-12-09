@@ -146,7 +146,7 @@ function ecrireProp_(k, v) {
 // ---------- Appareils connectés ----------
 // Chaque appareil connecté est noté (première et dernière utilisation) pour pouvoir repérer un inconnu.
 function noterAppareil_(description) {
-  const num = JETON_EN_COURS_.num; if (!num) return;
+  const num = JETON_EN_COURS_.num; if (!num || /^robot-/.test(num)) return;
   let liste = {}; try { liste = JSON.parse(proprietes_().APPAREILS || '{}'); } catch (e) { liste = {}; }
   const maintenant = Date.now(), a = liste[num];
   if (a && maintenant - a.dernier < 3600000) return;   // une écriture par heure au plus
@@ -157,8 +157,83 @@ function noterAppareil_(description) {
 }
 function appareils() {
   let liste = {}; try { liste = JSON.parse(proprietes_().APPAREILS || '{}'); } catch (e) { liste = {}; }
-  return Object.keys(liste).map(n => ({ num: n, appareil: liste[n].appareil, premier: liste[n].premier, dernier: liste[n].dernier, moi: n === JETON_EN_COURS_.num }))
+  return Object.keys(liste).filter(n => !/^robot-/.test(n)).map(n => ({ num: n, appareil: liste[n].appareil, premier: liste[n].premier, dernier: liste[n].dernier, moi: n === JETON_EN_COURS_.num }))
     .sort((a, b) => b.dernier - a.dernier);
+}
+// ---------- Notifications (envoyées par le robot GitHub « Notifications Maison ») ----------
+const ROBOT_NOTIF_ = 'robot-notifications';
+function abonnementsNotif_() { try { return JSON.parse(proprietes_().NOTIF_ABONNEMENTS || '[]'); } catch (e) { return []; } }
+function abonnerNotifications(abo, appareil) {
+  if (!abo || !/^https:\/\//.test(String(abo.endpoint || '')) || !abo.keys || !abo.keys.p256dh || !abo.keys.auth) throw new Error('Abonnement aux notifications invalide.');
+  let fait = 0;
+  verrou_(() => {
+    PROPS_.v = null;
+    const l = abonnementsNotif_().filter(a => a.endpoint !== abo.endpoint);
+    l.push({ endpoint: String(abo.endpoint), keys: { p256dh: String(abo.keys.p256dh), auth: String(abo.keys.auth) }, appareil: String(appareil || '').slice(0, 60), num: JETON_EN_COURS_.num || '', cree: Date.now() });
+    ecrireProp_('NOTIF_ABONNEMENTS', JSON.stringify(l.slice(-10)));
+    fait = l.length;
+  });
+  return { abonnes: fait };
+}
+function desabonnerNotifications(endpoint) {
+  verrou_(() => { PROPS_.v = null; ecrireProp_('NOTIF_ABONNEMENTS', JSON.stringify(abonnementsNotif_().filter(a => a.endpoint !== String(endpoint)))); });
+  return { fait: true };
+}
+function plusJours_(iso, n) { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function dateFr_(iso) { const m = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre']; return Number(iso.slice(8, 10)) + ' ' + m[Number(iso.slice(5, 7)) - 1]; }
+function messagesDuJour_(jour) {
+  const msgs = [], j7 = plusJours_(jour, 7);
+  lireTable_('echeances').forEach(x => {
+    if (x.fait || !x.date) return;
+    if (x.date === j7) msgs.push({ titre: '📅 Dans 7 jours', texte: (x.titre || 'Échéance') + ' — le ' + dateFr_(x.date), vue: 'Echeances' });
+    if (x.date === jour) msgs.push({ titre: '📅 Aujourd\'hui', texte: x.titre || 'Échéance', vue: 'Echeances' });
+  });
+  // Carnet auto : entretiens et contrôles à date (tous les N mois depuis la dernière fois)
+  const auto = lireAuto_(), vehs = {};
+  auto.filter(a => a.kind === 'veh').forEach(v => { vehs[v.id] = v.name || v.nom || v.plate || 'Véhicule'; });
+  auto.filter(a => a.kind === 'rem' && Number(a.everyMonths) > 0 && a.lastDate).forEach(a => {
+    const d = new Date(String(a.lastDate).slice(0, 10) + 'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() + Number(a.everyMonths));
+    const ech = d.toISOString().slice(0, 10), v = vehs[a.vid] || 'Véhicule';
+    if (ech === j7) msgs.push({ titre: '🚐 ' + v + ' : dans 7 jours', texte: a.label + ' — avant le ' + dateFr_(ech), vue: 'Auto' });
+    if (ech === jour) msgs.push({ titre: '🚐 ' + v + ' : aujourd\'hui', texte: a.label, vue: 'Auto' });
+  });
+  auto.filter(a => a.kind === 'rem' && a.dueDate).forEach(a => {
+    const ech = String(a.dueDate).slice(0, 10), v = vehs[a.vid] || 'Véhicule';
+    if (ech === j7) msgs.push({ titre: '🚐 ' + v + ' : dans 7 jours', texte: a.label + ' — avant le ' + dateFr_(ech), vue: 'Auto' });
+    if (ech === jour) msgs.push({ titre: '🚐 ' + v + ' : aujourd\'hui', texte: a.label, vue: 'Auto' });
+  });
+  // Dernier jour du mois : penser à tout rentrer
+  if (plusJours_(jour, 1).slice(8, 10) === '01') {
+    msgs.push({ titre: '🧾 Fin du mois', texte: 'Pense à rentrer tes dépenses, recettes et prélèvements de ' + dateFr_(jour).split(' ')[1] + '.', vue: 'Accueil' });
+  }
+  return msgs;
+}
+// Appelé toutes les 15 minutes par le robot : alertes de sécurité tout de suite, rappels du jour une fois, à partir de midi.
+function notificationsAEnvoyer(test) {
+  if (JETON_EN_COURS_.num !== ROBOT_NOTIF_) throw new Error('Réservé au robot des notifications.');
+  const jour = aujourdhui_(), heure = Number(Utilities.formatDate(new Date(), 'Europe/Paris', 'H'));
+  const p = proprietes_(), msgs = [];
+  if (test) msgs.push({ titre: '🔔 Maison', texte: 'Les notifications fonctionnent sur cet appareil.', vue: 'Accueil' });
+  // Sécurité : nouvel appareil connecté depuis la dernière vérification
+  const vu = Number(p.NOTIF_VU_APPAREILS || 0), maintenant = Date.now();
+  if (vu) appareils().filter(a => a.premier > vu && !/^robot-/.test(a.num)).forEach(a => {
+    msgs.push({ titre: '🔐 Nouvel appareil connecté', texte: a.appareil + ' à ' + Utilities.formatDate(new Date(a.premier), 'Europe/Paris', 'HH:mm') + '. Si ce n\'est pas toi : Réglages → Appareils connectés.', vue: 'Reglages' });
+  });
+  ecrireProp_('NOTIF_VU_APPAREILS', String(maintenant));
+  if (heure >= 12 && p.NOTIF_JOUR !== jour) {
+    messagesDuJour_(jour).forEach(m => msgs.push(m));
+    ecrireProp_('NOTIF_JOUR', jour);
+  }
+  const secrets = {};
+  const f = fichier_().getSheetByName('secrets');
+  if (f && f.getLastRow() > 1) f.getRange(2, 1, f.getLastRow() - 1, 2).getValues().forEach(l => { secrets[String(l[0])] = String(l[1]); });
+  return { messages: msgs, abonnements: msgs.length ? abonnementsNotif_() : [], vapid: msgs.length ? { publique: secrets.vapidPublique, privee: secrets.vapidPrivee } : null };
+}
+function retirerAbonnements(endpoints) {
+  if (JETON_EN_COURS_.num !== ROBOT_NOTIF_) throw new Error('Réservé au robot des notifications.');
+  const l = [].concat(endpoints || []).map(String);
+  verrou_(() => { PROPS_.v = null; ecrireProp_('NOTIF_ABONNEMENTS', JSON.stringify(abonnementsNotif_().filter(a => l.indexOf(a.endpoint) < 0))); });
+  return { fait: true };
 }
 function deconnecterAppareil(num) {
   num = String(num || '');
@@ -668,7 +743,8 @@ const API_ = { toutLire: toutLire, enregistrer: enregistrer, supprimer: supprime
   enregistrerRecurrente: enregistrerRecurrente, supprimerRecurrente: supprimerRecurrente,
   enregistrerAuto: enregistrerAuto, supprimerAuto: supprimerAuto,
   ajouterDocuments: ajouterDocuments, supprimerDocument: supprimerDocument, documentLire: documentLire,
-  appareils: appareils, deconnecterAppareil: deconnecterAppareil, deconnecterPartout: deconnecterPartout };
+  appareils: appareils, deconnecterAppareil: deconnecterAppareil, deconnecterPartout: deconnecterPartout,
+  abonnerNotifications: abonnerNotifications, desabonnerNotifications: desabonnerNotifications, notificationsAEnvoyer: notificationsAEnvoyer, retirerAbonnements: retirerAbonnements };
 
 function doPost(e) {
   let rep;

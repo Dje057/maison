@@ -97,6 +97,9 @@ function fauxGoogle(donnees, options) {
       getUuid() { return crypto.randomUUID(); },
       formatDate(d, tz, fmt) {
         const p = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+        const hm = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
+        if (fmt === 'H') return String(Number(hm.slice(0, 2)));
+        if (fmt === 'HH:mm') return hm;
         if (fmt !== 'yyyy-MM-dd') throw new Error('format non géré');
         return p;
       },
@@ -130,7 +133,7 @@ function fauxGoogle(donnees, options) {
     '\nthis.__api = { toutLire, enregistrer, supprimer, majReglages, marquerFait, enregistrerRecurrente, supprimerRecurrente, ajouterDocuments, supprimerDocument, documentLire, enregistrerAuto, supprimerAuto, doPost, doGet, creerJeton_, verifierJeton_ };', ctx);
   // Chaque appel du vrai serveur est une nouvelle exécution : on vide les caches entre deux appels.
   const api = {};
-  Object.keys(ctx.__api).forEach(k => { api[k] = function () { vm.runInContext('CACHE_.ss=null;CACHE_.onglets=null;CACHE_.tables=null;PROPS_.v=null;', ctx); return ctx.__api[k].apply(null, arguments); }; });
+  Object.keys(ctx.__api).forEach(k => { api[k] = function () { vm.runInContext('CACHE_.ss=null;CACHE_.onglets=null;CACHE_.tables=null;CACHE_.feuilles=null;PROPS_.v=null;', ctx); return ctx.__api[k].apply(null, arguments); }; });
   return { api, classeur, proprietes, fichiersDrive, compteur, ctx, cache };
 }
 module.exports = { fauxGoogle };

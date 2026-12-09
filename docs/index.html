@@ -400,6 +400,28 @@
     if (document.hidden) cacheDepuis = Date.now();
     else if (cacheDepuis && Date.now() - cacheDepuis > 60000) { donneesFraiches = false; montrerVerrou(); }
   });
+  // ---------- Notifications ----------
+  var VAPID_PUBLIQUE = 'BB3dmyRfsN0TjuOrc1UqtDODZfAL6GXmX7Cs-b5K1naLlGyN-QZxztHjpizcZif7kU6fL0nE8JH6GqM_Arx-OBU';
+  function notifPossible() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+  function notifActives() { return notifPossible() && Notification.permission === 'granted' && lire('maisonNotif') === 'oui'; }
+  function cleOctets(b) { var s = atob(b.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b.length + 3) % 4)), o = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) o[i] = s.charCodeAt(i); return o; }
+  function activerNotifications() {
+    if (!notifPossible()) return Promise.reject(new Error('Ajoute d\'abord l\'appli sur l\'écran d\'accueil (iOS 16.4 ou plus récent).'));
+    return Notification.requestPermission().then(function (p) {
+      if (p !== 'granted') throw new Error('Notifications refusées. Réglages de l\'iPhone → Notifications → Maison pour les autoriser.');
+      return navigator.serviceWorker.register('/maison/sw.js', { scope: '/maison/' });
+    }).then(function () { return navigator.serviceWorker.ready; })
+      .then(function (reg) { return reg.pushManager.getSubscription().then(function (s) { return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: cleOctets(VAPID_PUBLIQUE) }); }); })
+      .then(function (abo) { return appel('abonnerNotifications', [abo.toJSON(), nomAppareil()]); })
+      .then(function () { ecrire('maisonNotif', 'oui'); });
+  }
+  function desactiverNotifications() {
+    ecrire('maisonNotif', null);
+    if (!notifPossible()) return Promise.resolve();
+    return navigator.serviceWorker.getRegistration('/maison/').then(function (reg) { return reg && reg.pushManager.getSubscription(); })
+      .then(function (abo) { if (abo) { var ep = abo.endpoint; return abo.unsubscribe().then(function () { return appel('desabonnerNotifications', [ep]); }); } });
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.vue && VUES.indexOf(e.data.vue) >= 0) { vue = e.data.vue; dessiner(); } });
   function dateHeure(ms) { var d = new Date(Number(ms)); return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
   function formAppareils() {
     ouvrir('<h3>Appareils connectés</h3><div id="listeAppareils"><div class="roue"></div></div>');
@@ -813,6 +835,7 @@
       '<div class="stat" data-aller="Echeances"><div class="t">À faire</div><div class="v">' + aFaire + (retards ? ' <small style="font-size:12px">(' + retards + ' en retard)</small>' : '') + '</div></div>' +
       '</div></div>' +
       (!lire('maisonVerrou') && window.PublicKeyCredential ? '<div class="carte" id="rappelFaceId" style="margin-top:14px;display:flex;gap:12px;align-items:center;cursor:pointer;border:2px solid #16a34a"><div style="font-size:28px">🔒</div><div style="flex:1"><b>Protège l\'appli avec Face ID</b><div class="petit">Sans ton visage (ou le code de l\'iPhone), personne ne peut l\'ouvrir. Toucher pour activer.</div></div></div>' : '') +
+      (notifPossible() && !notifActives() && !lire('maisonNotifNon') ? '<div class="carte" id="rappelNotif" style="margin-top:14px;display:flex;gap:12px;align-items:center;cursor:pointer;border:2px solid #7c3aed"><div style="font-size:28px">🔔</div><div style="flex:1"><b>Activer les notifications</b><div class="petit">Échéances, Vito, fin de mois et alerte si un autre appareil se connecte. Toucher pour activer.</div></div></div>' : '') +
       '<div class="tuiles deux"><div class="tuile" data-aller="Recettes"><div class="t">Recettes de ' + MOIS_LONGS[new Date().getMonth()] + '</div><div class="v vert">' + euros(recMois) + '</div></div>' +
       '<div class="tuile" data-aller="Recettes"><div class="t">Solde du mois</div><div class="v ' + (recMois - total >= 0 ? 'vert' : 'rouge') + '">' + euros(recMois - total) + '</div></div></div>' +
       '<div class="carte maisonCarte" style="margin-top:16px"><div class="ciel">' + MAISON_SVG + '</div>' +
@@ -831,6 +854,10 @@
       '<h2>Prochaines échéances <span class="lien" data-aller="Echeances">Tout voir ›</span></h2>' +
       (prochaines.length ? '<div class="liste">' + prochaines.map(function (x) { return x.html; }).join('') + '</div>' : '<div class="vide">Rien de prévu dans les 2 mois.</div>') +
       blocReste(mois);
+    if (el('rappelNotif')) el('rappelNotif').onclick = function () {
+      message('Activation…');
+      activerNotifications().then(function () { dessiner(); message('Notifications activées'); }).catch(function (e) { alert(e.message); });
+    };
     if (el('rappelFaceId')) el('rappelFaceId').onclick = function () {
       activerFaceId().then(function () { dessiner(); message('Verrouillage Face ID activé'); }).catch(function () { message('Activation annulée'); });
     };
@@ -1217,6 +1244,7 @@
       '<div class="ligne" id="btnDeconnexion"><div class="ico" style="background:#e11d4822">🚪</div><div class="milieu"><div class="titre">Se déconnecter</div><div class="detail">' + h(lire('maisonEmail') || '') + '</div></div></div></div>' +
       '<h2>Sécurité</h2><div class="liste">' +
       '<div class="ligne" id="btnFaceId"><div class="ico" style="background:#16a34a22">🔒</div><div class="milieu"><div class="titre">Verrouillage Face ID</div><div class="detail">' + (lire('maisonVerrou') ? 'Activé sur cet appareil · toucher pour désactiver' : 'Désactivé · toucher pour activer') + '</div></div></div>' +
+      '<div class="ligne" id="btnNotif"><div class="ico" style="background:#7c3aed22">🔔</div><div class="milieu"><div class="titre">Notifications</div><div class="detail">' + (notifActives() ? 'Activées sur cet appareil · toucher pour désactiver' : 'Désactivées · toucher pour activer') + '</div></div></div>' +
       '<div class="ligne" id="btnAppareils"><div class="ico" style="background:#0e749022">📱</div><div class="milieu"><div class="titre">Appareils connectés</div><div class="detail">Voir qui a ouvert l\'appli</div></div></div>' +
       '<div class="ligne" id="btnPartout"><div class="ico" style="background:#e11d4822">⛔</div><div class="milieu"><div class="titre">Déconnecter tous les appareils</div><div class="detail">En cas de doute ou de téléphone perdu</div></div></div></div>' +
       '<p class="synchro">Maison · données dans le Google Drive de djephx57</p>';
@@ -1245,6 +1273,11 @@
       });
     };
     el('btnAppareils').onclick = formAppareils;
+    el('btnNotif').onclick = function () {
+      if (notifActives()) { desactiverNotifications().then(function () { dessiner(); message('Notifications désactivées'); }).catch(function (e) { message(e.message); }); return; }
+      message('Activation…');
+      activerNotifications().then(function () { dessiner(); message('Notifications activées'); }).catch(function (e) { alert(e.message); });
+    };
     el('btnPartout').onclick = function () {
       if (!confirm('Déconnecter TOUS les appareils, y compris celui-ci ?\nIl faudra se reconnecter avec Google.')) return;
       appel('deconnecterPartout', []).then(function () { ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonVerrou', null); location.reload(); })
@@ -1801,6 +1834,8 @@
   }
 
   var hs = new URLSearchParams(location.hash.slice(1));
+  // Ouverture depuis une notification : aller directement au bon écran.
+  if (hs.get('vue') && VUES.indexOf(hs.get('vue')) >= 0) { vue = hs.get('vue'); if (!hs.get('jeton')) history.replaceState(null, '', location.pathname + location.search); }
   if (hs.get('jeton')) {
     ecrire(K_JETON, hs.get('jeton'));
     try { ecrire('maisonEmail', atob(hs.get('jeton').split('.')[0].replace(/-/g, '+').replace(/_/g, '/')).split('|')[0]); } catch (e) {}

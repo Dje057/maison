@@ -1,0 +1,36 @@
+# Notifications Maison : toutes les 15 minutes, le robot envoie les alertes de sécurité,
+# et une fois par jour (à partir de midi) les rappels d'échéances, du Vito et de fin de mois.
+name: Notifications Maison
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/test-notification.txt'
+
+concurrency:
+  group: notifications
+  cancel-in-progress: false
+
+jobs:
+  envoyer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/outils
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Outil d'envoi
+        run: cd .github/outils && npm install --no-save --no-audit --no-fund web-push@3.6.7
+      - name: Envoyer
+        env:
+          APP_SECRET: ${{ secrets.APP_SECRET }}
+          DEPLOIEMENT_SERVEUR: AKfycbwKBUaIgl9SB-Law9vEvobqbCq1VeddwHHMadYpzigK6CwSHiJXNMJdbcFQ8I-ISk1y
+          TEST: ${{ github.event_name == 'schedule' && 'non' || 'oui' }}
+        run: node .github/outils/notifications.js

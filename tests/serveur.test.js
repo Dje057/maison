@@ -249,4 +249,25 @@ test('déconnecter un seul appareil : son jeton est refusé, les autres marchent
   assert.ok(!ra.connexion && !ra.erreur, 'A marche encore');
 });
 
+test('notifications : abonnement, alerte nouvel appareil, réservé au robot', () => {
+  const g = fauxGoogle(copie(), { proprietes: PROPS_REELLES });
+  const moi = g.api.creerJeton_('djephx57@gmail.com', 'monIphone123'), robot = g.api.creerJeton_('djephx57@gmail.com', 'robot-notifications');
+  const appel = (jeton, fn, args, appareil) => JSON.parse(g.api.doPost({ postData: { contents: JSON.stringify({ jeton, fn, args: args || [], appareil: appareil || 'iPhone · Safari' }) } }).texte);
+  const abo = { endpoint: 'https://web.push.apple.com/abc', keys: { p256dh: 'cle', auth: 'auth' } };
+  assert.strictEqual(appel(moi, 'abonnerNotifications', [abo, 'iPhone · Safari']).resultat.abonnes, 1);
+  assert.ok(/robot/.test(appel(moi, 'notificationsAEnvoyer', [false]).erreur || ''), 'refusé hors robot');
+  let r = appel(robot, 'notificationsAEnvoyer', [true], 'Robot').resultat;
+  assert.ok(r.messages.some(m => /fonctionnent/.test(m.texte)), 'message de test');
+  assert.strictEqual(r.abonnements.length, 1);
+  assert.ok(!JSON.stringify(appel(moi, 'appareils').resultat).includes('robot'), 'robot caché');
+  const autre = g.api.creerJeton_('djephx57@gmail.com', 'inconnu999');
+  appel(autre, 'toutLire', [], 'Windows · Chrome');
+  r = appel(robot, 'notificationsAEnvoyer', [false], 'Robot').resultat;
+  assert.ok(r.messages.some(m => /Nouvel appareil/.test(m.titre) && /Windows/.test(m.texte)), 'alerte sécurité : ' + JSON.stringify(r.messages).slice(0, 200));
+  r = appel(robot, 'notificationsAEnvoyer', [false], 'Robot').resultat;
+  assert.ok(!r.messages.some(m => /Nouvel appareil/.test(m.titre)), 'alerte envoyée une seule fois');
+  appel(robot, 'retirerAbonnements', [[abo.endpoint]], 'Robot');
+  assert.strictEqual(appel(robot, 'notificationsAEnvoyer', [true], 'Robot').resultat.abonnements.length, 0);
+});
+
 console.log('\n' + n + ' tests réussis.');
