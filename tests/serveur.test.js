@@ -14,7 +14,11 @@ const base = fs.existsSync(FICHIER) ? JSON.parse(fs.readFileSync(FICHIER, 'utf8'
   echeances: [['id', 'titre', 'type', 'date', 'repetition', 'montant', 'note', 'fait', 'cree'], ['e1', 'Entretien chaudière', 'entretien', '2026-12-31', 'annuelle', '', '', '', '']],
   reglages: [['cle', 'valeur'], ['prixEau', '4.34'], ['lienDrive', '']]
 };
-const copie = () => JSON.parse(JSON.stringify(base));
+// Données réelles + 11 documents de test (les anciennes factures ne sont plus recopiées par le serveur).
+const DOCS_TEST = [['id', 'nom', 'energie', 'type', 'date', 'montant', 'fichier', 'apercu', 'cree'],
+  ['doc-uem', 'Échéancier UEM 2026-2027', 'elec', 'echeancier', '2026-12-08', '', '1a_terxd9_NRHuaHrHs3j8ly-aP2419zT', '1Cic1Z_5jiKFsUnU5dQTy9OkVNkeEIyDR', '2026-12-09']]
+  .concat(Array.from({ length: 10 }, (_, i) => ['doc-' + i, 'Facture test ' + i, 'gaz', 'facture', '2026-0' + (i % 9 + 1) + '-01', '', 'f' + i, '', '2026-12-09']));
+const copie = () => { const d = JSON.parse(JSON.stringify(base)); d.documents = JSON.parse(JSON.stringify(DOCS_TEST)); return d; };
 const AUJ = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date());
 let n = 0;
 function test(nom, fn) { fn(); n++; console.log('✓ ' + nom); }
@@ -22,7 +26,7 @@ function test(nom, fn) { fn(); n++; console.log('✓ ' + nom); }
 // Données comme sur le vrai compte : imports déjà faits le 08/12/2026.
 const PROPS_REELLES = { importEngie20261208: '37', importUem20261208: '26', importEau20261208: '26' };
 
-test('première lecture : nouveaux onglets, prélèvements recopiés, documents, MAAF', () => {
+test('première lecture : nouveaux onglets, prélèvements recopiés, MAAF', () => {
   const g = fauxGoogle(copie(), { proprietes: PROPS_REELLES });
   const t0 = Date.now();
   const d = g.api.toutLire();
@@ -30,7 +34,7 @@ test('première lecture : nouveaux onglets, prélèvements recopiés, documents,
   ['recettes', 'recurrentes', 'documents'].forEach(o => assert.ok(g.classeur.getSheetByName(o), 'onglet ' + o));
   assert.deepStrictEqual(g.classeur.getSheetByName('depenses').l[0], ['id', 'date', 'categorie', 'libelle', 'montant', 'note', 'cree', 'rec']);
   assert.strictEqual(d.recurrentes.length, 9);
-  assert.strictEqual(d.documents.length, 11);
+  assert.ok(Array.isArray(d.documents), 'documents lus depuis le fichier');
   const maaf = d.depenses.filter(x => x.libelle === 'MAAF');
   assert.ok(maaf.length >= 12, 'MAAF créée chaque mois');
   assert.ok(maaf.every(x => x.montant === 100 && x.categorie === 'assurance' && x.rec));
@@ -140,10 +144,9 @@ test('Drive pas encore autorisé : message clair, le reste marche', () => {
   assert.throws(() => g.api.documentLire(d.documents[0].id), /Autoriser Drive/);
 });
 
-test('premier lancement sans rien : imports des relevés faits une fois', () => {
+test('lecture du lendemain : rien n\'est recréé en double', () => {
   const g = fauxGoogle(copie(), {});
   const d = g.api.toutLire();
-  assert.strictEqual(d.releves.filter(x => x.energie === 'gaz').length, 37);
   g.proprietes.entretienJour = '2000-01-01';
   assert.strictEqual(g.api.toutLire().releves.length, d.releves.length);
 });

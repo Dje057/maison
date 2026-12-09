@@ -443,29 +443,6 @@ function verrou_(fn) {
   try { return fn(); } finally { v.releaseLock(); }
 }
 
-// ---------- Imports faits une seule fois (relevés repris des espaces clients le 08/12/2026) ----------
-const IMPORT_ENGIE_ = [['2023-12-07', 10163], ['2024-01-06', 10448], ['2024-02-06', 10819], ['2024-03-06', 11056], ['2024-04-06', 11246], ['2024-05-06', 11381], ['2024-06-06', 11428], ['2024-07-06', 11459], ['2024-08-06', 11485], ['2024-09-06', 11507], ['2024-10-06', 11570], ['2024-11-06', 11699], ['2024-12-06', 11973], ['2025-01-06', 12332], ['2025-02-06', 12708], ['2025-03-06', 12979], ['2025-04-06', 13150], ['2025-05-06', 13235], ['2025-06-06', 13277], ['2025-07-06', 13299], ['2025-08-06', 13323], ['2025-09-06', 13345], ['2025-10-06', 13407], ['2025-11-06', 13537], ['2025-12-06', 13794], ['2026-01-06', 14117], ['2026-02-06', 14469], ['2026-03-06', 14693], ['2026-04-06', 14893], ['2026-05-06', 14968], ['2026-06-06', 15027], ['2026-07-06', 15049], ['2026-08-06', 15069], ['2026-09-06', 15090], ['2026-10-06', 15112], ['2026-11-06', 15253], ['2026-12-06', 15540]];
-// Électricité UEM : consommations mensuelles enregistrées comme un cumul (0 au 01/05/2024).
-const IMPORT_UEM_ = [['2024-05-01', 0], ['2024-06-01', 268], ['2024-07-01', 434], ['2024-08-01', 588], ['2024-09-01', 742], ['2024-10-01', 920], ['2024-11-01', 1104], ['2024-12-01', 1517], ['2025-01-01', 1758], ['2025-02-01', 1999], ['2025-03-01', 2217], ['2025-04-01', 2386], ['2025-05-01', 2585], ['2025-06-01', 2791], ['2025-07-01', 2990], ['2025-08-01', 3196], ['2025-09-01', 3402], ['2025-10-01', 3601], ['2025-11-01', 3807], ['2025-12-01', 4041], ['2026-01-01', 4300], ['2026-02-01', 4559], ['2026-03-01', 4794], ['2026-04-01', 5018], ['2026-05-01', 5243], ['2026-06-01', 5476]];
-// Eau Veolia : index au 1er de chaque mois (compteur changé en mai 2025).
-const IMPORT_EAU_ = [
-  ['2024-12-01', 1270.116, 'ancien compteur'], ['2025-01-01', 1277.243, 'ancien compteur'], ['2025-02-01', 1285.396, 'ancien compteur'],
-  ['2025-03-01', 1293.176, 'ancien compteur'], ['2025-04-01', 1301.75, 'ancien compteur'], ['2025-04-30', 1310.472, 'ancien compteur'],
-  ['2025-05-01', 0.322, 'nouveau compteur'], ['2025-06-01', 7.91], ['2025-07-01', 14.667], ['2025-08-01', 21.95], ['2025-09-01', 28.632],
-  ['2025-10-01', 36.045], ['2025-11-01', 43.813], ['2025-12-01', 51.188], ['2026-01-01', 58.725], ['2026-02-01', 66.305], ['2026-03-01', 74.643],
-  ['2026-04-01', 82.936], ['2026-05-01', 90.773], ['2026-06-01', 98.031], ['2026-07-01', 105.647], ['2026-08-01', 111.263], ['2026-09-01', 118.754],
-  ['2026-10-01', 124.68], ['2026-11-01', 131.523], ['2026-12-01', 138.186]
-];
-function importReleves_(cle, energieId, donnees, note) {
-  if (proprietes_()[cle]) return;
-  const deja = {};
-  lireTable_('releves').forEach(x => { if (x.energie === energieId) deja[x.date] = true; });
-  const maintenant = new Date().toISOString();
-  ajouterLignes_('releves', donnees.filter(r => !deja[r[0]]).map(r =>
-    ligne_('releves', { id: nouvelId_(), date: r[0], energie: energieId, index: r[1], note: note(r), cree: maintenant })));
-  ecrireProp_(cle, 'fait');
-}
-
 // ---------- Prélèvements automatiques (onglet « recurrentes », modifiables dans l'appli) ----------
 // Au premier lancement, les prélèvements qui étaient écrits dans le code sont recopiés dans l'onglet.
 // « jusqua » = date de la dernière dépense déjà créée : une dépense supprimée à la main n'est donc pas recréée.
@@ -537,15 +514,11 @@ function genererRecurrentes_(seulement) {
 // Une fois par jour au plus : imports et mensualités à venir.
 function entretienQuotidien_() {
   const p = proprietes_(), jour = aujourdhui_();
-  if (p.entretienJour === jour && p.recurrentesInit && p.importEngie20261208 && p.importUem20261208 && p.importEau20261208) return;
+  if (p.entretienJour === jour && p.recurrentesInit) return;
   verrou_(() => {
     PROPS_.v = null;
     const q = proprietes_();
     if (q.entretienJour === jour) return;
-    try { importReleves_('importEngie20261208', 'gaz', IMPORT_ENGIE_, () => 'Engie (relevé réel)'); } catch (e) { console.error(e); }
-    try { importReleves_('importUem20261208', 'elec', IMPORT_UEM_, () => 'UEM (cumul des consommations mensuelles)'); } catch (e) { console.error(e); }
-    try { importReleves_('importEau20261208', 'eau', IMPORT_EAU_, r => 'Veolia' + (r[2] ? ' (' + r[2] + ')' : '')); } catch (e) { console.error(e); }
-    try { initDocuments_(); } catch (e) { console.error(e); }
     try { initRecurrentes_(); } catch (e) { console.error(e); }
     try { genererRecurrentes_(); } catch (e) { console.error(e); }
     ecrireProp_('entretienJour', jour);
@@ -594,29 +567,6 @@ function supprimerRecurrente(id) {
 }
 
 // ---------- Documents PDF (dossier Drive « Maison – documents ») ----------
-// Les 11 documents qui étaient dans le code ont été copiés dans le dossier le 09/12/2026 (PDF + aperçu PNG).
-const DOCUMENTS_INIT_ = [
-  ['Échéancier UEM 2026-2027', 'elec', 'echeancier', '2026-12-08', '', '1a_terxd9_NRHuaHrHs3j8ly-aP2419zT', '1Cic1Z_5jiKFsUnU5dQTy9OkVNkeEIyDR'],
-  ['Échéancier Engie gaz 2026-2027', 'gaz', 'echeancier', '2026-12-08', '', '1_x64i3N6cvaIGK0w1quNIaa5kr3qeS5B', '1-AVtfpmuwe76YMTpcRWzqfmkoCIm62uK'],
-  ['Facture annuelle Engie 2026', 'gaz', 'facture', '2026-02-08', '-271,24 € (remboursé)', '1s78Qhnv9wRzlOLqlj7_NGPFWOmk5CYxr', '1M6ko0UTSzt67EnIPnUmNJqB6SBPgXWAt'],
-  ['Facture annuelle Engie 2025', 'gaz', 'facture', '2025-02-08', '46,33 €', '1gX1uhjrHvDZJ4hZ-XL4IKqCe4GxmJFT_', '12lLGgIZmou1wr7n-_0UnZQ5UzvGjUsAZ'],
-  ['Facture annuelle Engie 2024', 'gaz', 'facture', '2024-02-08', '-234,26 € (remboursé)', '15bERqM-xz2337I7ysRTy32FKmXQftKIj', '1RX0JXQ6gugZTvu0hwUqzvQbrlctg_2QC'],
-  ['Facture Veolia eau oct. 2026 (avec l\'échéancier)', 'eau', 'facture', '2026-10-01', '164,68 €', '1wTcA2LHwhYntxJf5c80MBu8HmbpJgv68', '1IhbXWb6Djuv7qKbHTZwJFxQtBhfM6BPF'],
-  ['Facture Veolia eau avril 2026', 'eau', 'facture', '2026-04-03', '184,87 €', '1ewk6mS1PlMffuMC2RCCWqGSN_jCybioB', '1gg7f7qIAmJQuFQVQb8R8GAt3ppcKLkX2'],
-  ['Facture Veolia eau oct. 2025', 'eau', 'facture', '2025-10-02', '253,09 €', '1_-oNPY2DE1-utoIsZI2EmjKpkvpU7b0I', '1-65a0SEYglgw-7lhcWh7l8Be378n27XF'],
-  ['Facture Veolia eau avril 2025', 'eau', 'facture', '2025-04-04', '189,54 €', '1IwTtfDI_QZ6R8zRCIcPyNuRsakBvB04m', '17PTawGUZLh_I82-Ul80U86j7L-Mvt4Z6'],
-  ['Facture Veolia eau oct. 2024', 'eau', 'facture', '2024-10-15', '166,57 €', '1ZwEcfyN_2ip2HLgrJjx9b4U1kWSBVEBe', '1hZybTOco-v5t7YH_2k5bgMxbyx51l9Dk'],
-  ['Facture Veolia eau avril 2024', 'eau', 'facture', '2024-04-10', '166,51 €', '1FAuREG0rH-yYMJlEZZAuTw3BzLnpM5ZL', '1XcqtPYyMsJ9qCqpF16KePmzrF0Pp6lAR']
-];
-function initDocuments_() {
-  if (proprietes_().documentsInit) return;
-  if (!lireTable_('documents').length) {
-    const maintenant = new Date().toISOString();
-    ajouterLignes_('documents', DOCUMENTS_INIT_.map(d => ligne_('documents',
-      { id: nouvelId_(), nom: d[0], energie: d[1], type: d[2], date: d[3], montant: d[4], fichier: d[5], apercu: d[6], cree: maintenant })));
-  }
-  ecrireProp_('documentsInit', 'fait');
-}
 function drive_(fn) {
   try { return fn(); } catch (e) {
     if (/autoris|authoriz|permission/i.test(String(e && e.message))) throw new Error('Google Drive doit être autorisé une fois : ouvrez le lien « Autoriser Drive » dans Réglages.');

@@ -925,7 +925,6 @@
     var aFaire = D.echeances.filter(function (x) { return !x.fait && x.date && joursAvant(x.date) <= 30; }).length;
     var retards = D.echeances.filter(function (x) { return !x.fait && x.date && joursAvant(x.date) < 0; }).length;
     var prochaines = prochainesEcheances(6);
-    var ecart = avant ? Math.round((total - avant) / avant * 100) : null;
     var energies = ENERGIES.map(function (e) { return { e: e, d: dernierMois(e) }; });
     var energieTotal = energies.reduce(function (s, x) { return s + (x.d ? x.d.euros : 0); }, 0);
     var credits = infoCredit('credit').M + infoCredit('creditauto').M;
@@ -936,7 +935,6 @@
       '<button class="rond" type="button" data-aller="Reglages" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>' +
       '<div class="hero" data-aller="Depenses" style="cursor:pointer"><div class="petit">Dépenses de ' + MOIS_LONGS[new Date().getMonth()] + '</div>' +
       '<div class="grand">' + euros(total) + '</div>' +
-      '<span class="puce">' + (ecart === null ? 'Rien le mois dernier' : (ecart > 0 ? '+' : '') + ecart + ' % vs mois dernier') + '</span>' +
       '<div class="stats">' +
       '<div class="stat" data-aller="Energie"><div class="t">Énergie</div><div class="v">' + euros(energieTotal, 0) + '</div></div>' +
       '<div class="stat" data-credit="credit"><div class="t">Crédits / mois</div><div class="v">' + euros(credits, 0) + '</div></div>' +
@@ -944,8 +942,7 @@
       '</div></div>' +
       (!lire('maisonVerrou') && window.PublicKeyCredential ? '<div class="carte" id="rappelFaceId" style="margin-top:14px;display:flex;gap:12px;align-items:center;cursor:pointer;border:2px solid #16a34a"><div style="font-size:28px">🔒</div><div style="flex:1"><b>Protège l\'appli avec Face ID</b><div class="petit">Sans ton visage (ou le code de l\'iPhone), personne ne peut l\'ouvrir. Toucher pour activer.</div></div></div>' : '') +
       (notifPossible() && !notifActives() && !lire('maisonNotifNon') ? '<div class="carte" id="rappelNotif" style="margin-top:14px;display:flex;gap:12px;align-items:center;cursor:pointer;border:2px solid #7c3aed"><div style="font-size:28px">🔔</div><div style="flex:1"><b>Activer les notifications</b><div class="petit">Échéances, Vito, fin de mois et alerte si un autre appareil se connecte. Toucher pour activer.</div></div></div>' : '') +
-      '<div class="tuiles deux"><div class="tuile" data-aller="Recettes"><div class="t">Recettes de ' + MOIS_LONGS[new Date().getMonth()] + '</div><div class="v vert">' + euros(recMois) + '</div></div>' +
-      '<div class="tuile" data-aller="Recettes"><div class="t">Solde du mois</div><div class="v ' + (recMois - total >= 0 ? 'vert' : 'rouge') + '">' + euros(recMois - total) + '</div></div></div>' +
+      '<div class="tuiles" style="grid-template-columns:1fr"><div class="tuile" data-aller="Recettes"><div class="t">Recettes de ' + MOIS_LONGS[new Date().getMonth()] + '</div><div class="v vert">' + euros(recMois) + '</div></div></div>' +
       '<div class="carte maisonCarte" style="margin-top:16px"><div class="ciel">' + MAISON_SVG + '</div>' +
       '<div class="etiquette">Résidence principale</div>' +
       '<div class="maisonNom"><div><b>' + h(r.nom || 'Metz') + '</b>' + (r.adresse ? '<div class="adresse">' + h(r.adresse) + '</div>' : '') + '</div>' +
