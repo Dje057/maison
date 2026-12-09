@@ -1230,7 +1230,8 @@
 
   function texteRecurrente(r) {
     if (r.dates) { var l = String(r.dates).split(/[\s,;]+/).filter(Boolean); return l.length + ' date' + (l.length > 1 ? 's' : '') + ' : ' + l.map(dateCourte).slice(0, 3).join(', ') + (l.length > 3 ? '…' : '') + ' ' + (l.length ? l[l.length - 1].slice(0, 4) : ''); }
-    return 'le ' + Number(String(r.debut).slice(8, 10)) + ' de chaque mois' + (r.fin ? ' jusqu\'en ' + moisAnnee(r.fin) : ', sans fin') + (r.debut ? ' · depuis ' + moisAnnee(r.debut) : '');
+    var j = Number(String(r.debut).slice(8, 10));
+    return (j >= 31 ? 'le dernier jour de chaque mois (30 ou 31)' : 'le ' + j + ' de chaque mois') + (r.fin ? ' jusqu\'en ' + moisAnnee(r.fin) : ', sans fin') + (r.debut ? ' · depuis ' + moisAnnee(r.debut) : '');
   }
   function estRecetteMens(r) { return r.sens === 'recette'; }
   function ligneMensuel(r) {
@@ -1753,6 +1754,7 @@
       '<div id="pBlocPrecis"' + (precis ? '' : ' hidden') + '><div class="champ"><label>Dates (jj/mm/aaaa, séparées par des virgules)</label><textarea id="pDates" placeholder="22/01/2027, 22/02/2027">' + h(datesTexte) + '</textarea></div></div>' +
       '<div class="duo"><div class="champ"><label>État</label><select id="pActif"><option value="oui"' + (x.actif !== 'non' ? ' selected' : '') + '>Actif</option><option value="non"' + (x.actif === 'non' ? ' selected' : '') + '>En pause</option></select></div>' +
       '<div class="champ"><label>Note</label><input id="pNote" type="text" placeholder="facultatif" value="' + h(x.note || '') + '"></div></div>' +
+      '<p class="petit" style="margin:0 4px 6px">Astuce : une date au 31 = le dernier jour de chaque mois (30 avril, 28 février…).</p>' +
       '<p class="petit" style="margin:0 4px 12px">Les ' + (rec ? 'recettes' : 'dépenses') + ' à venir sont créées ou mises à jour automatiquement ; les mois déjà passés ne changent pas.</p>' +
       '<div class="actions">' + (neuf ? '' : '<button type="button" class="btn danger" id="pSuppr">Supprimer</button>') + '<button type="button" class="btn principal" id="pOk">' + (neuf ? 'Ajouter' : 'Enregistrer') + '</button></div>');
     var modePrecis = precis;
