@@ -398,7 +398,7 @@
   document.addEventListener('visibilitychange', function () {
     if (!lire('maisonVerrou')) return;
     if (document.hidden) cacheDepuis = Date.now();
-    else if (cacheDepuis && Date.now() - cacheDepuis > 300000) { donneesFraiches = false; montrerVerrou(); }
+    else if (cacheDepuis && Date.now() - cacheDepuis > 60000) { donneesFraiches = false; montrerVerrou(); }
   });
   function dateHeure(ms) { var d = new Date(Number(ms)); return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
   function formAppareils() {
@@ -762,6 +762,7 @@
       '<div class="stat" data-credit="credit"><div class="t">Crédits / mois</div><div class="v">' + euros(credits, 0) + '</div></div>' +
       '<div class="stat" data-aller="Echeances"><div class="t">À faire</div><div class="v">' + aFaire + (retards ? ' <small style="font-size:12px">(' + retards + ' en retard)</small>' : '') + '</div></div>' +
       '</div></div>' +
+      (!lire('maisonVerrou') && window.PublicKeyCredential ? '<div class="carte" id="rappelFaceId" style="margin-top:14px;display:flex;gap:12px;align-items:center;cursor:pointer;border:2px solid #16a34a"><div style="font-size:28px">🔒</div><div style="flex:1"><b>Protège l\'appli avec Face ID</b><div class="petit">Sans ton visage (ou le code de l\'iPhone), personne ne peut l\'ouvrir. Toucher pour activer.</div></div></div>' : '') +
       '<div class="tuiles deux"><div class="tuile" data-aller="Recettes"><div class="t">Recettes de ' + MOIS_LONGS[new Date().getMonth()] + '</div><div class="v vert">' + euros(recMois) + '</div></div>' +
       '<div class="tuile" data-aller="Recettes"><div class="t">Solde du mois</div><div class="v ' + (recMois - total >= 0 ? 'vert' : 'rouge') + '">' + euros(recMois - total) + '</div></div></div>' +
       '<div class="carte maisonCarte" style="margin-top:16px"><div class="ciel">' + MAISON_SVG + '</div>' +
@@ -779,6 +780,9 @@
       '<h2>Voiture <span class="lien" data-aller="Auto">Carnet auto ›</span></h2>' + carteAuto() +
       '<h2>Prochaines échéances <span class="lien" data-aller="Echeances">Tout voir ›</span></h2>' +
       (prochaines.length ? '<div class="liste">' + prochaines.map(function (x) { return x.html; }).join('') + '</div>' : '<div class="vide">Rien de prévu dans les 2 mois.</div>');
+    if (el('rappelFaceId')) el('rappelFaceId').onclick = function () {
+      activerFaceId().then(function () { dessiner(); message('Verrouillage Face ID activé'); }).catch(function () { message('Activation annulée'); });
+    };
     montrerSynchro();
   }
 

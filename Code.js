@@ -9,7 +9,7 @@
 // Comptes autorisés à ouvrir l'appli (ajouter l'adresse Gmail de Madame ici).
 const AUTORISES = ['djephx57@gmail.com'];
 const ADRESSE_APPLI = 'https://dje057.github.io/maison/';
-const DUREE_JETON_JOURS = 90;   // prolongé à chaque utilisation
+const DUREE_JETON_JOURS = 30;   // prolongé à chaque utilisation (au plus une fois par jour)
 // Dossier Drive « Maison – documents » (factures et échéanciers en PDF), créé le 09/12/2026.
 const DOSSIER_DOCUMENTS = '1699w7tryrV5trgOlbNjdghmghda6KK94';
 const TAILLE_MAX_PDF = 15 * 1024 * 1024;
