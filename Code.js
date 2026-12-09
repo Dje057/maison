@@ -163,16 +163,17 @@ function appareils() {
 }
 // ---------- Alerte immédiate (nouvel appareil) : le serveur envoie lui-même une notification sans contenu ----------
 // Signature ES256 (courbe P-256) écrite ici, car Apps Script n'a pas d'outil pour la faire.
+const N0_ = BigInt(0), N1_ = BigInt(1), N2_ = BigInt(2), N3_ = BigInt(3), N8_ = BigInt(8), N255_ = BigInt(255);
 const P256_ = {
   p: BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'),
   n: BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'),
   gx: BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'),
   gy: BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')
 };
-function modP_(a, m) { const r = a % m; return r < 0n ? r + m : r; }
+function modP_(a, m) { const r = a % m; return r < N0_ ? r + m : r; }
 function invP_(a, m) {
-  let [x0, x1, r0, r1] = [0n, 1n, m, modP_(a, m)];
-  while (r1 !== 0n) { const q = r0 / r1; [r0, r1] = [r1, r0 - q * r1]; [x0, x1] = [x1, x0 - q * x1]; }
+  let [x0, x1, r0, r1] = [N0_, N1_, m, modP_(a, m)];
+  while (r1 !== N0_) { const q = r0 / r1; [r0, r1] = [r1, r0 - q * r1]; [x0, x1] = [x1, x0 - q * x1]; }
   return modP_(x0, m);
 }
 function ajoutP_(A, B) {
@@ -180,15 +181,15 @@ function ajoutP_(A, B) {
   if (!A) return B; if (!B) return A;
   let l;
   if (A[0] === B[0]) {
-    if (modP_(A[1] + B[1], p) === 0n) return null;
-    l = modP_((3n * A[0] * A[0] - 3n) * invP_(2n * A[1], p), p);
+    if (modP_(A[1] + B[1], p) === N0_) return null;
+    l = modP_((N3_ * A[0] * A[0] - N3_) * invP_(N2_ * A[1], p), p);
   } else l = modP_((B[1] - A[1]) * invP_(B[0] - A[0], p), p);
   const x = modP_(l * l - A[0] - B[0], p);
   return [x, modP_(l * (A[0] - x) - A[1], p)];
 }
-function multP_(k, Pt) { let R = null, Q = Pt; while (k > 0n) { if (k & 1n) R = ajoutP_(R, Q); Q = ajoutP_(Q, Q); k >>= 1n; } return R; }
-function octetsVersGrand_(o) { let x = 0n; for (let i = 0; i < o.length; i++) x = (x << 8n) | BigInt(o[i] & 255); return x; }
-function grandVers32_(x) { const o = []; for (let i = 0; i < 32; i++) { o.unshift(Number(x & 255n)); x >>= 8n; } return o.map(b => b > 127 ? b - 256 : b); }
+function multP_(k, Pt) { let R = null, Q = Pt; while (k > N0_) { if (k & N1_) R = ajoutP_(R, Q); Q = ajoutP_(Q, Q); k >>= N1_; } return R; }
+function octetsVersGrand_(o) { let x = N0_; for (let i = 0; i < o.length; i++) x = (x << N8_) | BigInt(o[i] & 255); return x; }
+function grandVers32_(x) { const o = []; for (let i = 0; i < 32; i++) { o.unshift(Number(x & N255_)); x >>= N8_; } return o.map(b => b > 127 ? b - 256 : b); }
 function b64u_(v) { return Utilities.base64EncodeWebSafe(v).replace(/=+$/, ''); }
 function signerES256_(texte, cleB64) {
   const n = P256_.n, d = octetsVersGrand_(Utilities.base64DecodeWebSafe(cleB64 + '==='.slice((cleB64.length + 3) % 4)));
@@ -196,11 +197,11 @@ function signerES256_(texte, cleB64) {
   for (;;) {
     // k aléatoire : 3 identifiants aléatoires (SecureRandom côté Google) passés dans SHA-256
     const k = modP_(octetsVersGrand_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid() + Date.now(), Utilities.Charset.UTF_8)), n);
-    if (k === 0n) continue;
+    if (k === N0_) continue;
     const R = multP_(k, [P256_.gx, P256_.gy]), rr = modP_(R[0], n);
-    if (rr === 0n) continue;
+    if (rr === N0_) continue;
     const ss = modP_(invP_(k, n) * (e + rr * d), n);
-    if (ss === 0n) continue;
+    if (ss === N0_) continue;
     return b64u_(grandVers32_(rr).concat(grandVers32_(ss)));
   }
 }
