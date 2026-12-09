@@ -203,8 +203,12 @@ function messagesDuJour_(jour) {
     if (ech === jour) msgs.push({ titre: '🚐 ' + v + ' : aujourd\'hui', texte: a.label, vue: 'Auto' });
   });
   // Dernier jour du mois : penser à tout rentrer
-  if (plusJours_(jour, 1).slice(8, 10) === '01') {
+  const finMois = plusJours_(jour, 1).slice(8, 10) === '01';
+  if (finMois) {
     msgs.push({ titre: '🧾 Fin du mois', texte: 'Pense à rentrer tes dépenses, recettes et prélèvements de ' + dateFr_(jour).split(' ')[1] + '.', vue: 'Accueil' });
+  } else if (new Date(jour + 'T12:00:00Z').getUTCDay() === 0) {
+    // Chaque dimanche (sauf si c'est déjà le dernier jour du mois)
+    msgs.push({ titre: '🗓️ C\'est dimanche', texte: 'Pense à rentrer les recettes, dépenses et prélèvements de la semaine.', vue: 'Accueil' });
   }
   return msgs;
 }
@@ -215,11 +219,12 @@ function notificationsAEnvoyer(test) {
   const p = proprietes_(), msgs = [];
   if (test) msgs.push({ titre: '🔔 Maison', texte: 'Les notifications fonctionnent sur cet appareil.', vue: 'Accueil' });
   // Sécurité : nouvel appareil connecté depuis la dernière vérification
-  const vu = Number(p.NOTIF_VU_APPAREILS || 0), maintenant = Date.now();
-  if (vu) appareils().filter(a => a.premier > vu && !/^robot-/.test(a.num)).forEach(a => {
+  const vu = Number(p.NOTIF_VU_APPAREILS || 0), liste = appareils();
+  const plusRecent = liste.reduce((m, a) => Math.max(m, Number(a.premier) || 0), vu);
+  if (vu) liste.filter(a => a.premier > vu && !/^robot-/.test(a.num)).forEach(a => {
     msgs.push({ titre: '🔐 Nouvel appareil connecté', texte: a.appareil + ' à ' + Utilities.formatDate(new Date(a.premier), 'Europe/Paris', 'HH:mm') + '. Si ce n\'est pas toi : Réglages → Appareils connectés.', vue: 'Reglages' });
   });
-  ecrireProp_('NOTIF_VU_APPAREILS', String(maintenant));
+  if (plusRecent !== vu || !vu) ecrireProp_('NOTIF_VU_APPAREILS', String(plusRecent || 1));
   if (heure >= 12 && p.NOTIF_JOUR !== jour) {
     messagesDuJour_(jour).forEach(m => msgs.push(m));
     ecrireProp_('NOTIF_JOUR', jour);
