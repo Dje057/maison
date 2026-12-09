@@ -165,4 +165,38 @@ test('connexion : renvoie vers la nouvelle adresse dje057.github.io', () => {
   assert.ok(html.indexOf('https://dje057.github.io/maison/#jeton=') > 0);
 });
 
+test('ouverture rapide : la 2e lecture ne relit pas le fichier ; une modification est vue tout de suite', () => {
+  const g = fauxGoogle(copie(), { proprietes: PROPS_REELLES });
+  g.api.toutLire();
+  const avant = g.compteur.lectures;
+  const d = g.api.toutLire();
+  assert.strictEqual(g.compteur.lectures, avant, 'aucune lecture du fichier');
+  assert.ok(d.depenses.length > 0);
+  const d2 = g.api.enregistrer('depenses', { date: AUJ, categorie: 'autre', libelle: 'Après cache', montant: 3 });
+  assert.ok(d2.depenses.find(x => x.libelle === 'Après cache'));
+  assert.ok(g.api.toutLire().depenses.find(x => x.libelle === 'Après cache'), 'cache mis à jour');
+  const avant2 = g.compteur.lectures;
+  g.api.toutLire(true);
+  assert.ok(g.compteur.lectures > avant2, '« Actualiser » relit le fichier');
+});
+
+test('connexion renouvelée toute seule, même appareil', () => {
+  const g = fauxGoogle(copie(), { proprietes: PROPS_REELLES });
+  const neuf = g.api.creerJeton_('djephx57@gmail.com');
+  let r = JSON.parse(g.api.doPost({ postData: { contents: JSON.stringify({ jeton: neuf, fn: 'toutLire' }) } }).texte);
+  assert.ok(!r.jeton, 'jeton récent : pas de renouvellement');
+  const ancien = g.ctx.__vieuxJeton = (function () {
+    const corps = Buffer.from(['djephx57@gmail.com', Date.now() + 5 * 86400000, Date.now() - 20 * 86400000, 'abc123'].join('|')).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const sig = require('crypto').createHmac('sha256', 'x'.repeat(40)).update(corps).digest('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return corps + '.' + sig;
+  })();
+  r = JSON.parse(g.api.doPost({ postData: { contents: JSON.stringify({ jeton: ancien, fn: 'toutLire' }) } }).texte);
+  assert.ok(r.resultat && r.jeton, 'nouveau jeton donné');
+  const p = Buffer.from(r.jeton.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString().split('|');
+  assert.strictEqual(p[3], 'abc123', 'même appareil');
+  assert.ok(Number(p[1]) > Date.now() + 29 * 86400000, '30 jours de plus');
+  r = JSON.parse(g.api.doPost({ postData: { contents: JSON.stringify({ jeton: r.jeton, fn: 'toutLire' }) } }).texte);
+  assert.ok(r.resultat, 'le nouveau jeton marche');
+});
+
 console.log('\n' + n + ' tests réussis.');

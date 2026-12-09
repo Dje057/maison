@@ -7,6 +7,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Maison</title>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="manifest" href="/maison/manifest.json">
 <link rel="icon" type="image/png" href="/maison/icone-192.png">
 <link rel="apple-touch-icon" href="/maison/icone-180.png">
@@ -420,6 +422,7 @@
     return fetch(SERVEUR, { method: 'POST', body: JSON.stringify({ jeton: lire(K_JETON), fn: fn, args: args || [], appareil: nomAppareil() }) })
       .then(function (r) { return r.json(); })
       .then(function (d) {
+        if (d.jeton) ecrire(K_JETON, d.jeton);   // connexion renouvelée par le serveur
         if (d.connexion) { ecrire(K_JETON, null); montrerConnexion(); throw new Error('Reconnectez-vous.'); }
         if (d.erreur) throw new Error(d.erreur);
         return d.resultat;
@@ -1113,7 +1116,7 @@
       if (v.lienDrive && !/^https:\/\//.test(v.lienDrive)) { message('Le lien doit commencer par https://'); return; }
       ecrireServeur('majReglages', [v], 'Réglages enregistrés', function (d) { Object.assign(d.reglages, v); });
     };
-    el('btnActualiser').onclick = function () { message('Actualisation…'); charger(); };
+    el('btnActualiser').onclick = function () { message('Actualisation…'); charger(true); };
     el('btnDeconnexion').onclick = function () { if (confirm('Se déconnecter de l\'appli Maison sur cet appareil ?')) { ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonVerrou', null); location.reload(); } };
     el('btnFaceId').onclick = function () {
       if (lire('maisonVerrou')) {
@@ -1418,8 +1421,8 @@
   function montrerAppli() { el('ecranConnexion').hidden = true; el('ecranChargement').hidden = true; el('appli').hidden = false; el('barre').hidden = false; }
   el('btnConnexion').onclick = function () { location.href = CONNEXION; };
 
-  function charger() {
-    return appel('toutLire', []).then(function (d) { if (!envoisEnCours) recevoir(d); donneesFraiches = true; if (!verrouActif()) montrerAppli(); })
+  function charger(forcer) {
+    return appel('toutLire', forcer ? [true] : []).then(function (d) { if (!envoisEnCours) recevoir(d); donneesFraiches = true; if (!verrouActif()) montrerAppli(); })
       .catch(function (e) {
         if (!lire(K_JETON)) return;
         if (!D) { el('ecranChargement').innerHTML = '<div><img src="/maison/icone-512.png" alt=""><p>' + h(e.message || 'Connexion impossible') + '</p><button class="btn principal" type="button" onclick="location.reload()" style="padding:14px 26px">Réessayer</button></div>'; }

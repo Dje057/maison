@@ -10,6 +10,7 @@ function fauxGoogle(donnees, options) {
   const proprietes = Object.assign({}, options.proprietes || {});
   const fichiersDrive = Object.assign({}, options.drive || {});
   const compteur = { lectures: 0, ecritures: 0 };
+  const cache = {};
 
   function Feuille(nom, lignes) {
     this.nom = nom;
@@ -81,6 +82,13 @@ function fauxGoogle(donnees, options) {
       setProperty(k, v) { proprietes[k] = String(v); },
       deleteProperty(k) { delete proprietes[k]; }
     }; } },
+    CacheService: { getScriptCache() { return {
+      get(k) { return k in cache ? cache[k] : null; },
+      getAll(ks) { const o = {}; ks.forEach(k => { if (k in cache) o[k] = cache[k]; }); return o; },
+      put(k, v) { if (String(v).length > 100000) throw new Error('trop gros'); cache[k] = String(v); },
+      putAll(o) { Object.keys(o).forEach(k => this.put(k, o[k])); },
+      remove(k) { delete cache[k]; }
+    }; } },
     LockService: { getScriptLock() { return { waitLock() {}, releaseLock() {} }; } },
     Session: { getActiveUser() { return { getEmail() { return options.email || 'djephx57@gmail.com'; } }; } },
     Utilities: {
@@ -122,6 +130,6 @@ function fauxGoogle(donnees, options) {
   // Chaque appel du vrai serveur est une nouvelle exécution : on vide les caches entre deux appels.
   const api = {};
   Object.keys(ctx.__api).forEach(k => { api[k] = function () { vm.runInContext('CACHE_.ss=null;CACHE_.onglets=null;CACHE_.tables=null;PROPS_.v=null;', ctx); return ctx.__api[k].apply(null, arguments); }; });
-  return { api, classeur, proprietes, fichiersDrive, compteur, ctx };
+  return { api, classeur, proprietes, fichiersDrive, compteur, ctx, cache };
 }
 module.exports = { fauxGoogle };

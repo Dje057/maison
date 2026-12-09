@@ -95,8 +95,8 @@ function signature_(texte) {
   return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(texte, secretJeton_())).replace(/=+$/, '');
 }
 // Jeton = email | expiration | date de création | numéro de l'appareil, signé (HMAC-SHA256).
-function creerJeton_(email) {
-  const maintenant = Date.now(), num = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
+function creerJeton_(email, numAppareil) {
+  const maintenant = Date.now(), num = numAppareil || Utilities.getUuid().replace(/-/g, '').slice(0, 12);
   const corps = Utilities.base64EncodeWebSafe([email, maintenant + DUREE_JETON_JOURS * 86400000, maintenant, num].join('|'), Utilities.Charset.UTF_8).replace(/=+$/, '');
   return corps + '.' + signature_(corps);
 }
@@ -118,6 +118,7 @@ function verifierJeton_(jeton) {
   const limite = Number(proprietes_().JETONS_VALIDES_APRES || 0);
   if (limite && !(Number(p[2]) > limite)) return '';
   JETON_EN_COURS_.num = String(p[3] || 'ancien');
+  JETON_EN_COURS_.cree = Number(p[2]) || 0;
   return email;
 }
 const JETON_EN_COURS_ = {};
@@ -352,10 +353,12 @@ function entretienQuotidien_() {
     try { initRecurrentes_(); } catch (e) { console.error(e); }
     try { genererRecurrentes_(); } catch (e) { console.error(e); }
     ecrireProp_('entretienJour', jour);
+    viderCache_();
   });
 }
 
 function enregistrerRecurrente(obj) {
+  viderCache_();
   verrou_(() => {
     const o = Object.assign({}, obj || {});
     if (!o.libelle) throw new Error('Indiquez un libellé.');
@@ -378,6 +381,7 @@ function enregistrerRecurrente(obj) {
   return toutLire();
 }
 function supprimerRecurrente(id) {
+  viderCache_();
   verrou_(() => {
     const auj = aujourdhui_();
     reecrireTable_('depenses', lireTable_('depenses').filter(x => !(x.rec === String(id) && x.date > auj)));
@@ -428,6 +432,7 @@ function documentLire(id) {
 }
 // Ajoute un ou plusieurs PDF : [{ nom, energie, type, date, montant, mime, b64 }]
 function ajouterDocuments(liste) {
+  viderCache_();
   const docs = (Array.isArray(liste) ? liste : [liste]).filter(Boolean);
   if (!docs.length) throw new Error('Aucun fichier.');
   drive_(() => {
@@ -455,21 +460,58 @@ function supprimerDocument(id) {
 }
 
 // ---------- Fonctions appelées par l'appli ----------
-function toutLire() {
+// La réponse complète est gardée en mémoire (6 h au plus) : l'ouverture de l'appli ne relit pas le fichier.
+// Toute modification faite par l'appli vide cette mémoire ; « Actualiser » la vide aussi.
+const CACHE_CLE_ = 'toutLire_v2';
+function lireCache_() {
+  try {
+    const c = CacheService.getScriptCache(), meta = c.get(CACHE_CLE_);
+    if (!meta) return null;
+    const n = Number(meta), cles = [];
+    for (let i = 0; i < n; i++) cles.push(CACHE_CLE_ + '_' + i);
+    const morceaux = c.getAll(cles);
+    let texte = '';
+    for (let i = 0; i < n; i++) { const m = morceaux[cles[i]]; if (m == null) return null; texte += m; }
+    return JSON.parse(texte);
+  } catch (e) { return null; }
+}
+function ecrireCache_(donnees) {
+  try {
+    const texte = JSON.stringify(donnees), taille = 40000, valeurs = {};
+    let n = 0;
+    for (let i = 0; i < texte.length; i += taille) valeurs[CACHE_CLE_ + '_' + (n++)] = texte.slice(i, i + taille);
+    if (n > 40) return;
+    const c = CacheService.getScriptCache();
+    c.putAll(valeurs, 21600);
+    c.put(CACHE_CLE_, String(n), 21600);
+  } catch (e) { console.error(e); }
+}
+function viderCache_() { try { CacheService.getScriptCache().remove(CACHE_CLE_); } catch (e) { console.error(e); } }
+
+function toutLire(forcer) {
+  const jour = aujourdhui_(), p = proprietes_();
+  if (!forcer && p.entretienJour === jour) {
+    const c = lireCache_();
+    if (c && c.jour === jour) return c;
+  }
   entretienQuotidien_();
-  return {
+  const d = {
     depenses: lireTable_('depenses'),
     recettes: lireTable_('recettes'),
     releves: lireTable_('releves'),
     echeances: lireTable_('echeances'),
     recurrentes: lireTable_('recurrentes'),
-    documents: lireTable_('documents').map(d => ({ id: d.id, nom: d.nom, energie: d.energie, type: d.type, facture: d.type === 'facture', date: d.date, montant: d.montant })),
+    documents: lireTable_('documents').map(x => ({ id: x.id, nom: x.nom, energie: x.energie, type: x.type, facture: x.type === 'facture', date: x.date, montant: x.montant })),
     reglages: reglages_(),
     url: fichier_().getUrl(),
-    serveur: 2
+    serveur: 2,
+    jour: jour
   };
+  ecrireCache_(d);
+  return d;
 }
 function enregistrer(table, obj) {
+  viderCache_();
   if (!MODIFIABLES[table]) throw new Error('Table inconnue.');
   const cols = TABLES[table];
   verrou_(() => {
@@ -491,6 +533,7 @@ function enregistrer(table, obj) {
   return toutLire();
 }
 function supprimer(table, id) {
+  viderCache_();
   if (!MODIFIABLES[table]) throw new Error('Table inconnue.');
   verrou_(() => {
     const f = onglet_(table), n = f.getLastRow() - 1;
@@ -504,6 +547,7 @@ function supprimer(table, id) {
   return toutLire();
 }
 function majReglages(valeurs) {
+  viderCache_();
   verrou_(() => {
     const f = onglet_('reglages'), n = f.getLastRow() - 1;
     const cles = n > 0 ? f.getRange(2, 1, n, 1).getValues().map(l => String(l[0])) : [];
@@ -552,6 +596,8 @@ function doPost(e) {
       if (!Object.prototype.hasOwnProperty.call(API_, fn)) throw new Error('Fonction inconnue.');
       try { noterAppareil_(q.appareil); } catch (er) { console.error(er); }
       rep = { resultat: API_[fn].apply(null, Array.isArray(q.args) ? q.args : []), email: email };
+      // Connexion renouvelée toute seule (une fois par jour au plus) : 30 jours de plus à chaque utilisation.
+      if (Date.now() - (JETON_EN_COURS_.cree || 0) > 86400000) rep.jeton = creerJeton_(email, JETON_EN_COURS_.num !== 'ancien' ? JETON_EN_COURS_.num : '');
     }
   } catch (err) {
     rep = { erreur: String((err && err.message) || err) };
