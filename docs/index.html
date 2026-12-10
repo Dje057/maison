@@ -1548,7 +1548,7 @@
     var kms = E.filter(function (e) { return num(e.km) > 0; }).map(function (e) { return num(e.km); }), ecart = kms.length > 1 ? Math.max.apply(null, kms) - Math.min.apply(null, kms) : 0;
     var html = tete +
       (vs.length > 1 ? '<div class="segments">' + vs.map(function (x) { return '<button type="button" class="pilule' + (x.id === v.id ? ' actif' : '') + '" data-veh="' + h(x.id) + '">🚗 ' + h(x.name) + '</button>'; }).join('') + '</div>' : '') +
-      heroAuto() + '<div class="petit" style="font-weight:800;font-size:15px;color:#fff;letter-spacing:.3px;position:relative;z-index:1">' + h(v.name) + (v.plate ? ' · ' + h(v.plate) : '') + '</div><div class="grand">' + nombre(v.km) + ' km</div>' +
+      heroAuto() + '<div class="petit" style="font-weight:800;font-style:italic;font-size:15px;color:#fff;letter-spacing:.3px;position:relative;z-index:1">' + h(v.name) + (v.plate ? ' · ' + h(v.plate) : '') + '</div><div class="grand">' + nombre(v.km) + ' km</div>' +
       '<span class="puce" id="btnCompteur" style="cursor:pointer">✏️ Mettre à jour le compteur</span>' +
       '<div class="stats"><div class="stat"><div class="t">Ce mois</div><div class="v">' + euros(sommeAuto(duMois), 0) + '</div></div>' +
       '<div class="stat"><div class="t">En ' + a + '</div><div class="v">' + euros(sommeAuto(deLAnnee), 0) + '</div></div>' +
