@@ -395,7 +395,7 @@
   el('btnDeverrouiller').onclick = function () { deverrouiller(false); };
   el('btnVerrouGoogle').onclick = function () {
     if (!confirm('Effacer les données de cet appareil et se reconnecter avec Google ?')) return;
-    ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonVerrou', null); location.href = CONNEXION;
+    ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonPhotoAuto', null); ecrire('maisonVerrou', null); location.href = CONNEXION;
   };
   document.addEventListener('visibilitychange', function () {
     if (!lire('maisonVerrou')) return;
@@ -440,7 +440,7 @@
           ligne.style.opacity = '.4';
           appel('deconnecterAppareil', [a.num]).then(function (l2) {
             message('Appareil déconnecté');
-            if (a.moi) { ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonVerrou', null); location.href = CONNEXION; return; }
+            if (a.moi) { ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonPhotoAuto', null); ecrire('maisonVerrou', null); location.href = CONNEXION; return; }
             afficher(l2);
           }).catch(function (e) { ligne.style.opacity = ''; message(e.message); });
         };
@@ -683,16 +683,21 @@
     '<polygon points="170,192 228,192 252,236 146,236" fill="#cdd1d6"/><path d="M163 204h72M157 216h84M151 228h96" stroke="#bcc1c8" stroke-width="1"/>' +
     '<polygon points="160,192 170,192 146,236 134,236" fill="#b7bec8"/>' +
     // Le Vito garé dans la descente de garage
-    '<g aria-label="Vito"><ellipse cx="200" cy="235" rx="30" ry="3" fill="#00000033"/>' +
-    '<rect x="174" y="224" width="9" height="11" rx="2" fill="#0b0b0b"/><rect x="217" y="224" width="9" height="11" rx="2" fill="#0b0b0b"/>' +
-    '<path d="M180 187Q180 182 185 182H215Q220 182 220 187L223 210H177Z" fill="#1a1a1a"/>' +
-    '<path d="M175 210H225Q228 210 228 213V228Q228 231 225 231H175Q172 231 172 228V213Q172 210 175 210Z" fill="#111"/>' +
-    '<path d="M184 195H216L219 208H181Z" fill="#5b7a99"/><path d="M186 196L199 196 191 207H183Z" fill="#7fa0c0" opacity=".6"/>' +
-    '<rect x="169" y="203" width="6" height="4" rx="1" fill="#111"/><rect x="225" y="203" width="6" height="4" rx="1" fill="#111"/>' +
-    '<rect x="175" y="214" width="11" height="5" rx="1.5" fill="#e5e7eb"/><rect x="214" y="214" width="11" height="5" rx="1.5" fill="#e5e7eb"/>' +
-    '<rect x="189" y="213" width="22" height="8" rx="2" fill="#2b2b2b"/><path d="M190 215.5h20M190 218.5h20" stroke="#555" stroke-width=".8"/>' +
-    '<circle cx="200" cy="217" r="2.6" fill="none" stroke="#c7ccd3" stroke-width=".9"/>' +
-    '<rect x="191" y="224" width="18" height="4" rx=".5" fill="#f8fafc"/></g>' +
+    '<g aria-label="Vito"><ellipse cx="200" cy="236" rx="33" ry="3.5" fill="#00000038"/>' +
+    '<rect x="172" y="225" width="10" height="11" rx="2" fill="#0b0b0b"/><rect x="218" y="225" width="10" height="11" rx="2" fill="#0b0b0b"/>' +
+    '<rect x="173.6" y="227" width="1.8" height="7" rx=".6" fill="#c3c8ce"/><rect x="224.6" y="227" width="1.8" height="7" rx=".6" fill="#c3c8ce"/>' +
+    '<path d="M181 182Q181 177.5 186 177.5H214Q219 177.5 219 182L223 204H177Z" fill="#141414"/><path d="M185 179.6H215" stroke="#3d3d3d" stroke-width=".8"/>' +
+    '<path d="M184 186H216L220 203H180Z" fill="#3f5670"/><path d="M188 187H199L188.5 202.4H182Z" fill="#9bbbd6" opacity=".38"/><path d="M203 187H206L196 202.4H193Z" fill="#9bbbd6" opacity=".22"/>' +
+    '<path d="M185.5 202.2L196 199.4M204 202.2L214.5 199.4" stroke="#0d0d0d" stroke-width=".9" stroke-linecap="round"/>' +
+    '<path d="M177 196.5L170.5 197.6V201.8L177 200.8Z" fill="#111"/><path d="M223 196.5L229.5 197.6V201.8L223 200.8Z" fill="#111"/>' +
+    '<path d="M177 204H223L226.8 211.5Q228 213.5 228 216V229Q228 232 225 232H175Q172 232 172 229V216Q172 213.5 173.2 211.5Z" fill="#121212"/>' +
+    '<path d="M180 206.2Q200 204.6 220 206.2" stroke="#4d4d4d" stroke-width=".8" fill="none"/><path d="M182.5 208.4L197 207.4" stroke="#7a7a7a" stroke-width=".7" opacity=".7"/><path d="M211 207.6L217 208.2" stroke="#7a7a7a" stroke-width=".6" opacity=".5"/>' +
+    '<path d="M173.6 211.8L187.4 214.2L186.4 218.6L174.6 216.4Z" fill="#cfd5dc"/><path d="M175.6 213.1L185.6 215" stroke="#f2f9ff" stroke-width="1" stroke-linecap="round"/><path d="M180.5 215.4L184.8 216.3" stroke="#6b7785" stroke-width="1.1"/>' +
+    '<path d="M226.4 211.8L212.6 214.2L213.6 218.6L225.4 216.4Z" fill="#cfd5dc"/><path d="M224.4 213.1L214.4 215" stroke="#f2f9ff" stroke-width="1" stroke-linecap="round"/><path d="M219.5 215.4L215.2 216.3" stroke="#6b7785" stroke-width="1.1"/>' +
+    '<path d="M188.2 213H211.8L209.8 223.4H190.2Z" fill="#262626"/><path d="M189.2 215.6H210.8M189.7 218.2H210.3M190.2 220.8H209.8" stroke="#555" stroke-width=".55"/>' +
+    '<circle cx="200" cy="218.2" r="3.7" fill="#161616" stroke="#dfe3e8" stroke-width=".9"/><path d="M200 218.2V214.9M200 218.2L197.1 219.9M200 218.2L202.9 219.9" stroke="#dfe3e8" stroke-width=".85" stroke-linecap="round"/>' +
+    '<path d="M182.5 224.8H217.5L215.6 230.4H184.4Z" fill="#1c1c1c"/><circle cx="177.6" cy="227.6" r="1.25" fill="#9aa3ad"/><circle cx="222.4" cy="227.6" r="1.25" fill="#9aa3ad"/>' +
+    '<rect x="190" y="225.4" width="20" height="4.4" rx=".6" fill="#f8fafc"/><rect x="190" y="225.4" width="2.3" height="4.4" rx=".5" fill="#1d4ed8"/></g>' +
 
     '<rect x="78" y="158" width="3" height="30" fill="#8b6b4a"/><circle cx="79.5" cy="152" r="14" fill="#5fa67c"/><circle cx="75" cy="147" r="6" fill="#7cc8a0"/>' +
     '<rect x="276" y="150" width="4" height="30" fill="#8b6b4a"/>' +
@@ -715,7 +720,7 @@
       el('vue' + vue).innerHTML = '<h1>Oups</h1><div class="vide" style="text-align:left">Cet écran n\'a pas pu s\'afficher.<br><br><b>Message :</b> ' + h(e && e.message) +
         '<br><span class="petit">' + h(String(e && e.stack || '').split('\n').slice(0, 2).join(' / ')) + '</span><br><br>Envoie une capture de cet écran à Claude.</div>' +
         '<button type="button" class="btn principal" id="btnReparer" style="width:100%;margin-top:14px">🔄 Tout recharger</button>';
-      el('btnReparer').onclick = function () { ecrire(K_DONNEES, null); D = null; el('appli').hidden = true; el('ecranChargement').hidden = false; charger(true); };
+      el('btnReparer').onclick = function () { ecrire(K_DONNEES, null); ecrire('maisonPhotoAuto', null); D = null; el('appli').hidden = true; el('ecranChargement').hidden = false; charger(true); };
     }
     document.querySelectorAll('nav [data-vue]').forEach(function (b) { b.classList.toggle('actif', b.getAttribute('data-vue') === vue); });
     if (nouveauId) setTimeout(function () { nouveauId = null; }, 3000);
@@ -1386,7 +1391,7 @@
       if (v.lienDrive && !/^https:\/\//.test(v.lienDrive)) { message('Le lien doit commencer par https://'); return; }
       ecrireServeur('majReglages', [v], 'Réglages enregistrés', function (d) { Object.assign(d.reglages, v); });
     };
-    el('btnDeconnexion').onclick = function () { if (confirm('Se déconnecter de l\'appli Maison sur cet appareil ?')) { ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonVerrou', null); location.reload(); } };
+    el('btnDeconnexion').onclick = function () { if (confirm('Se déconnecter de l\'appli Maison sur cet appareil ?')) { ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonPhotoAuto', null); ecrire('maisonVerrou', null); location.reload(); } };
     el('btnFaceId').onclick = function () {
       if (lire('maisonVerrou')) {
         if (confirm('Désactiver le verrouillage Face ID sur cet appareil ?')) { ecrire('maisonVerrou', null); dessiner(); message('Verrouillage désactivé'); }
@@ -1405,7 +1410,7 @@
     };
     el('btnPartout').onclick = function () {
       if (!confirm('Déconnecter TOUS les appareils, y compris celui-ci ?\nIl faudra se reconnecter avec Google.')) return;
-      appel('deconnecterPartout', []).then(function () { ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonVerrou', null); location.reload(); })
+      appel('deconnecterPartout', []).then(function () { ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonPhotoAuto', null); ecrire('maisonVerrou', null); location.reload(); })
         .catch(function (e) { message(e.message); });
     };
   }
@@ -1451,12 +1456,34 @@
     return '<div class="ligne" data-autorem="' + h(r.id) + '"><div class="ico" style="background:#ff6a1322">🔧</div><div class="milieu"><div class="titre">' + h(r.label) + '</div><div class="detail" style="white-space:normal">' + h(rythme) +
       (s.connu ? ' · ' + h(s.txt.join(' · ')) : ' · dernière fois ?') + '</div></div>' + (s.connu ? '<span class="badge ' + s.cls + '">' + (s.retard ? 'En retard' : s.bientot ? 'Bientôt' : 'OK') + '</span>' : '') + '</div>';
   }
+  // Photo du véhicule : rangée dans le Drive privé (documents, énergie « auto », type « photo »),
+  // chargée une fois puis gardée sur le téléphone.
+  var photoEnCours = false;
+  function photoVehicule() {
+    var d = (D.documents || []).filter(function (x) { return x.energie === 'auto' && x.type === 'photo'; }).pop();
+    if (!d) return '';
+    var c = null; try { c = JSON.parse(lire('maisonPhotoAuto') || 'null'); } catch (e) { c = null; }
+    if (c && c.id === d.id && c.fichier === d.fichier) return c.src;
+    if (!photoEnCours) {
+      photoEnCours = true;
+      appel('documentLire', [d.id]).then(function (r) {
+        var src = 'data:' + (r.type || 'image/jpeg') + ';base64,' + r.b64;
+        try { ecrire('maisonPhotoAuto', JSON.stringify({ id: d.id, fichier: d.fichier, src: src })); } catch (e) {}
+        photoEnCours = false; if (vue === 'Accueil' || vue === 'Auto') dessiner();
+      }).catch(function () { photoEnCours = false; });
+    }
+    return '';
+  }
+  function imagePhoto(style) {
+    var src = photoVehicule();
+    return src ? '<img src="' + src + '" alt="Photo du véhicule" style="display:block;width:100%;object-fit:cover;' + style + '">' : '';
+  }
   function carteAuto() {
     var v = vehicule();
     if (!v) return '<div class="carte" data-aller="Auto" style="cursor:pointer;margin-bottom:12px"><div class="petit">🚗 Carnet auto</div><b>Ajouter mon véhicule ›</b></div>';
     var E = depensesAuto(v), mois = moisCle(0), mm = sommeAuto(E.filter(function (e) { return String(e.date).slice(0, 7) === mois; }));
     var alertes = echeancesAuto(v).map(function (r) { return etatAuto(r, v); }).filter(function (s) { return s.retard || s.bientot; }).length;
-    return '<div class="carte" data-aller="Auto" style="cursor:pointer;margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="petit">🚗 ' + h(v.name) + ' · compteur</div>' +
+    return '<div class="carte" data-aller="Auto" style="cursor:pointer;margin-bottom:12px">' + imagePhoto('height:150px;border-radius:14px;margin-bottom:10px') + '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="petit">🚗 ' + h(v.name) + ' · compteur</div>' +
       '<div style="font-size:26px;font-weight:800;letter-spacing:-.5px">' + nombre(v.km) + ' km</div></div><div style="text-align:right"><div class="petit">Ce mois</div><b>' + euros(mm) + '</b></div></div>' +
       '<div class="petit" style="margin-top:8px">' + E.length + ' dépense' + (E.length > 1 ? 's' : '') + ' enregistrée' + (E.length > 1 ? 's' : '') + (alertes ? ' · <b style="color:#e11d48">' + alertes + ' entretien' + (alertes > 1 ? 's' : '') + ' à prévoir</b>' : '') + '</div></div>';
   }
@@ -1473,6 +1500,7 @@
     var kms = E.filter(function (e) { return num(e.km) > 0; }).map(function (e) { return num(e.km); }), ecart = kms.length > 1 ? Math.max.apply(null, kms) - Math.min.apply(null, kms) : 0;
     var html = tete +
       (vs.length > 1 ? '<div class="segments">' + vs.map(function (x) { return '<button type="button" class="pilule' + (x.id === v.id ? ' actif' : '') + '" data-veh="' + h(x.id) + '">🚗 ' + h(x.name) + '</button>'; }).join('') + '</div>' : '') +
+      imagePhoto('height:190px;border-radius:22px;margin-bottom:12px') +
       '<div class="hero"><div class="petit">' + h(v.name) + (v.plate ? ' · ' + h(v.plate) : '') + '</div><div class="grand">' + nombre(v.km) + ' km</div>' +
       '<span class="puce" id="btnCompteur" style="cursor:pointer">✏️ Mettre à jour le compteur</span>' +
       '<div class="stats"><div class="stat"><div class="t">Ce mois</div><div class="v">' + euros(sommeAuto(duMois), 0) + '</div></div>' +
