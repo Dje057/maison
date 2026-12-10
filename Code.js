@@ -648,13 +648,17 @@ function ecrireCache_(donnees) {
 }
 function viderCache_() { try { CacheService.getScriptCache().remove(CACHE_CLE_); } catch (e) { console.error(e); } }
 
+// Date de dernière modification du fichier Google (par l'appli, par Claude ou à la main) :
+// si elle a changé depuis la copie rapide, on relit tout de suite.
+function modifFichier_() { try { return DriveApp.getFileById(fichier_().getId()).getLastUpdated().getTime(); } catch (e) { return 0; } }
 function toutLire(forcer) {
   const jour = aujourdhui_(), p = proprietes_();
   if (!forcer && p.entretienJour === jour) {
     const c = lireCache_();
-    if (c && c.jour === jour) return c;
+    if (c && c.jour === jour) { const m = modifFichier_(); if (!m || !c.modif || c.modif >= m) return c; }
   }
   entretienQuotidien_();
+  const modif = modifFichier_();
   const d = {
     depenses: lireTable_('depenses'),
     recettes: lireTable_('recettes'),
@@ -666,7 +670,8 @@ function toutLire(forcer) {
     reglages: reglages_(),
     url: fichier_().getUrl(),
     serveur: 2,
-    jour: jour
+    jour: jour,
+    modif: modif
   };
   ecrireCache_(d);
   return d;
