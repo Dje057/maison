@@ -79,7 +79,7 @@
   .hero .stat { background:rgba(255,255,255,.14); border-radius:14px; padding:10px 11px; cursor:pointer; }
   .hero .stat .t { font-size:12px; color:rgba(255,255,255,.8); }
   .hero .stat .v { font-size:17px; font-weight:800; margin-top:3px; white-space:nowrap; }
-  .hero.photo { background-repeat:no-repeat; background-size:100% 100%, 66% auto, 100% 100%; background-position:0 0, right -8px top 18px, 0 0; background-blend-mode:normal, multiply, normal; }
+  .hero.photo { background-repeat:no-repeat; background-size:62% auto, 100% 100%; background-position:right -6px top 16px, 0 0; background-blend-mode:multiply, normal; }
   .hero.photo::after { display:none; }
   .hero.photo .stats { margin-top:52px; }
   .progres { height:9px; border-radius:6px; background:rgba(255,255,255,.22); overflow:hidden; margin:14px 0 8px; }
@@ -1485,7 +1485,7 @@
   function heroAuto() {
     var src = photoVehicule();
     // Photo sur le dégradé bleu : le fond blanc de la photo prend le bleu (multiply), le Vito noir ressort.
-    return src ? '<div class="hero photo" style="background-image:linear-gradient(90deg,var(--accent) 0%,rgba(14,116,144,.7) 34%,rgba(14,116,144,0) 62%),url(' + src + '),linear-gradient(135deg,var(--accent) 0%,var(--accent2) 100%)">' : '<div class="hero">';
+    return src ? '<div class="hero photo" style="background-image:url(' + src + '),linear-gradient(135deg,var(--accent) 0%,var(--accent2) 100%)">' : '<div class="hero">';
   }
   function carteAuto() {
     var v = vehicule();
