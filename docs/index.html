@@ -50,7 +50,11 @@
   /* Cartes */
   .carte { background:var(--carte); border-radius:22px; box-shadow:var(--ombre); padding:18px; }
   .maisonCarte { padding:12px 12px 16px; }
-  .ciel { background:linear-gradient(180deg,#e6efff 0%,#f4f8ff 60%,#ffffff 100%); border-radius:18px; padding:8px 6px 0; }
+  .ciel { background:linear-gradient(180deg,#cfe2f7 0%,#e8f1fb 45%,#f8fbff 75%,#ffffff 100%); border-radius:18px; padding:8px 6px 0; }
+  .sceneMaison { position:relative; max-width:380px; margin:0 auto; }
+  .sceneMaison svg { display:block; }
+  .vitoPhoto { position:absolute; left:36.5%; top:64.5%; width:27%; filter:drop-shadow(0 5px 4px rgba(0,0,0,.35)); pointer-events:none; }
+  .avecPhoto [aria-label="Vito"] { display:none; }
   .maisonDessin { display:block; width:100%; max-width:380px; margin:0 auto; }
   .etiquette { font-size:11px; letter-spacing:1.6px; font-weight:700; color:var(--accent); text-transform:uppercase; margin:12px 6px 2px; }
   .maisonNom { display:flex; align-items:flex-end; justify-content:space-between; gap:10px; padding:0 6px; }
@@ -669,24 +673,38 @@
 
   // ---------- Dessin de la maison ----------
   var MAISON_SVG =
-    '<svg class="maisonDessin" viewBox="0 0 400 250" aria-hidden="true">' +
-    '<ellipse cx="200" cy="205" rx="178" ry="38" fill="#e3e7ee"/><ellipse cx="200" cy="200" rx="172" ry="34" fill="#dbeee3"/><ellipse cx="200" cy="198" rx="164" ry="30" fill="#e8f5ec"/>' +
-    '<polygon points="96,88 262,88 262,192 96,192" fill="#f4f0e8"/><polygon points="262,88 306,72 306,176 262,192" fill="#ddd6c9"/>' +
-    '<polygon points="92,80 266,80 310,64 136,64" fill="#a0705a"/><polygon points="92,80 266,80 266,89 92,89" fill="#6e4636"/><polygon points="266,80 310,64 310,72 266,89" fill="#5a3829"/>' +
-    '<rect x="112" y="100" width="36" height="28" rx="2" fill="#fff"/><rect x="115" y="103" width="30" height="22" fill="#8fb6d8"/>' +
-    '<rect x="115" y="103" width="30" height="12" fill="#eceff3"/><path d="M115 107h30M115 111h30" stroke="#d6dbe2" stroke-width="1"/>' +
-    '<rect x="172" y="100" width="50" height="28" rx="2" fill="#fff"/><rect x="175" y="103" width="44" height="22" fill="#8fb6d8"/>' +
-    '<rect x="175" y="103" width="44" height="13" fill="#eceff3"/><path d="M175 107h44M175 111h44" stroke="#d6dbe2" stroke-width="1"/>' +
-    '<rect x="232" y="100" width="24" height="26" rx="2" fill="#fff"/><rect x="235" y="103" width="18" height="20" fill="#8fb6d8"/><rect x="243" y="103" width="2" height="20" fill="#fff"/>' +
-    '<polygon points="276,104 294,98 294,116 276,122" fill="#9dbbd6"/>' +
-    '<rect x="164" y="134" width="70" height="16" fill="#9aa3ae"/><rect x="164" y="132" width="70" height="3" fill="#c3c9d1"/>' +
-    '<rect x="96" y="150" width="66" height="42" fill="#e9e3d7"/>' +
-    '<rect x="104" y="160" width="18" height="16" rx="1" fill="#fff"/><rect x="106" y="162" width="14" height="12" fill="#4b5563"/>' +
-    '<rect x="132" y="156" width="16" height="36" rx="1" fill="#3f4650"/><circle cx="145" cy="175" r="1.2" fill="#cbd5e1"/>' +
-    '<rect x="170" y="152" width="58" height="40" fill="#fbfbfa"/><path d="M170 160h58M170 168h58M170 176h58M170 184h58" stroke="#e3e6ea" stroke-width="1.2"/>' +
-    '<polygon points="170,192 228,192 252,236 146,236" fill="#cdd1d6"/><path d="M163 204h72M157 216h84M151 228h96" stroke="#bcc1c8" stroke-width="1"/>' +
-    '<polygon points="160,192 170,192 146,236 134,236" fill="#b7bec8"/>' +
-    // Le Vito garé dans la descente de garage
+    '<svg class="maisonDessin" viewBox="0 0 400 250" aria-hidden="true"><defs>' +
+    '<linearGradient id="mzMur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf8f2"/><stop offset="1" stop-color="#ece6da"/></linearGradient>' +
+    '<linearGradient id="mzMurBas" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ece5d8"/><stop offset="1" stop-color="#ddd4c4"/></linearGradient>' +
+    '<linearGradient id="mzCote" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfc6b6"/><stop offset="1" stop-color="#bdb3a2"/></linearGradient>' +
+    '<linearGradient id="mzToit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a5a45"/><stop offset="1" stop-color="#6d4434"/></linearGradient>' +
+    '<linearGradient id="mzVitre" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfe3f5"/><stop offset=".45" stop-color="#8fb3d4"/><stop offset="1" stop-color="#5d83a8"/></linearGradient>' +
+    '<linearGradient id="mzGarage" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7f8fa"/><stop offset="1" stop-color="#d9dde3"/></linearGradient>' +
+    '<linearGradient id="mzAllee" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c7ccd2"/><stop offset="1" stop-color="#aeb4bc"/></linearGradient>' +
+    '<radialGradient id="mzHerbe" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#cfe8c4"/><stop offset=".7" stop-color="#a9d39a"/><stop offset="1" stop-color="#8fc283"/></radialGradient>' +
+    '<radialGradient id="mzFeuille" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#8ccf8f"/><stop offset=".6" stop-color="#4f9a5d"/><stop offset="1" stop-color="#357746"/></radialGradient>' +
+    '<radialGradient id="mzHaie" cx=".4" cy=".2" r=".9"><stop offset="0" stop-color="#6db374"/><stop offset="1" stop-color="#3b7f48"/></radialGradient>' +
+    '<filter id="mzFlou" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>' +
+    '</defs>' +
+    '<ellipse cx="200" cy="208" rx="182" ry="38" fill="#dfe4ea"/><ellipse cx="200" cy="202" rx="174" ry="33" fill="url(#mzHerbe)"/>' +
+    '<ellipse cx="205" cy="194" rx="118" ry="9" fill="#00000030" filter="url(#mzFlou)"/>' +
+    '<polygon points="96,88 262,88 262,192 96,192" fill="url(#mzMur)"/><polygon points="262,88 306,72 306,176 262,192" fill="url(#mzCote)"/>' +
+    '<rect x="96" y="150" width="66" height="42" fill="url(#mzMurBas)"/><rect x="96" y="186" width="166" height="6" fill="#d6cdbd"/><polygon points="262,186 306,170 306,176 262,192" fill="#a99f8e"/>' +
+    '<polygon points="92,80 266,80 310,64 136,64" fill="url(#mzToit)"/><polygon points="92,80 266,80 266,89 92,89" fill="#5e3a2b"/><polygon points="266,80 310,64 310,72 266,89" fill="#4a2d21"/>' +
+    '<rect x="96" y="89" width="166" height="5" fill="#00000018"/><polygon points="262,89 306,72 306,77 262,94" fill="#00000014"/>' +
+    '<rect x="111" y="99" width="38" height="30" rx="2" fill="#fff"/><rect x="114" y="102" width="32" height="24" fill="url(#mzVitre)"/>' +
+    '<rect x="114" y="102" width="32" height="9" fill="#e9edf2"/><path d="M114 105h32M114 108h32" stroke="#cfd6de" stroke-width=".8"/><path d="M118 125L132 112" stroke="#ffffff" stroke-width="2.2" opacity=".35"/><rect x="110" y="129" width="40" height="2.5" rx="1" fill="#cfc7b9"/>' +
+    '<rect x="164" y="99" width="62" height="30" rx="2" fill="#fff"/><rect x="167" y="102" width="56" height="24" fill="url(#mzVitre)"/>' +
+    '<rect x="167" y="102" width="56" height="9" fill="#e9edf2"/><path d="M167 105h56M167 108h56" stroke="#cfd6de" stroke-width=".8"/><path d="M173 125L190 111M182 125L196 113" stroke="#ffffff" stroke-width="2" opacity=".3"/><rect x="163" y="129" width="64" height="2.5" rx="1" fill="#cfc7b9"/>' +
+    '<rect x="232" y="99" width="25" height="28" rx="2" fill="#fff"/><rect x="235" y="102" width="19" height="22" fill="url(#mzVitre)"/><rect x="243.5" y="102" width="2" height="22" fill="#fff"/><path d="M237 121L244 113" stroke="#fff" stroke-width="1.6" opacity=".35"/>' +
+    '<polygon points="276,104 294,98 294,116 276,122" fill="url(#mzVitre)"/><polygon points="276,104 294,98 294,101 276,107" fill="#e2e7ed"/>' +
+    '<rect x="162" y="133" width="74" height="16" fill="#8d96a2"/><rect x="162" y="131" width="74" height="3" fill="#c3c9d1"/><rect x="164" y="149" width="70" height="3" fill="#00000020"/>' +
+    '<rect x="103" y="159" width="20" height="18" rx="1" fill="#fff"/><rect x="105" y="161" width="16" height="14" fill="url(#mzVitre)"/><path d="M107 173L115 164" stroke="#fff" stroke-width="1.4" opacity=".35"/>' +
+    '<rect x="131" y="155" width="18" height="37" rx="1" fill="#2f353d"/><rect x="133" y="158" width="14" height="14" rx="1" fill="#3b424b"/><rect x="133" y="175" width="14" height="14" rx="1" fill="#3b424b"/><rect x="144.5" y="171" width="1.6" height="6" rx=".8" fill="#cbd5e1"/>' +
+    '<rect x="150" y="160" width="3" height="5" rx="1" fill="#1f2937"/><circle cx="151.5" cy="166" r="3.5" fill="#fde68a" opacity=".35"/>' +
+    '<rect x="168" y="152" width="62" height="40" fill="url(#mzGarage)"/><path d="M168 160h62M168 168h62M168 176h62M168 184h62" stroke="#c9ced6" stroke-width="1"/><rect x="168" y="152" width="62" height="3" fill="#00000012"/>' +
+    '<polygon points="170,192 228,192 252,236 146,236" fill="url(#mzAllee)"/><path d="M163 204h72M157 216h84M151 228h96" stroke="#9aa1aa" stroke-width=".8"/><path d="M190 192l-6 44M208 192l6 44M199 192v44" stroke="#9aa1aa" stroke-width=".5" opacity=".7"/>' +
+    '<polygon points="160,192 170,192 146,236 134,236" fill="#9ea6b0"/>' +
     '<g aria-label="Vito"><ellipse cx="200" cy="236" rx="33" ry="3.5" fill="#00000038"/>' +
     '<rect x="172" y="225" width="10" height="11" rx="2" fill="#0b0b0b"/><rect x="218" y="225" width="10" height="11" rx="2" fill="#0b0b0b"/>' +
     '<rect x="173.6" y="227" width="1.8" height="7" rx=".6" fill="#c3c8ce"/><rect x="224.6" y="227" width="1.8" height="7" rx=".6" fill="#c3c8ce"/>' +
@@ -703,13 +721,15 @@
     '<path d="M182.5 224.8H217.5L215.6 230.4H184.4Z" fill="#1c1c1c"/><circle cx="177.6" cy="227.6" r="1.25" fill="#9aa3ad"/><circle cx="222.4" cy="227.6" r="1.25" fill="#9aa3ad"/>' +
     '<rect x="190" y="225.4" width="20" height="4.4" rx=".6" fill="#f8fafc"/><rect x="190" y="225.4" width="2.3" height="4.4" rx=".5" fill="#1d4ed8"/></g>' +
 
-    '<rect x="78" y="158" width="3" height="30" fill="#8b6b4a"/><circle cx="79.5" cy="152" r="14" fill="#5fa67c"/><circle cx="75" cy="147" r="6" fill="#7cc8a0"/>' +
-    '<rect x="276" y="150" width="4" height="30" fill="#8b6b4a"/>' +
-    '<circle cx="282" cy="128" r="24" fill="#5c9f73"/><circle cx="266" cy="140" r="16" fill="#6fb58a"/><circle cx="296" cy="142" r="15" fill="#6fb58a"/><circle cx="276" cy="120" r="9" fill="#8fd1ad"/>' +
-    '<rect x="232" y="164" width="84" height="30" rx="12" fill="#4f9a6c"/><circle cx="246" cy="168" r="8" fill="#5fa67c"/><circle cx="270" cy="166" r="9" fill="#5fa67c"/><circle cx="296" cy="168" r="8" fill="#5fa67c"/>' +
-    '<rect x="258" y="190" width="12" height="34" rx="2" fill="#aab2bd"/><rect x="257" y="188" width="14" height="4" rx="1" fill="#c6ccd4"/>' +
-    '<rect x="270" y="210" width="78" height="10" fill="#c6ccd4"/><path d="M270 198h78M270 210h78" stroke="#fff" stroke-width="2"/>' +
-    '<path d="M274 210l8-12 8 12 8-12 8 12 8-12 8 12 8-12 8 12 8-12" stroke="#fff" stroke-width="1.5" fill="none"/>' +
+    '<ellipse cx="88" cy="190" rx="16" ry="3.5" fill="#00000026" filter="url(#mzFlou)"/>' +
+    '<rect x="78" y="158" width="3.4" height="31" fill="#7a5a3d"/><circle cx="79.5" cy="151" r="15" fill="url(#mzFeuille)"/><circle cx="74" cy="145" r="5" fill="#a9e0ad" opacity=".55"/>' +
+    '<ellipse cx="292" cy="186" rx="30" ry="5" fill="#00000026" filter="url(#mzFlou)"/>' +
+    '<rect x="276" y="150" width="4.5" height="30" fill="#7a5a3d"/>' +
+    '<circle cx="282" cy="128" r="25" fill="url(#mzFeuille)"/><circle cx="265" cy="141" r="16" fill="url(#mzFeuille)"/><circle cx="297" cy="143" r="15" fill="url(#mzFeuille)"/><circle cx="274" cy="117" r="7" fill="#a9e0ad" opacity=".5"/>' +
+    '<rect x="232" y="164" width="84" height="30" rx="13" fill="url(#mzHaie)"/><circle cx="246" cy="168" r="8.5" fill="url(#mzHaie)"/><circle cx="270" cy="165" r="9.5" fill="url(#mzHaie)"/><circle cx="296" cy="168" r="8.5" fill="url(#mzHaie)"/>' +
+    '<rect x="258" y="190" width="12" height="34" rx="2" fill="#a3abb6"/><rect x="264" y="190" width="6" height="34" fill="#8e96a1"/><rect x="257" y="187" width="14" height="4" rx="1" fill="#d0d5dc"/>' +
+    '<rect x="270" y="210" width="78" height="10" fill="#c1c7cf"/><path d="M270 198h78M270 210h78" stroke="#f8fafc" stroke-width="2"/>' +
+    '<path d="M274 210l8-12 8 12 8-12 8 12 8-12 8 12 8-12 8 12 8-12" stroke="#f8fafc" stroke-width="1.5" fill="none"/>' +
     '</svg>';
 
   // ---------- Vues ----------
@@ -950,7 +970,7 @@
     el('vueAccueil').innerHTML =
       '<div class="haut"><div><p class="bonjour">Bonjour' + (r.prenom ? ' ' + h(r.prenom) : '') + '</p><p class="jour">' + h(jourTexte) + ' <span id="synchroBadge" class="puce2" hidden>⟳ envoi…</span></p></div>' +
       '<button class="rond" type="button" data-aller="Reglages" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>' +
-      '<div class="carte maisonCarte" style="margin-top:4px"><div class="ciel">' + MAISON_SVG + '</div>' +
+      (function () { var ph = photoVehicule(); return '<div class="carte maisonCarte" style="margin-top:4px"><div class="ciel' + (ph ? ' avecPhoto' : '') + '"><div class="sceneMaison">' + MAISON_SVG + (ph ? '<img class="vitoPhoto" src="' + ph + '" alt="">' : '') + '</div></div>'; })() +
       '<div class="etiquette">Résidence principale</div>' +
       '<div class="maisonNom"><div><b>' + h(r.nom || 'Metz') + '</b>' + (r.adresse ? '<div class="adresse">' + h(r.adresse) + '</div>' : '') + '</div>' +
       '</div></div>' +
@@ -1474,7 +1494,7 @@
       appel('documentLire', [d.id]).then(function (r) {
         photoMemo = { id: d.id, src: 'data:' + (r.type || 'image/jpeg') + ';base64,' + r.b64 };
         try { localStorage.setItem('maisonPhotoAuto', JSON.stringify(photoMemo)); } catch (e) {}
-        photoEnCours = false; if (vue === 'Auto') dessiner();
+        photoEnCours = false; if (vue === 'Auto' || vue === 'Accueil') dessiner();
       }).catch(function (e) { photoEnCours = false; photoEchec++; if (photoEchec >= 2) message('Photo du véhicule : ' + (e && e.message || 'non chargée')); });
     }
     return '';
