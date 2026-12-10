@@ -79,6 +79,13 @@
   .hero .stat { background:rgba(255,255,255,.14); border-radius:14px; padding:10px 11px; cursor:pointer; }
   .hero .stat .t { font-size:12px; color:rgba(255,255,255,.8); }
   .hero .stat .v { font-size:17px; font-weight:800; margin-top:3px; white-space:nowrap; }
+  .hero.photo { color:var(--texte); background-color:#fff; background-repeat:no-repeat; background-size:66% auto; background-position:right -8px top 18px; box-shadow:0 8px 24px rgba(15,42,51,.12); }
+  .hero.photo::after { display:none; }
+  .hero.photo .stats { margin-top:52px; }
+  .hero.photo .petit, .hero.photo .stat .t { color:var(--doux); }
+  .hero.photo .grand { color:var(--texte); }
+  .hero.photo .puce { background:rgba(255,255,255,.85); color:var(--accent); box-shadow:0 1px 4px rgba(0,0,0,.08); }
+  .hero.photo .stat { background:rgba(255,255,255,.82); box-shadow:0 1px 6px rgba(0,0,0,.06); -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); }
   .progres { height:9px; border-radius:6px; background:rgba(255,255,255,.22); overflow:hidden; margin:14px 0 8px; }
   .progres i { display:block; height:100%; border-radius:6px; background:#fff; }
   .progres.clair { background:#eceef6; } .progres.clair i { background:linear-gradient(90deg,var(--accent),var(--accent2)); }
@@ -1458,19 +1465,20 @@
   }
   // Photo du véhicule : rangée dans le Drive privé (documents, énergie « auto », type « photo »),
   // chargée une fois puis gardée sur le téléphone.
-  var photoEnCours = false;
+  var photoEnCours = false, photoMemo = null, photoEchec = 0;
   function photoVehicule() {
     var d = (D.documents || []).filter(function (x) { return x.energie === 'auto' && x.type === 'photo'; }).pop();
     if (!d) return '';
+    if (photoMemo && photoMemo.id === d.id) return photoMemo.src;
     var c = null; try { c = JSON.parse(lire('maisonPhotoAuto') || 'null'); } catch (e) { c = null; }
-    if (c && c.id === d.id && c.fichier === d.fichier) return c.src;
-    if (!photoEnCours) {
+    if (c && c.id === d.id && c.src) { photoMemo = c; return c.src; }
+    if (!photoEnCours && photoEchec < 2) {
       photoEnCours = true;
       appel('documentLire', [d.id]).then(function (r) {
-        var src = 'data:' + (r.type || 'image/jpeg') + ';base64,' + r.b64;
-        try { ecrire('maisonPhotoAuto', JSON.stringify({ id: d.id, fichier: d.fichier, src: src })); } catch (e) {}
-        photoEnCours = false; if (vue === 'Accueil' || vue === 'Auto') dessiner();
-      }).catch(function () { photoEnCours = false; });
+        photoMemo = { id: d.id, src: 'data:' + (r.type || 'image/jpeg') + ';base64,' + r.b64 };
+        try { localStorage.setItem('maisonPhotoAuto', JSON.stringify(photoMemo)); } catch (e) {}
+        photoEnCours = false; if (vue === 'Auto') dessiner();
+      }).catch(function (e) { photoEnCours = false; photoEchec++; if (photoEchec >= 2) message('Photo du véhicule : ' + (e && e.message || 'non chargée')); });
     }
     return '';
   }
@@ -1478,12 +1486,16 @@
     var src = photoVehicule();
     return src ? '<img src="' + src + '" alt="Photo du véhicule" style="display:block;width:100%;object-fit:cover;' + style + '">' : '';
   }
+  function heroAuto() {
+    var src = photoVehicule();
+    return src ? '<div class="hero photo" style="background-image:linear-gradient(90deg,#fff 0%,rgba(255,255,255,.75) 30%,rgba(255,255,255,0) 58%),url(' + src + ')">' : '<div class="hero">';
+  }
   function carteAuto() {
     var v = vehicule();
     if (!v) return '<div class="carte" data-aller="Auto" style="cursor:pointer;margin-bottom:12px"><div class="petit">🚗 Carnet auto</div><b>Ajouter mon véhicule ›</b></div>';
     var E = depensesAuto(v), mois = moisCle(0), mm = sommeAuto(E.filter(function (e) { return String(e.date).slice(0, 7) === mois; }));
     var alertes = echeancesAuto(v).map(function (r) { return etatAuto(r, v); }).filter(function (s) { return s.retard || s.bientot; }).length;
-    return '<div class="carte" data-aller="Auto" style="cursor:pointer;margin-bottom:12px">' + imagePhoto('height:150px;border-radius:14px;margin-bottom:10px') + '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="petit">🚗 ' + h(v.name) + ' · compteur</div>' +
+    return '<div class="carte" data-aller="Auto" style="cursor:pointer;margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="petit">🚗 ' + h(v.name) + ' · compteur</div>' +
       '<div style="font-size:26px;font-weight:800;letter-spacing:-.5px">' + nombre(v.km) + ' km</div></div><div style="text-align:right"><div class="petit">Ce mois</div><b>' + euros(mm) + '</b></div></div>' +
       '<div class="petit" style="margin-top:8px">' + E.length + ' dépense' + (E.length > 1 ? 's' : '') + ' enregistrée' + (E.length > 1 ? 's' : '') + (alertes ? ' · <b style="color:#e11d48">' + alertes + ' entretien' + (alertes > 1 ? 's' : '') + ' à prévoir</b>' : '') + '</div></div>';
   }
@@ -1500,8 +1512,7 @@
     var kms = E.filter(function (e) { return num(e.km) > 0; }).map(function (e) { return num(e.km); }), ecart = kms.length > 1 ? Math.max.apply(null, kms) - Math.min.apply(null, kms) : 0;
     var html = tete +
       (vs.length > 1 ? '<div class="segments">' + vs.map(function (x) { return '<button type="button" class="pilule' + (x.id === v.id ? ' actif' : '') + '" data-veh="' + h(x.id) + '">🚗 ' + h(x.name) + '</button>'; }).join('') + '</div>' : '') +
-      imagePhoto('height:190px;border-radius:22px;margin-bottom:12px') +
-      '<div class="hero"><div class="petit">' + h(v.name) + (v.plate ? ' · ' + h(v.plate) : '') + '</div><div class="grand">' + nombre(v.km) + ' km</div>' +
+      heroAuto() + '<div class="petit">' + h(v.name) + (v.plate ? ' · ' + h(v.plate) : '') + '</div><div class="grand">' + nombre(v.km) + ' km</div>' +
       '<span class="puce" id="btnCompteur" style="cursor:pointer">✏️ Mettre à jour le compteur</span>' +
       '<div class="stats"><div class="stat"><div class="t">Ce mois</div><div class="v">' + euros(sommeAuto(duMois), 0) + '</div></div>' +
       '<div class="stat"><div class="t">En ' + a + '</div><div class="v">' + euros(sommeAuto(deLAnnee), 0) + '</div></div>' +
