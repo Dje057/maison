@@ -1000,9 +1000,9 @@
     var jourTexte = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
     jourTexte = jourTexte.charAt(0).toUpperCase() + jourTexte.slice(1);
     el('vueAccueil').innerHTML =
-      '<div class="haut"><div><p class="bonjour">Bonjour' + (r.prenom ? ' ' + h(r.prenom) : '') + '</p><p class="jour">' + h(jourTexte) + ' <span id="synchroBadge" class="puce2" hidden>⟳ envoi…</span></p></div>' +
+      '<div class="haut"><span class="rond" aria-hidden="true" style="visibility:hidden"></span><div style="flex:1;text-align:center"><p class="bonjour">Bonjour' + (r.prenom ? ' ' + h(r.prenom) : '') + '</p><p class="jour">' + h(jourTexte) + ' <span id="synchroBadge" class="puce2" hidden>⟳ envoi…</span></p></div>' +
       '<button class="rond" type="button" data-aller="Reglages" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>' +
-      '<div class="carte maisonCarte" style="margin-top:4px"><div class="ciel"><div class="sceneMaison">' + MAISON_SVG + '</div></div>' +
+      '<div class="carte maisonCarte" style="margin-top:4px"><h2 style="margin:4px 6px 12px">Maison</h2><div class="ciel"><div class="sceneMaison">' + MAISON_SVG + '</div></div>' +
       '<div class="etiquette">Résidence principale</div>' +
       '<div class="maisonNom"><div><b>' + h(r.nom || 'Metz') + '</b>' + (r.adresse ? '<div class="adresse">' + h(r.adresse) + '</div>' : '') + '</div>' +
       '</div></div>' +
