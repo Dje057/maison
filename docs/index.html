@@ -52,6 +52,13 @@
   .maisonCarte { padding:12px 12px 16px; }
   .ciel { border-radius:18px; overflow:hidden; }
   .sceneMaison { position:relative; }
+  /* Fonds pastel par rubrique (dégradés doux avec liseré) */
+  .bloc { border-radius:24px; padding:2px 12px 14px; margin:16px -6px 0; border:1px solid rgba(15,42,51,.06); }
+  .bloc h2 { margin-top:12px; }
+  .bloc .carte, .bloc .liste, .bloc .tuile { box-shadow:0 2px 8px rgba(15,42,51,.05); }
+  .b-energie { background:linear-gradient(160deg,#fff7e6,#fdecc8); } .b-credits { background:linear-gradient(160deg,#f3f0ff,#e3dcfb); }
+  .b-voiture { background:linear-gradient(160deg,#eef8ff,#d6ebfa); } .b-echeances { background:linear-gradient(160deg,#fff1ea,#fbdccd); }
+  .b-reste { background:linear-gradient(160deg,#ecfdf3,#cff3dd); } .b-mois { background:linear-gradient(160deg,#fdf0f7,#f6d9e9); }
   .sceneMaison svg { display:block; }
   .vitoPhoto { position:absolute; left:36.5%; top:64.5%; width:27%; filter:drop-shadow(0 5px 4px rgba(0,0,0,.35)); pointer-events:none; }
   .avecPhoto [aria-label="Vito"] { display:none; }
@@ -996,26 +1003,27 @@
       '</div></div>' +
       (!lire('maisonVerrou') && window.PublicKeyCredential ? '<div class="carte" id="rappelFaceId" style="margin-top:14px;display:flex;gap:12px;align-items:center;cursor:pointer;border:2px solid #16a34a"><div style="font-size:28px">🔒</div><div style="flex:1"><b>Protège l\'appli avec Face ID</b><div class="petit">Sans ton visage (ou le code de l\'iPhone), personne ne peut l\'ouvrir. Toucher pour activer.</div></div></div>' : '') +
       (notifPossible() && !notifActives() && !lire('maisonNotifNon') ? '<div class="carte" id="rappelNotif" style="margin-top:14px;display:flex;gap:12px;align-items:center;cursor:pointer;border:2px solid #7c3aed"><div style="font-size:28px">🔔</div><div style="flex:1"><b>Activer les notifications</b><div class="petit">Échéances, Vito, fin de mois et alerte si un autre appareil se connecte. Toucher pour activer.</div></div></div>' : '') +
-      '<h2>Énergie <span class="lien" data-aller="Energie">Tout voir ›</span></h2><div class="liste">' +
+      '<div class="bloc b-energie"><h2>Énergie <span class="lien" data-aller="Energie">Tout voir ›</span></h2><div class="liste">' +
       energies.map(function (x) {
         var e = x.e, d = x.d;
         return '<div class="ligne" data-energie-aller="' + e.id + '"><div class="ico" style="background:' + e.coul + '1f">' + e.ico + '</div>' +
           '<div class="milieu"><div class="titre">' + h(e.nom) + '</div><div class="detail">' + (d ? h(nomMois(d.k)) + ' · ' + nombre(d.v) + ' ' + e.unite : 'Aucun relevé récent') + '</div></div>' +
           '<div class="droite">' + (d ? '≈ ' + euros(d.euros, 0) : '') + '</div></div>';
-      }).join('') + '</div>' +
-      '<h2>Crédits</h2>' + carteCredit('credit') + carteCredit('creditauto') +
-      '<h2>Voiture <span class="lien" data-aller="Auto">Carnet auto ›</span></h2>' + carteAuto() +
-      '<h2>Prochaines échéances <span class="lien" data-aller="Echeances">Tout voir ›</span></h2>' +
+      }).join('') + '</div></div>' +
+      '<div class="bloc b-credits"><h2>Crédits</h2>' + carteCredit('credit') + carteCredit('creditauto') + '</div>' +
+      '<div class="bloc b-voiture"><h2>Voiture <span class="lien" data-aller="Auto">Carnet auto ›</span></h2>' + carteAuto() + '</div>' +
+      '<div class="bloc b-echeances"><h2>Prochaines échéances <span class="lien" data-aller="Echeances">Tout voir ›</span></h2>' +
       (prochaines.length ? '<div class="liste">' + prochaines.map(function (x) { return x.html; }).join('') + '</div>' : '<div class="vide">Rien de prévu dans les 2 mois.</div>') +
-      resumeReste(mois) +
-      '<h2>Ce mois-ci</h2><div class="hero" data-aller="Depenses" style="cursor:pointer"><div class="petit">Dépenses de ' + MOIS_LONGS[new Date().getMonth()] + '</div>' +
+      '</div>' +
+      '<div class="bloc b-reste">' + resumeReste(mois) + '</div>' +
+      '<div class="bloc b-mois"><h2>Ce mois-ci</h2><div class="hero" data-aller="Depenses" style="cursor:pointer"><div class="petit">Dépenses de ' + MOIS_LONGS[new Date().getMonth()] + '</div>' +
       '<div class="grand">' + euros(total) + '</div>' +
       '<div class="stats">' +
       '<div class="stat" data-aller="Energie"><div class="t">Énergie</div><div class="v">' + euros(energieTotal, 0) + '</div></div>' +
       '<div class="stat" data-credit="credit"><div class="t">Crédits / mois</div><div class="v">' + euros(credits, 0) + '</div></div>' +
       '<div class="stat" data-aller="Echeances"><div class="t">À faire</div><div class="v">' + aFaire + (retards ? ' <small style="font-size:12px">(' + retards + ' en retard)</small>' : '') + '</div></div>' +
       '</div></div>' +
-      '<div class="tuiles" style="grid-template-columns:1fr"><div class="tuile" data-aller="Recettes"><div class="t">Recettes de ' + MOIS_LONGS[new Date().getMonth()] + '</div><div class="v vert">' + euros(recMois) + '</div></div></div>';
+      '<div class="tuiles" style="grid-template-columns:1fr"><div class="tuile" data-aller="Recettes"><div class="t">Recettes de ' + MOIS_LONGS[new Date().getMonth()] + '</div><div class="v vert">' + euros(recMois) + '</div></div></div>' + '</div>';
     if (el('rappelNotif')) el('rappelNotif').onclick = function () {
       message('Activation…');
       activerNotifications().then(function () { dessiner(); message('Notifications activées'); }).catch(function (e) { alert(e.message); });
