@@ -390,6 +390,10 @@
   }
   var deverrouille = false, cacheDepuis = 0, faceIdEnCours = false, donneesFraiches = false;
   function verrouActif() { return !!lire('maisonVerrou') && !deverrouille; }
+  // Face ID redemandé seulement après 5 minutes sans utiliser l'appli (même si l'iPhone l'a fermée entre-temps).
+  var DELAI_VERROU = 5 * 60000;
+  function marquerActif() { if (deverrouille) ecrire('maisonActif', String(Date.now())); }
+  function utiliseRecemment() { var t = +lire('maisonActif') || 0; return t && Date.now() - t >= 0 && Date.now() - t < DELAI_VERROU; }
   function montrerVerrou() {
     deverrouille = false; fermer();
     el('appli').hidden = true; el('barre').hidden = true; el('ecranChargement').hidden = true; el('ecranConnexion').hidden = true;
@@ -400,7 +404,7 @@
     if (faceIdEnCours) return;
     faceIdEnCours = true;
     verifierFaceId().then(function () {
-      faceIdEnCours = false; deverrouille = true; el('ecranVerrou').hidden = true;
+      faceIdEnCours = false; deverrouille = true; marquerActif(); el('ecranVerrou').hidden = true;
       if (D) { montrerAppli(); dessiner(); } else el('ecranChargement').hidden = false;
       if (!donneesFraiches || !D) charger();
     }).catch(function () {
@@ -416,9 +420,10 @@
   };
   document.addEventListener('visibilitychange', function () {
     if (!lire('maisonVerrou')) return;
-    if (document.hidden) cacheDepuis = Date.now();
-    else if (cacheDepuis && Date.now() - cacheDepuis > 60000) { donneesFraiches = false; montrerVerrou(); }
+    if (document.hidden) { cacheDepuis = Date.now(); marquerActif(); }
+    else if (deverrouille && cacheDepuis && Date.now() - cacheDepuis > DELAI_VERROU) { donneesFraiches = false; montrerVerrou(); }
   });
+  window.addEventListener('pagehide', marquerActif);
   // ---------- Notifications ----------
   var VAPID_PUBLIQUE = 'BB3dmyRfsN0TjuOrc1UqtDODZfAL6GXmX7Cs-b5K1naLlGyN-QZxztHjpizcZif7kU6fL0nE8JH6GqM_Arx-OBU';
   function notifPossible() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
@@ -2077,7 +2082,8 @@
 
   if (!lire(K_JETON)) { connexionAuto(); return; }
   try { D = JSON.parse(lire(K_DONNEES) || 'null'); if (D) completer(D); } catch (e) { D = null; }
-  if (lire('maisonVerrou')) { dernierControle = Date.now(); verifierVersion(); montrerVerrou(); charger('auto'); setTimeout(surveillerAppareils, 4000); return; }
+  if (lire('maisonVerrou') && utiliseRecemment()) deverrouille = true;
+  if (verrouActif()) { dernierControle = Date.now(); verifierVersion(); montrerVerrou(); charger('auto'); setTimeout(surveillerAppareils, 4000); return; }
   // Les données de la dernière visite s'affichent tout de suite ; la mise à jour arrive ensuite.
   if (D) { montrerAppli(); dessiner(); } else { el('ecranChargement').hidden = false; }
   dernierControle = Date.now(); verifierVersion(); charger('auto');
