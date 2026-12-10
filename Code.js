@@ -655,7 +655,7 @@ function toutLire(forcer) {
   const jour = aujourdhui_(), p = proprietes_();
   if (!forcer && p.entretienJour === jour) {
     const c = lireCache_();
-    if (c && c.jour === jour) { const m = modifFichier_(); if (!m || !c.modif || c.modif >= m) return c; }
+    if (c && c.jour === jour) { const m = modifFichier_(); if (!m || (c.modif && c.modif >= m)) return c; }
   }
   entretienQuotidien_();
   const modif = modifFichier_();
