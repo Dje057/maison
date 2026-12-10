@@ -79,7 +79,8 @@
   .hero .stat { background:rgba(255,255,255,.14); border-radius:14px; padding:10px 11px; cursor:pointer; }
   .hero .stat .t { font-size:12px; color:rgba(255,255,255,.8); }
   .hero .stat .v { font-size:17px; font-weight:800; margin-top:3px; white-space:nowrap; }
-  .hero.photo { background-repeat:no-repeat; background-size:62% auto, 100% 100%; background-position:right -6px top 16px, 0 0; background-blend-mode:multiply, normal; }
+  .hero.photo { background-repeat:no-repeat; background-size:60% auto, 100% 100%; background-position:right -4px top 14px, 0 0; }
+  .hero.photo .puce { position:relative; z-index:1; background:rgba(8,47,58,.45); }
   .hero.photo::after { display:none; }
   .hero.photo .stats { margin-top:52px; }
   .progres { height:9px; border-radius:6px; background:rgba(255,255,255,.22); overflow:hidden; margin:14px 0 8px; }
@@ -1484,7 +1485,7 @@
   }
   function heroAuto() {
     var src = photoVehicule();
-    // Photo sur le dégradé bleu : le fond blanc de la photo prend le bleu (multiply), le Vito noir ressort.
+    // Photo détourée (fond transparent) posée devant le dégradé bleu.
     return src ? '<div class="hero photo" style="background-image:url(' + src + '),linear-gradient(135deg,var(--accent) 0%,var(--accent2) 100%)">' : '<div class="hero">';
   }
   function carteAuto() {
