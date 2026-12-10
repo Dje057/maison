@@ -1,0 +1,19 @@
+name: Diagnostic Maison
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/diagnostic.txt']
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: .github/outils }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - env:
+          APP_SECRET: ${{ secrets.APP_SECRET }}
+          DEPLOIEMENT_SERVEUR: AKfycbwKBUaIgl9SB-Law9vEvobqbCq1VeddwHHMadYpzigK6CwSHiJXNMJdbcFQ8I-ISk1y
+        run: node .github/outils/diagnostic.js
