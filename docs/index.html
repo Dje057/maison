@@ -1003,13 +1003,6 @@
       '</div></div>' +
       (!lire('maisonVerrou') && window.PublicKeyCredential ? '<div class="carte" id="rappelFaceId" style="margin-top:14px;display:flex;gap:12px;align-items:center;cursor:pointer;border:2px solid #16a34a"><div style="font-size:28px">🔒</div><div style="flex:1"><b>Protège l\'appli avec Face ID</b><div class="petit">Sans ton visage (ou le code de l\'iPhone), personne ne peut l\'ouvrir. Toucher pour activer.</div></div></div>' : '') +
       (notifPossible() && !notifActives() && !lire('maisonNotifNon') ? '<div class="carte" id="rappelNotif" style="margin-top:14px;display:flex;gap:12px;align-items:center;cursor:pointer;border:2px solid #7c3aed"><div style="font-size:28px">🔔</div><div style="flex:1"><b>Activer les notifications</b><div class="petit">Échéances, Vito, fin de mois et alerte si un autre appareil se connecte. Toucher pour activer.</div></div></div>' : '') +
-      '<div class="bloc b-energie"><h2>Énergie <span class="lien" data-aller="Energie">Tout voir ›</span></h2><div class="liste">' +
-      energies.map(function (x) {
-        var e = x.e, d = x.d;
-        return '<div class="ligne" data-energie-aller="' + e.id + '"><div class="ico" style="background:' + e.coul + '1f">' + e.ico + '</div>' +
-          '<div class="milieu"><div class="titre">' + h(e.nom) + '</div><div class="detail">' + (d ? h(nomMois(d.k)) + ' · ' + nombre(d.v) + ' ' + e.unite : 'Aucun relevé récent') + '</div></div>' +
-          '<div class="droite">' + (d ? '≈ ' + euros(d.euros, 0) : '') + '</div></div>';
-      }).join('') + '</div></div>' +
       '<div class="bloc b-credits"><h2>Crédits</h2>' + carteCredit('credit') + carteCredit('creditauto') + '</div>' +
       '<div class="bloc b-voiture"><h2>Voiture <span class="lien" data-aller="Auto">Carnet auto ›</span></h2>' + carteAuto() + '</div>' +
       '<div class="bloc b-echeances"><h2>Prochaines échéances <span class="lien" data-aller="Echeances">Tout voir ›</span></h2>' +
