@@ -77,6 +77,20 @@ const REGLAGES_DEFAUT = {
 function emailGoogle_() { return String(Session.getActiveUser().getEmail() || '').toLowerCase(); }
 
 function doGet(e) {
+  // Raccourci Siri simple : …/exec?plein=<clé>&texte=<phrase dictée> → réponse en texte que Siri lit.
+  const prm = (e && e.parameter) || {};
+  if (prm.plein) {
+    let texte;
+    const email = verifierJeton_(prm.plein);
+    if (!email || JETON_EN_COURS_.num.indexOf(RACCOURCI_) !== 0 || JETON_EN_COURS_.num !== raccourciActuel_()) texte = 'Raccourci désactivé : recrée la clé dans l\'appli Maison, Réglages, Raccourci Siri.';
+    else {
+      try {
+        const v = prm.texte != null ? lirePhrasePlein_(prm.texte) : { m: prm.m, l: prm.l, km: prm.km };
+        texte = notePlein(v.m, v.l, v.km || 0);
+      } catch (er) { texte = 'Plein non noté. ' + String((er && er.message) || er); }
+    }
+    return ContentService.createTextOutput(texte).setMimeType(ContentService.MimeType.TEXT);
+  }
   if (typeof PROJET_SERVEUR !== 'undefined') return texteHtml_('Accès refusé.');
   const email = emailGoogle_();
   if (AUTORISES.indexOf(email) < 0) {
@@ -799,6 +813,20 @@ function arreterRaccourci() {
 }
 function etatRaccourci() { return { actif: !!raccourciActuel_() }; }
 function nombre_(v) { const n = Number(String(v == null ? '' : v).replace(/\s/g, '').replace(',', '.').replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : NaN; }
+// « 100 euros 50 litres 123 000 km » (dans n'importe quel ordre) ; sans unités : euros, litres, km dans cet ordre.
+function lirePhrasePlein_(phrase) {
+  const t = String(phrase || '').toLowerCase().replace(/(\d),(\d)/g, '$1.$2').replace(/[\u00a0\u202f]/g, ' ');
+  const o = {}, re = /(\d+(?:[ .]\d{3})*(?:\.\d+)?)\s*(€|euros?|litres?|l\b|km|kilom\S*)?/g;
+  const libres = []; let x;
+  while ((x = re.exec(t))) {
+    const n = Number(x[1].replace(/[ ](?=\d{3}\b)/g, '').replace(/\.(?=\d{3}\b)(?!\d{3}\.)/g, x[2] && /^(km|kilom)/.test(x[2]) ? '' : '.'));
+    const u = x[2] || '';
+    if (/^(€|euro)/.test(u)) o.m = n; else if (/^l/.test(u)) o.l = n; else if (/^(km|kilom)/.test(u)) o.km = n; else libres.push(n);
+  }
+  ['m', 'l', 'km'].forEach(k => { if (o[k] == null && libres.length) o[k] = libres.shift(); });
+  if (o.m == null || o.l == null) throw new Error('Je n\'ai pas compris. Dis par exemple : 100 euros 50 litres.');
+  return o;
+}
 function notePlein(montant, litres, km, prixLitre) {
   const m = Math.round(nombre_(montant) * 100) / 100, l = Math.round(nombre_(litres) * 100) / 100, k = Math.round(nombre_(km)), pl = Math.round(nombre_(prixLitre) * 1000) / 1000;
   if (!(m > 0 && m < 1000)) throw new Error('Montant non compris : ' + montant);

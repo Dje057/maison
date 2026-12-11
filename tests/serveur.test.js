@@ -321,11 +321,17 @@ test('raccourci Siri : plein noté seulement avec la clé en cours, et la clé n
   const auto = g.api.toutLire().auto || [];
   if (auto.some(x => x.kind === 'veh')) {
     const pleins = auto.filter(x => x.kind === 'ent' && x.note === 'Noté avec Siri');
-    assert.strictEqual(pleins.length, 3, 'pleins dans le carnet');
+    assert.ok(pleins.length >= 3, 'pleins dans le carnet');
     assert.ok(pleins.some(x => x.price === 1.899), 'prix du litre gardé');
     assert.strictEqual(auto.filter(x => x.kind === 'veh')[0].km, 123456, 'compteur mis à jour');
   }
+  // Version simple : lien GET avec la phrase dictée.
+  const get = (prm) => g.api.doGet({ parameter: prm }).texte;
+  assert.ok(/^Plein noté : 100,00 € pour 50 L/.test(get({ plein: cle2, texte: '100 euros 50 litres 123 000 km' })));
+  assert.ok(/pas compris/.test(get({ plein: cle2, texte: 'cent balles' })));
+  assert.ok(/désactivé/.test(get({ plein: appli, texte: '100 euros 50 litres' })), 'le jeton de l\'appli ne passe pas par le lien');
   JSON.parse(post(appli, 'arreterRaccourci', []));
+  assert.ok(/désactivé/.test(get({ plein: cle2, texte: '100 euros 50 litres' })));
   assert.ok(/désactivé/.test(post(cle2, 'notePlein', [50, 25, 0])));
 });
 

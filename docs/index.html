@@ -467,28 +467,27 @@
     function afficher(o, cle) {
       if (!el('siriEtat')) return;
       el('siriEtat').innerHTML =
-        '<p class="info">Tu dis « <b>Dis Siri, plein d\'essence</b> ». Siri demande le montant, les litres et le kilométrage, puis te demande de <b>valider</b>. Rien n\'est noté sans ton OK. Le plein va dans Dépenses (⛽ Carburant) et dans le Carnet auto.</p>' +
-        (cle ? '<div class="champ"><label>Ta clé (déjà copiée)</label><textarea id="siriCle" readonly style="font-size:11px;height:74px">' + h(cle) + '</textarea></div>' +
-          '<div class="actions" style="margin-bottom:10px"><button type="button" class="btn principal" id="siriCopier">📋 Copier la clé</button></div>' +
-          '<div class="carte" style="font-size:14px"><b>Dans l\'app Raccourcis</b> : + (en haut à droite), puis ajoute ces actions dans l\'ordre :' +
-          etape(1, '<b>Demander une saisie</b> · type <b>Nombre</b> · question « Combien en euros ? »') +
-          etape(2, '<b>Demander une saisie</b> · <b>Nombre</b> · « Combien de litres ? »') +
-          etape(3, '<b>Demander une saisie</b> · <b>Nombre</b> · « Kilométrage du Vito ? Dis zéro si tu ne sais pas »') +
-          etape(4, '<b>Afficher l\'alerte</b> · « Noter un plein de [saisie 1] € pour [saisie 2] litres ? » · laisse <b>Afficher le bouton Annuler</b> activé. C\'est ta validation.') +
-          etape(5, '<b>Obtenir le contenu de l\'URL</b> · URL : <span style="word-break:break-all;font-size:11px">' + h(SERVEUR) + '</span> · touche <b>Afficher plus</b> : Méthode <b>POST</b>, Corps de requête <b>JSON</b>, puis 3 champs : <b>jeton</b> (Texte) = ta clé collée · <b>fn</b> (Texte) = notePlein · <b>args</b> (Tableau) avec 3 éléments Nombre = saisie 1, saisie 2, saisie 3') +
-          etape(6, '<b>Énoncer le texte</b> · Contenu de l\'URL (Siri te lit « Plein noté… »)') +
+        '<p class="info">Tu dis « <b>Dis Siri, plein d\'essence</b> ». Tu dictes par exemple « 100 euros 50 litres 123 000 kilomètres », puis Siri te demande de <b>valider</b>. Rien n\'est noté sans ton OK. Le plein va dans Dépenses (⛽ Carburant) et dans le Carnet auto.</p>' +
+        (cle ? '<div class="champ"><label>Ton lien personnel (garde-le pour toi)</label><textarea id="siriCle" readonly style="font-size:11px;height:74px">' + h(SERVEUR + '?plein=' + encodeURIComponent(cle) + '&texte=') + '</textarea></div>' +
+          '<div class="actions" style="margin-bottom:10px"><button type="button" class="btn principal" id="siriCopier">📋 Copier le lien</button></div>' +
+          '<div class="carte" style="font-size:14px"><b>Dans l\'app Raccourcis</b> : touche <b>+</b> en haut à droite, puis ajoute ces 5 actions (barre de recherche en bas) :' +
+          etape(1, '<b>Demander une saisie</b> · question : « Dis ton plein : euros, litres et kilomètres »') +
+          etape(2, '<b>Afficher l\'alerte</b> · texte : « Noter ce plein : » puis touche <b>Saisie fournie</b>. Laisse <b>Afficher le bouton Annuler</b>. C\'est ta validation.') +
+          etape(3, '<b>Encoder l\'URL</b> · il prend tout seul <b>Saisie fournie</b>.') +
+          etape(4, '<b>Obtenir le contenu de l\'URL</b> · touche le champ URL, <b>colle le lien</b>, puis juste après touche <b>URL encodée</b> au-dessus du clavier.') +
+          etape(5, '<b>Énoncer le texte</b> · il prend <b>Contenu de l\'URL</b> : Siri te lit « Plein noté… ».') +
           '<p class="petit" style="margin:8px 0 0">Nomme le raccourci « Plein d\'essence » : c\'est la phrase à dire à Siri.</p></div>'
           : '<div class="actions"><button type="button" class="btn principal" id="siriCreer">' + (o.actif ? '🔄 Recréer la clé' : '🔑 Créer la clé du raccourci') + '</button></div>' +
             (o.actif ? '<p class="petit" style="margin:10px 4px">Un raccourci est actif. Recréer une clé désactive l\'ancienne.</p>' : '')) +
         (o.actif ? '<div class="actions" style="margin-top:12px"><button type="button" class="btn danger" id="siriStop">⛔ Désactiver le raccourci</button></div>' : '');
       if (el('siriCreer')) el('siriCreer').onclick = function () {
         el('siriCreer').disabled = true;
-        appel('cleRaccourci', []).then(function (x) { afficher(x, x.cle); try { navigator.clipboard.writeText(x.cle); } catch (e) {} })
+        appel('cleRaccourci', []).then(function (x) { afficher(x, x.cle); try { navigator.clipboard.writeText(SERVEUR + '?plein=' + encodeURIComponent(x.cle) + '&texte='); } catch (e) {} })
           .catch(function (e) { message(e.message || 'Erreur'); afficher(o); });
       };
       if (el('siriCopier')) el('siriCopier').onclick = function () {
         var t = el('siriCle'); t.focus(); t.select(); t.setSelectionRange(0, 99999);
-        (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function () { message('Clé copiée'); }, function () { try { document.execCommand('copy'); message('Clé copiée'); } catch (e) { message('Sélectionne la clé puis Copier'); } });
+        (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function () { message('Lien copié'); }, function () { try { document.execCommand('copy'); message('Lien copié'); } catch (e) { message('Sélectionne la clé puis Copier'); } });
       };
       if (el('siriStop')) el('siriStop').onclick = function () {
         if (!confirm('Désactiver le raccourci Siri ? Il ne pourra plus rien noter.')) return;
