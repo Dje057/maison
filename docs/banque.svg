@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 20 640 290" preserveAspectRatio="xMidYMin slice">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-210 40 800 260" preserveAspectRatio="xMidYMin slice">
 <defs><linearGradient id="fondu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2dbfb" stop-opacity="0"/><stop offset="1" stop-color="#e2dbfb"/></linearGradient></defs>
-<rect x="-130" y="0" width="640" height="330" fill="#CFE8F7"/>
-<circle cx="420" cy="60" r="22" fill="#F9C74F"/>
-<ellipse cx="80" cy="50" rx="34" ry="12" fill="#FFFFFF"/>
-<ellipse cx="104" cy="42" rx="22" ry="12" fill="#FFFFFF"/>
-<ellipse cx="300" cy="44" rx="26" ry="9" fill="#FFFFFF"/>
-<rect x="-130" y="270" width="640" height="60" fill="#8BC34A"/>
-<rect x="-130" y="300" width="640" height="30" fill="#7CB342"/>
+<rect x="-210" y="0" width="800" height="330" fill="#CFE8F7"/>
+<circle cx="470" cy="80" r="22" fill="#F9C74F"/>
+<ellipse cx="-40" cy="80" rx="34" ry="12" fill="#FFFFFF"/>
+<ellipse cx="-16" cy="72" rx="22" ry="12" fill="#FFFFFF"/>
+<ellipse cx="380" cy="66" rx="26" ry="9" fill="#FFFFFF"/>
+<rect x="-210" y="270" width="800" height="60" fill="#8BC34A"/>
+<rect x="-210" y="300" width="800" height="30" fill="#7CB342"/>
 <rect x="36" y="222" width="8" height="50" fill="#795548"/>
 <circle cx="40" cy="212" r="22" fill="#4CAF50"/>
 <circle cx="30" cy="222" r="14" fill="#43A047"/>
@@ -46,5 +46,5 @@
 <ellipse cx="112" cy="296" rx="11" ry="4"/><ellipse cx="112" cy="291" rx="11" ry="4"/><ellipse cx="112" cy="286" rx="11" ry="4"/>
 <ellipse cx="268" cy="296" rx="11" ry="4"/><ellipse cx="268" cy="291" rx="11" ry="4"/>
 </g>
-<rect x="-130" y="250" width="640" height="80" fill="url(#fondu)"/>
+<rect x="-210" y="250" width="800" height="80" fill="url(#fondu)"/>
 </svg>
