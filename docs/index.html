@@ -295,6 +295,7 @@
     { id:'courses', nom:'Courses', ico:'🛒', coul:'#84cc16' },
     { id:'repas', nom:'Repas (restaurant, à emporter…)', ico:'🍽️', coul:'#f97316' },
     { id:'retrait', nom:'Retrait DAB (espèces)', ico:'🏧', coul:'#0ea5e9' },
+    { id:'carburant', nom:'Carburant (essence, gazole)', ico:'⛽', coul:'#475569' },
     { id:'autre', nom:'Autres', ico:'📦', coul:'#9ca3af' }
   ];
   var CAT_RECETTES = [
@@ -451,6 +452,43 @@
   }
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.vue && VUES.indexOf(e.data.vue) >= 0) { vue = e.data.vue; dessiner(); } });
   function dateHeure(ms) { var d = new Date(Number(ms)); return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
+  // Raccourci Siri « Plein d'essence » : une clé qui ne sert qu'à noter un plein (Siri demande toujours confirmation avant).
+  function formSiri() {
+    var etape = function (n, t) { return '<div style="display:flex;gap:10px;margin:9px 0"><b style="min-width:22px;height:22px;border-radius:11px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px">' + n + '</b><div style="flex:1">' + t + '</div></div>'; };
+    ouvrir('<h3>🎙️ Raccourci Siri</h3><div id="siriEtat"><div class="roue"></div></div>');
+    function afficher(o, cle) {
+      if (!el('siriEtat')) return;
+      el('siriEtat').innerHTML =
+        '<p class="info">Tu dis « <b>Dis Siri, plein d\'essence</b> ». Siri demande le montant, les litres et le kilométrage, puis te demande de <b>valider</b>. Rien n\'est noté sans ton OK. Le plein va dans Dépenses (⛽ Carburant) et dans le Carnet auto.</p>' +
+        (cle ? '<div class="champ"><label>Ta clé (déjà copiée)</label><textarea id="siriCle" readonly style="font-size:11px;height:74px">' + h(cle) + '</textarea></div>' +
+          '<div class="actions" style="margin-bottom:10px"><button type="button" class="btn principal" id="siriCopier">📋 Copier la clé</button></div>' +
+          '<div class="carte" style="font-size:14px"><b>Dans l\'app Raccourcis</b> : + (en haut à droite), puis ajoute ces actions dans l\'ordre :' +
+          etape(1, '<b>Demander une saisie</b> · type <b>Nombre</b> · question « Combien en euros ? »') +
+          etape(2, '<b>Demander une saisie</b> · <b>Nombre</b> · « Combien de litres ? »') +
+          etape(3, '<b>Demander une saisie</b> · <b>Nombre</b> · « Kilométrage du Vito ? Dis zéro si tu ne sais pas »') +
+          etape(4, '<b>Afficher l\'alerte</b> · « Noter un plein de [saisie 1] € pour [saisie 2] litres ? » · laisse <b>Afficher le bouton Annuler</b> activé. C\'est ta validation.') +
+          etape(5, '<b>Obtenir le contenu de l\'URL</b> · URL : <span style="word-break:break-all;font-size:11px">' + h(SERVEUR) + '</span> · touche <b>Afficher plus</b> : Méthode <b>POST</b>, Corps de requête <b>JSON</b>, puis 3 champs : <b>jeton</b> (Texte) = ta clé collée · <b>fn</b> (Texte) = notePlein · <b>args</b> (Tableau) avec 3 éléments Nombre = saisie 1, saisie 2, saisie 3') +
+          etape(6, '<b>Énoncer le texte</b> · Contenu de l\'URL (Siri te lit « Plein noté… »)') +
+          '<p class="petit" style="margin:8px 0 0">Nomme le raccourci « Plein d\'essence » : c\'est la phrase à dire à Siri.</p></div>'
+          : '<div class="actions"><button type="button" class="btn principal" id="siriCreer">' + (o.actif ? '🔄 Recréer la clé' : '🔑 Créer la clé du raccourci') + '</button></div>' +
+            (o.actif ? '<p class="petit" style="margin:10px 4px">Un raccourci est actif. Recréer une clé désactive l\'ancienne.</p>' : '')) +
+        (o.actif ? '<div class="actions" style="margin-top:12px"><button type="button" class="btn danger" id="siriStop">⛔ Désactiver le raccourci</button></div>' : '');
+      if (el('siriCreer')) el('siriCreer').onclick = function () {
+        el('siriCreer').disabled = true;
+        appel('cleRaccourci', []).then(function (x) { afficher(x, x.cle); try { navigator.clipboard.writeText(x.cle); } catch (e) {} })
+          .catch(function (e) { message(e.message || 'Erreur'); afficher(o); });
+      };
+      if (el('siriCopier')) el('siriCopier').onclick = function () {
+        var t = el('siriCle'); t.focus(); t.select(); t.setSelectionRange(0, 99999);
+        (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function () { message('Clé copiée'); }, function () { try { document.execCommand('copy'); message('Clé copiée'); } catch (e) { message('Sélectionne la clé puis Copier'); } });
+      };
+      if (el('siriStop')) el('siriStop').onclick = function () {
+        if (!confirm('Désactiver le raccourci Siri ? Il ne pourra plus rien noter.')) return;
+        appel('arreterRaccourci', []).then(function (x) { message('Raccourci désactivé'); afficher(x); });
+      };
+    }
+    appel('etatRaccourci', []).then(function (o) { afficher(o); }).catch(function (e) { message(e.message || 'Hors connexion'); fermer(); });
+  }
   function formAppareils() {
     ouvrir('<h3>Appareils connectés</h3><div id="listeAppareils"><div class="roue"></div></div>');
     function afficher(l) {
@@ -1436,6 +1474,7 @@
       '<h2>Sécurité</h2><div class="liste">' +
       '<div class="ligne" id="btnFaceId"><div class="ico" style="background:#16a34a22">🔒</div><div class="milieu"><div class="titre">Verrouillage Face ID</div><div class="detail">' + (lire('maisonVerrou') ? 'Activé sur cet appareil · toucher pour désactiver' : 'Désactivé · toucher pour activer') + '</div></div></div>' +
       '<div class="ligne" id="btnNotif"><div class="ico" style="background:#7c3aed22">🔔</div><div class="milieu"><div class="titre">Notifications</div><div class="detail">' + (notifActives() ? 'Activées sur cet appareil · toucher pour désactiver' : 'Désactivées · toucher pour activer') + '</div></div></div>' +
+      '<div class="ligne" id="btnSiri"><div class="ico" style="background:#47556922">🎙️</div><div class="milieu"><div class="titre">Raccourci Siri · plein d\'essence</div><div class="detail">« Dis Siri, plein d\'essence » : noter un plein en parlant</div></div></div>' +
       '<div class="ligne" id="btnAppareils"><div class="ico" style="background:#0e749022">📱</div><div class="milieu"><div class="titre">Appareils connectés</div><div class="detail">Voir qui a ouvert l\'appli</div></div></div>' +
       '<div class="ligne" id="btnPartout"><div class="ico" style="background:#e11d4822">⛔</div><div class="milieu"><div class="titre">Déconnecter tous les appareils</div><div class="detail">En cas de doute ou de téléphone perdu</div></div></div></div>' +
       '<p class="synchro">Maison · données dans le Google Drive de djephx57</p>';
@@ -1472,6 +1511,7 @@
       });
     };
     el('btnAppareils').onclick = formAppareils;
+    el('btnSiri').onclick = formSiri;
     el('btnNotif').onclick = function () {
       if (notifActives()) { desactiverNotifications().then(function () { dessiner(); message('Notifications désactivées'); }).catch(function (e) { message(e.message); }); return; }
       message('Activation…');

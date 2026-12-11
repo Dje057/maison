@@ -105,9 +105,9 @@ function signature_(texte) {
   return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(texte, secretJeton_())).replace(/=+$/, '');
 }
 // Jeton = email | expiration | date de création | numéro de l'appareil, signé (HMAC-SHA256).
-function creerJeton_(email, numAppareil) {
+function creerJeton_(email, numAppareil, jours) {
   const maintenant = Date.now(), num = numAppareil || Utilities.getUuid().replace(/-/g, '').slice(0, 12);
-  const corps = Utilities.base64EncodeWebSafe([email, maintenant + DUREE_JETON_JOURS * 86400000, maintenant, num].join('|'), Utilities.Charset.UTF_8).replace(/=+$/, '');
+  const corps = Utilities.base64EncodeWebSafe([email, maintenant + (jours || DUREE_JETON_JOURS) * 86400000, maintenant, num].join('|'), Utilities.Charset.UTF_8).replace(/=+$/, '');
   return corps + '.' + signature_(corps);
 }
 function verifierJeton_(jeton) {
@@ -131,6 +131,7 @@ function verifierJeton_(jeton) {
   let bloques = []; try { bloques = JSON.parse(proprietes_().APPAREILS_BLOQUES || '[]'); } catch (e) { bloques = []; }
   if (bloques.indexOf(String(p[3] || 'ancien')) >= 0) return '';
   JETON_EN_COURS_.num = String(p[3] || 'ancien');
+  JETON_EN_COURS_.email = email;
   JETON_EN_COURS_.cree = Number(p[2]) || 0;
   return email;
 }
@@ -781,12 +782,58 @@ function supprimerAuto(ids) {
   return toutLire();
 }
 
+// ---------- Raccourci Siri « Plein d'essence » ----------
+// La clé du raccourci ne sert QU'À noter un plein. Une seule clé valable à la fois ; on peut la désactiver dans Réglages.
+const RACCOURCI_ = 'robot-siri-';
+function raccourciActuel_() { return String(proprietes_().RACCOURCI_SIRI || ''); }
+function cleRaccourci() {
+  if (/^robot-/.test(JETON_EN_COURS_.num)) throw new Error('Réservé à l\'appli.');
+  const num = RACCOURCI_ + Utilities.getUuid().replace(/-/g, '').slice(0, 10);
+  verrou_(() => { PROPS_.v = null; ecrireProp_('RACCOURCI_SIRI', num); });
+  return { cle: creerJeton_(JETON_EN_COURS_.email, num, 3650), actif: true };
+}
+function arreterRaccourci() {
+  if (/^robot-/.test(JETON_EN_COURS_.num)) throw new Error('Réservé à l\'appli.');
+  verrou_(() => { PROPS_.v = null; ecrireProp_('RACCOURCI_SIRI', ''); });
+  return { actif: false };
+}
+function etatRaccourci() { return { actif: !!raccourciActuel_() }; }
+function nombre_(v) { const n = Number(String(v == null ? '' : v).replace(/\s/g, '').replace(',', '.').replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : NaN; }
+function notePlein(montant, litres, km) {
+  const m = Math.round(nombre_(montant) * 100) / 100, l = Math.round(nombre_(litres) * 100) / 100, k = Math.round(nombre_(km));
+  if (!(m > 0 && m < 1000)) throw new Error('Montant non compris : ' + montant);
+  if (!(l > 0 && l < 200)) throw new Error('Litres non compris : ' + litres);
+  const jour = aujourdhui_(), prix = m / l;
+  const txt = n => String(n).replace('.', ',');
+  viderCache_();
+  let nomVeh = 'voiture';
+  verrou_(() => {
+    const lignes = lireTable_('auto');
+    const veh = lignes.filter(x => x.kind === 'veh').map(x => { try { return JSON.parse(x.json || '{}'); } catch (e) { return {}; } }).filter(v => v.id)
+      .sort((a, b) => String(a.name).localeCompare(String(b.name)))[0];
+    if (veh) {
+      nomVeh = veh.name || nomVeh;
+      const id = 'e_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), maintenant = new Date().toISOString();
+      const ent = { id: id, kind: 'ent', vid: veh.id, date: jour, cat: 'fuel', amount: m, liters: l, km: k > 0 ? k : '', place: '', note: 'Noté avec Siri', done: [] };
+      const nouvelles = [{ id: id, kind: 'ent', vid: veh.id, json: JSON.stringify(ent), cree: maintenant }];
+      if (k > Number(veh.km || 0)) lignes.forEach(x => { if (x.id === veh.id) x.json = JSON.stringify(Object.assign({}, veh, { km: k })); });
+      reecrireTable_('auto', lignes.concat(nouvelles));
+    }
+    const o = { id: nouvelId_(), date: jour, categorie: 'carburant', libelle: 'Plein ' + nomVeh + ' · ' + txt(l) + ' L', montant: m,
+      note: 'Noté avec Siri · ' + txt(prix.toFixed(3)) + ' €/L' + (k > 0 ? ' · ' + k + ' km' : ''), cree: new Date().toISOString() };
+    onglet_('depenses').appendRow(ligne_('depenses', o));
+    oublierTable_('depenses');
+  });
+  return 'Plein noté : ' + txt(m.toFixed(2)) + ' € pour ' + txt(l) + ' L (' + txt(prix.toFixed(2)) + ' €/L)' + (k > 0 ? ', ' + k + ' km' : '') + '.';
+}
+
 const API_ = { toutLire: toutLire, enregistrer: enregistrer, supprimer: supprimer, majReglages: majReglages, marquerFait: marquerFait,
   enregistrerRecurrente: enregistrerRecurrente, supprimerRecurrente: supprimerRecurrente,
   enregistrerAuto: enregistrerAuto, supprimerAuto: supprimerAuto,
   ajouterDocuments: ajouterDocuments, supprimerDocument: supprimerDocument, documentLire: documentLire,
   appareils: appareils, deconnecterAppareil: deconnecterAppareil, deconnecterPartout: deconnecterPartout,
-  abonnerNotifications: abonnerNotifications, desabonnerNotifications: desabonnerNotifications, notificationsAEnvoyer: notificationsAEnvoyer, retirerAbonnements: retirerAbonnements };
+  abonnerNotifications: abonnerNotifications, desabonnerNotifications: desabonnerNotifications, notificationsAEnvoyer: notificationsAEnvoyer, retirerAbonnements: retirerAbonnements,
+  cleRaccourci: cleRaccourci, arreterRaccourci: arreterRaccourci, etatRaccourci: etatRaccourci, notePlein: notePlein };
 
 function doPost(e) {
   let rep;
@@ -797,6 +844,14 @@ function doPost(e) {
     else {
       const fn = String(q.fn || '');
       if (!Object.prototype.hasOwnProperty.call(API_, fn)) throw new Error('Fonction inconnue.');
+      // Clé du raccourci Siri : seulement « notePlein », et seulement la clé en cours (une ancienne clé ne marche plus).
+      // Réponse en texte simple, pour que Siri la lise telle quelle.
+      if (JETON_EN_COURS_.num.indexOf(RACCOURCI_) === 0) {
+        let texte;
+        if (fn !== 'notePlein' || JETON_EN_COURS_.num !== raccourciActuel_()) texte = 'Raccourci désactivé : recrée-le dans l\'appli Maison, Réglages, Raccourci Siri.';
+        else { try { texte = notePlein.apply(null, Array.isArray(q.args) ? q.args : []); } catch (er) { texte = 'Plein non noté. ' + String((er && er.message) || er); } }
+        return ContentService.createTextOutput(texte).setMimeType(ContentService.MimeType.TEXT);
+      }
       try { noterAppareil_(q.appareil); } catch (er) { console.error(er); }
       rep = { resultat: API_[fn].apply(null, Array.isArray(q.args) ? q.args : []), email: email };
       // Connexion renouvelée toute seule (une fois par jour au plus) : 30 jours de plus à chaque utilisation.

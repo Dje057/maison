@@ -127,7 +127,7 @@ function fauxGoogle(donnees, options) {
       }
     },
     UrlFetchApp: { fetch(url, o) { (options.envois = options.envois || []).push({ url, o }); const c = options.codePush || 201; return { getResponseCode() { return c; }, getContentText() { return ''; } }; } },
-    ContentService: { MimeType: { JSON: 'json' }, createTextOutput(s) { return { texte: s, setMimeType() { return this; } }; } },
+    ContentService: { MimeType: { JSON: 'json', TEXT: 'text' }, createTextOutput(s) { return { texte: s, setMimeType() { return this; } }; } },
     HtmlService: { createHtmlOutput(h) { return { html: h, setTitle() { return this; }, addMetaTag() { return this; } }; } }
   };
   vm.createContext(ctx);

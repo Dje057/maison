@@ -294,4 +294,37 @@ test('alerte immédiate : notification signée (ES256) envoyée une fois quand u
   assert.strictEqual(JSON.parse(Buffer.from(p, 'base64url')).aud, 'https://web.push.apple.com');
 });
 
+test('raccourci Siri : plein noté seulement avec la clé en cours, et la clé ne sert qu\'à ça', () => {
+  const g = fauxGoogle(copie(), { proprietes: PROPS_REELLES });
+  g.api.toutLire();
+  const appli = g.api.creerJeton_('djephx57@gmail.com');
+  const post = (jeton, fn, args) => g.api.doPost({ postData: { contents: JSON.stringify({ jeton, fn, args }) } }).texte;
+  const cle = JSON.parse(post(appli, 'cleRaccourci', [])).resultat.cle;
+  assert.ok(cle && cle !== appli);
+  const avant = g.classeur.getSheetByName('depenses').l.length;
+  const rep = post(cle, 'notePlein', [100, 50, 0]);
+  assert.strictEqual(rep, 'Plein noté : 100,00 € pour 50 L (2,00 €/L).');
+  const l = g.classeur.getSheetByName('depenses').l;
+  assert.strictEqual(l.length, avant + 1);
+  assert.strictEqual(l[l.length - 1][2], 'carburant');
+  assert.strictEqual(l[l.length - 1][1], AUJ);
+  // La clé Siri ne peut rien lire d'autre.
+  assert.ok(/désactivé/.test(post(cle, 'toutLire', [])));
+  // Montant incompréhensible : rien n'est noté.
+  assert.ok(/non noté/.test(post(cle, 'notePlein', ['abc', 50, 0])));
+  assert.strictEqual(g.classeur.getSheetByName('depenses').l.length, avant + 1);
+  // Une nouvelle clé désactive l'ancienne ; « Désactiver » coupe tout.
+  const cle2 = JSON.parse(post(appli, 'cleRaccourci', [])).resultat.cle;
+  assert.ok(/désactivé/.test(post(cle, 'notePlein', [50, 25, 0])));
+  assert.ok(/^Plein noté : 62,40 € pour 30,5 L/.test(post(cle2, 'notePlein', ['62,4', '30,5', '123456'])));
+  const auto = g.api.toutLire().auto || [];
+  if (auto.some(x => x.kind === 'veh')) {
+    const pleins = auto.filter(x => x.kind === 'ent' && x.note === 'Noté avec Siri');
+    assert.strictEqual(pleins.length, 2, 'pleins dans le carnet');
+    assert.strictEqual(auto.filter(x => x.kind === 'veh')[0].km, 123456, 'compteur mis à jour');
+  }
+  JSON.parse(post(appli, 'arreterRaccourci', []));
+  assert.ok(/désactivé/.test(post(cle2, 'notePlein', [50, 25, 0])));
+});
+
 console.log('\n' + n + ' tests réussis.');
