@@ -1466,7 +1466,8 @@
     function champMD(k, label) { var v = String(r[k] || ''); return '<div class="champ"><label for="rg_' + k + '">' + label + '</label><input id="rg_' + k + '" type="text" inputmode="numeric" placeholder="JJ/MM" value="' + h(/^\d{2}-\d{2}$/.test(v) ? v.slice(3) + '/' + v.slice(0, 2) : v) + '"></div>'; }
     el('vueReglages').innerHTML =
       '<div class="haut"><h1 style="margin:0">Réglages</h1>' + retour('btnRetour', retourVue === 'Reglages' ? 'Accueil' : retourVue) + '</div>' +
-      '<div class="carte">' + champ('prenom', 'Votre prénom (pour « Bonjour »)') + champ('nom', 'Nom de la maison') + champ('adresse', 'Adresse', 'text', 'rue, code postal, Metz') +
+      // Prénom, nom, adresse et lien Drive : gardés (cachés) pour l'enregistrement, mais plus affichés.
+      '<div class="carte" hidden>' + champ('prenom', 'Votre prénom (pour « Bonjour »)') + champ('nom', 'Nom de la maison') + champ('adresse', 'Adresse', 'text', 'rue, code postal, Metz') +
       champ('lienDrive', 'Lien du dossier Google Drive (factures, documents)', 'url', 'https://drive.google.com/…') + '</div>' +
       '<h2>Électricité (Tempo, € par kWh)</h2><div class="carte">' +
       '<p class="petit" style="margin:0 4px 12px">Prix TTC au 1er août 2026, vérifiés sur la facture UEM du 14/09/2026.</p>' +
