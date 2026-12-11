@@ -303,16 +303,17 @@ test('raccourci Siri : plein noté seulement avec la clé en cours, et la clé n
   assert.ok(cle && cle !== appli);
   const avant = g.classeur.getSheetByName('depenses').l.length;
   const rep = post(cle, 'notePlein', [100, 50, 0]);
-  assert.strictEqual(rep, 'Plein noté : 100,00 € pour 50 L (2,00 €/L).');
+  assert.strictEqual(rep, 'Plein noté : 100,00 € pour 50 L (2,000 €/L).');
+  assert.ok(/1,899 €\/L/.test(post(cle, 'notePlein', [95, 50, 0, '1,899'])));
   const l = g.classeur.getSheetByName('depenses').l;
-  assert.strictEqual(l.length, avant + 1);
+  assert.strictEqual(l.length, avant + 2);
   assert.strictEqual(l[l.length - 1][2], 'carburant');
   assert.strictEqual(l[l.length - 1][1], AUJ);
   // La clé Siri ne peut rien lire d'autre.
   assert.ok(/désactivé/.test(post(cle, 'toutLire', [])));
   // Montant incompréhensible : rien n'est noté.
   assert.ok(/non noté/.test(post(cle, 'notePlein', ['abc', 50, 0])));
-  assert.strictEqual(g.classeur.getSheetByName('depenses').l.length, avant + 1);
+  assert.strictEqual(g.classeur.getSheetByName('depenses').l.length, avant + 2);
   // Une nouvelle clé désactive l'ancienne ; « Désactiver » coupe tout.
   const cle2 = JSON.parse(post(appli, 'cleRaccourci', [])).resultat.cle;
   assert.ok(/désactivé/.test(post(cle, 'notePlein', [50, 25, 0])));
@@ -320,7 +321,8 @@ test('raccourci Siri : plein noté seulement avec la clé en cours, et la clé n
   const auto = g.api.toutLire().auto || [];
   if (auto.some(x => x.kind === 'veh')) {
     const pleins = auto.filter(x => x.kind === 'ent' && x.note === 'Noté avec Siri');
-    assert.strictEqual(pleins.length, 2, 'pleins dans le carnet');
+    assert.strictEqual(pleins.length, 3, 'pleins dans le carnet');
+    assert.ok(pleins.some(x => x.price === 1.899), 'prix du litre gardé');
     assert.strictEqual(auto.filter(x => x.kind === 'veh')[0].km, 123456, 'compteur mis à jour');
   }
   JSON.parse(post(appli, 'arreterRaccourci', []));

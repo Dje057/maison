@@ -459,16 +459,17 @@
     function afficher(o, cle) {
       if (!el('siriEtat')) return;
       el('siriEtat').innerHTML =
-        '<p class="info">Tu dis « <b>Dis Siri, plein d\'essence</b> ». Siri demande le montant, les litres et le kilométrage, puis te demande de <b>valider</b>. Rien n\'est noté sans ton OK. Le plein va dans Dépenses (⛽ Carburant) et dans le Carnet auto.</p>' +
+        '<p class="info">Tu dis « <b>Dis Siri, plein d\'essence</b> ». Siri demande le montant, les litres, le prix du litre et le kilométrage, puis te demande de <b>valider</b>. Rien n\'est noté sans ton OK. Le plein va dans Dépenses (⛽ Carburant) et dans le Carnet auto.</p>' +
         (cle ? '<div class="champ"><label>Ta clé (déjà copiée)</label><textarea id="siriCle" readonly style="font-size:11px;height:74px">' + h(cle) + '</textarea></div>' +
           '<div class="actions" style="margin-bottom:10px"><button type="button" class="btn principal" id="siriCopier">📋 Copier la clé</button></div>' +
           '<div class="carte" style="font-size:14px"><b>Dans l\'app Raccourcis</b> : + (en haut à droite), puis ajoute ces actions dans l\'ordre :' +
           etape(1, '<b>Demander une saisie</b> · type <b>Nombre</b> · question « Combien en euros ? »') +
           etape(2, '<b>Demander une saisie</b> · <b>Nombre</b> · « Combien de litres ? »') +
-          etape(3, '<b>Demander une saisie</b> · <b>Nombre</b> · « Kilométrage du Vito ? Dis zéro si tu ne sais pas »') +
-          etape(4, '<b>Afficher l\'alerte</b> · « Noter un plein de [saisie 1] € pour [saisie 2] litres ? » · laisse <b>Afficher le bouton Annuler</b> activé. C\'est ta validation.') +
-          etape(5, '<b>Obtenir le contenu de l\'URL</b> · URL : <span style="word-break:break-all;font-size:11px">' + h(SERVEUR) + '</span> · touche <b>Afficher plus</b> : Méthode <b>POST</b>, Corps de requête <b>JSON</b>, puis 3 champs : <b>jeton</b> (Texte) = ta clé collée · <b>fn</b> (Texte) = notePlein · <b>args</b> (Tableau) avec 3 éléments Nombre = saisie 1, saisie 2, saisie 3') +
-          etape(6, '<b>Énoncer le texte</b> · Contenu de l\'URL (Siri te lit « Plein noté… »)') +
+          etape(3, '<b>Demander une saisie</b> · <b>Nombre</b> · « Prix du gazole au litre ? »') +
+          etape(4, '<b>Demander une saisie</b> · <b>Nombre</b> · « Kilométrage du Vito ? Dis zéro si tu ne sais pas »') +
+          etape(5, '<b>Afficher l\'alerte</b> · « Noter un plein de [saisie 1] € pour [saisie 2] litres à [saisie 3] € le litre ? » · laisse <b>Afficher le bouton Annuler</b> activé. C\'est ta validation.') +
+          etape(6, '<b>Obtenir le contenu de l\'URL</b> · URL : <span style="word-break:break-all;font-size:11px">' + h(SERVEUR) + '</span> · touche <b>Afficher plus</b> : Méthode <b>POST</b>, Corps de requête <b>JSON</b>, puis 3 champs : <b>jeton</b> (Texte) = ta clé collée · <b>fn</b> (Texte) = notePlein · <b>args</b> (Tableau) avec 4 éléments Nombre, dans cet ordre : euros, litres, kilométrage, prix du litre') +
+          etape(7, '<b>Énoncer le texte</b> · Contenu de l\'URL (Siri te lit « Plein noté… »)') +
           '<p class="petit" style="margin:8px 0 0">Nomme le raccourci « Plein d\'essence » : c\'est la phrase à dire à Siri.</p></div>'
           : '<div class="actions"><button type="button" class="btn principal" id="siriCreer">' + (o.actif ? '🔄 Recréer la clé' : '🔑 Créer la clé du raccourci') + '</button></div>' +
             (o.actif ? '<p class="petit" style="margin:10px 4px">Un raccourci est actif. Recréer une clé désactive l\'ancienne.</p>' : '')) +
@@ -1661,7 +1662,8 @@
     var F = E.filter(function (e) { return e.cat === 'fuel' && num(e.liters) > 0; }).sort(function (x, y) { return num(x.km) - num(y.km); });
     var FK = F.filter(function (e) { return num(e.km) > 0; }), conso = '—';
     if (FK.length > 1) { var dist = num(FK[FK.length - 1].km) - num(FK[0].km), litres = FK.slice(1).reduce(function (s, e) { return s + num(e.liters); }, 0); if (dist > 0) conso = nombre(litres / dist * 100, 1); }
-    var L = F.reduce(function (s, e) { return s + num(e.liters); }, 0), A = sommeAuto(F), Fa = F.filter(function (e) { return String(e.date).slice(0, 4) === String(a); });
+    // Prix moyen du litre : le prix donné au plein (Siri) s'il existe, sinon montant ÷ litres ; moyenne pondérée par les litres.
+    var L = F.reduce(function (s, e) { return s + num(e.liters); }, 0), A = F.reduce(function (s, e) { return s + (num(e.price) > 0 ? num(e.price) * num(e.liters) : num(e.amount)); }, 0), Fa = F.filter(function (e) { return String(e.date).slice(0, 4) === String(a); });
     return '<h2>Prochaines échéances</h2>' + (R.length ? '<div class="liste">' + R.map(function (x) { return ligneEchAuto(x[0], v); }).join('') + '</div>' :
         '<div class="vide">Indiquez la date ou le kilométrage du dernier entretien dans l\'onglet Échéances pour voir ce qui arrive.</div>') +
       '<h2>Dépenses sur 12 mois</h2><div class="carte">' + graphBarres(tot, '#0d6e94', function (x) { return euros(x, 0); }, mois.map(function (k) { return MOIS[Number(k.slice(5, 7)) - 1].charAt(0).toUpperCase(); }), 11) + '</div>' +

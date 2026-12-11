@@ -799,11 +799,11 @@ function arreterRaccourci() {
 }
 function etatRaccourci() { return { actif: !!raccourciActuel_() }; }
 function nombre_(v) { const n = Number(String(v == null ? '' : v).replace(/\s/g, '').replace(',', '.').replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : NaN; }
-function notePlein(montant, litres, km) {
-  const m = Math.round(nombre_(montant) * 100) / 100, l = Math.round(nombre_(litres) * 100) / 100, k = Math.round(nombre_(km));
+function notePlein(montant, litres, km, prixLitre) {
+  const m = Math.round(nombre_(montant) * 100) / 100, l = Math.round(nombre_(litres) * 100) / 100, k = Math.round(nombre_(km)), pl = Math.round(nombre_(prixLitre) * 1000) / 1000;
   if (!(m > 0 && m < 1000)) throw new Error('Montant non compris : ' + montant);
   if (!(l > 0 && l < 200)) throw new Error('Litres non compris : ' + litres);
-  const jour = aujourdhui_(), prix = m / l;
+  const jour = aujourdhui_(), prix = pl > 0 && pl < 10 ? pl : m / l;
   const txt = n => String(n).replace('.', ',');
   viderCache_();
   let nomVeh = 'voiture';
@@ -814,7 +814,7 @@ function notePlein(montant, litres, km) {
     if (veh) {
       nomVeh = veh.name || nomVeh;
       const id = 'e_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), maintenant = new Date().toISOString();
-      const ent = { id: id, kind: 'ent', vid: veh.id, date: jour, cat: 'fuel', amount: m, liters: l, km: k > 0 ? k : '', place: '', note: 'Noté avec Siri', done: [] };
+      const ent = { id: id, kind: 'ent', vid: veh.id, date: jour, cat: 'fuel', amount: m, liters: l, price: Math.round(prix * 1000) / 1000, km: k > 0 ? k : '', place: '', note: 'Noté avec Siri', done: [] };
       const nouvelles = [{ id: id, kind: 'ent', vid: veh.id, json: JSON.stringify(ent), cree: maintenant }];
       if (k > Number(veh.km || 0)) lignes.forEach(x => { if (x.id === veh.id) x.json = JSON.stringify(Object.assign({}, veh, { km: k })); });
       reecrireTable_('auto', lignes.concat(nouvelles));
@@ -824,7 +824,7 @@ function notePlein(montant, litres, km) {
     onglet_('depenses').appendRow(ligne_('depenses', o));
     oublierTable_('depenses');
   });
-  return 'Plein noté : ' + txt(m.toFixed(2)) + ' € pour ' + txt(l) + ' L (' + txt(prix.toFixed(2)) + ' €/L)' + (k > 0 ? ', ' + k + ' km' : '') + '.';
+  return 'Plein noté : ' + txt(m.toFixed(2)) + ' € pour ' + txt(l) + ' L (' + txt(prix.toFixed(3)) + ' €/L)' + (k > 0 ? ', ' + k + ' km' : '') + '.';
 }
 
 const API_ = { toutLire: toutLire, enregistrer: enregistrer, supprimer: supprimer, majReglages: majReglages, marquerFait: marquerFait,
