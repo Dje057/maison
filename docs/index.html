@@ -58,8 +58,10 @@
   .bloc .carte, .bloc .liste, .bloc .tuile { box-shadow:0 2px 8px rgba(15,42,51,.05); }
   .b-energie { background:linear-gradient(160deg,#fdefcf,#f9dfa8); } .b-credits { background:url('banque.svg?v=1') top center / 100% auto no-repeat, linear-gradient(160deg,#e9e3fd,#d5cbf7); }
   .b-credits .banque { padding-top:58%; }
-  .b-voiture { background:url('vito.svg?v=1') top center / 100% auto no-repeat, linear-gradient(160deg,#dff0fc,#c3dff5); }
-  .b-voiture .vito { padding-top:52%; } .b-echeances { background:linear-gradient(160deg,#fde4d6,#f7cbb5); }
+  .b-voiture { background:linear-gradient(160deg,#dff0fc,#c3dff5); }
+  .b-voiture.avecVito { background:url('route.svg?v=1') top center / 100% auto no-repeat, linear-gradient(160deg,#dff0fc,#c3dff5); }
+  .b-voiture .vito { position:relative; padding-top:52%; }
+  .b-voiture .vito img { position:absolute; left:50%; bottom:2px; transform:translateX(-50%); width:82%; max-height:100%; object-fit:contain; object-position:center bottom; filter:drop-shadow(0 6px 5px rgba(0,0,0,.35)); pointer-events:none; } .b-echeances { background:linear-gradient(160deg,#fde4d6,#f7cbb5); }
   .b-reste { background:linear-gradient(160deg,#dbf7e6,#bdebcd); } .b-mois { background:linear-gradient(160deg,#fae2ef,#f0c6dc); }
   .sceneMaison svg { display:block; }
   .vitoPhoto { position:absolute; left:36.5%; top:64.5%; width:27%; filter:drop-shadow(0 5px 4px rgba(0,0,0,.35)); pointer-events:none; }
@@ -1012,7 +1014,7 @@
       (!lire('maisonVerrou') && window.PublicKeyCredential ? '<div class="carte" id="rappelFaceId" style="margin-top:14px;display:flex;gap:12px;align-items:center;cursor:pointer;border:2px solid #16a34a"><div style="font-size:28px">🔒</div><div style="flex:1"><b>Protège l\'appli avec Face ID</b><div class="petit">Sans ton visage (ou le code de l\'iPhone), personne ne peut l\'ouvrir. Toucher pour activer.</div></div></div>' : '') +
       (notifPossible() && !notifActives() && !lire('maisonNotifNon') ? '<div class="carte" id="rappelNotif" style="margin-top:14px;display:flex;gap:12px;align-items:center;cursor:pointer;border:2px solid #7c3aed"><div style="font-size:28px">🔔</div><div style="flex:1"><b>Activer les notifications</b><div class="petit">Échéances, Vito, fin de mois et alerte si un autre appareil se connecte. Toucher pour activer.</div></div></div>' : '') +
       '<div class="bloc b-credits"><h2>Crédits</h2><div class="banque"></div>' + carteCredit('credit') + carteCredit('creditauto') + '</div>' +
-      '<div class="bloc b-voiture"><h2>Voiture <span class="lien" data-aller="Auto">Carnet auto ›</span></h2><div class="vito"></div>' + carteAuto() + '</div>' +
+      '<div class="bloc b-voiture' + (photoVehicule() ? ' avecVito' : '') + '"><h2>Voiture <span class="lien" data-aller="Auto">Carnet auto ›</span></h2>' + (photoVehicule() ? '<div class="vito"><img src="' + photoVehicule() + '" alt="Vito"></div>' : '') + carteAuto() + '</div>' +
       '<div class="bloc b-echeances"><h2>Prochaines échéances <span class="lien" data-aller="Echeances">Tout voir ›</span></h2>' +
       (prochaines.length ? '<div class="liste">' + prochaines.map(function (x) { return x.html; }).join('') + '</div>' : '<div class="vide">Rien de prévu dans les 2 mois.</div>') +
       '</div>' +
@@ -1523,7 +1525,7 @@
       appel('documentLire', [d.id]).then(function (r) {
         photoMemo = { id: d.id, src: 'data:' + (r.type || 'image/jpeg') + ';base64,' + r.b64 };
         try { localStorage.setItem('maisonPhotoAuto', JSON.stringify(photoMemo)); } catch (e) {}
-        photoEnCours = false; if (vue === 'Auto') dessiner();
+        photoEnCours = false; if (vue === 'Auto' || vue === 'Accueil') dessiner();
       }).catch(function (e) { photoEnCours = false; photoEchec++; if (photoEchec >= 2) message('Photo du véhicule : ' + (e && e.message || 'non chargée')); });
     }
     return '';
