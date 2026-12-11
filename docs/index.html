@@ -906,13 +906,22 @@
       '<path d="' + d + '" fill="none" stroke="' + couleurSolde(o.fin) + '" stroke-width="2.5" stroke-linejoin="round"/>' +
       '<text x="4" y="' + (H + 13) + '" font-size="10" fill="#64748b">1</text><text x="' + (L - 4) + '" y="' + (H + 13) + '" font-size="10" text-anchor="end" fill="#64748b">' + nbJ + '</text></svg>';
   }
+  // Fond pastel d'une ligne selon le solde : vert, orange en approchant de 0, rouge de plus en plus foncé vers la limite du découvert.
+  function fondSolde(v) {
+    var seuil = num(D.reglages && D.reglages.seuilOrange); if (!(seuil >= 0)) seuil = 200;
+    if (v >= seuil) return '#dcfce7';
+    if (v >= 0) return seuil > 0 && v > seuil / 2 ? '#fef3c7' : '#fde2c4';
+    var lim = decouvert(), t = lim > 0 ? Math.min(1, -v / lim) : 0.5;
+    function mix(a, b) { return Math.round(a + (b - a) * t); }
+    return 'rgb(' + mix(254, 248) + ',' + mix(226, 160) + ',' + mix(226, 165) + ')';
+  }
   function listeReste(o) {
     var coupe = false, lignes = '';
     o.mv.forEach(function (x) {
       var futur = x.date > o.auj;
       if (futur && !coupe && o.courant) { coupe = true; lignes += '<div class="petit" style="text-align:center;padding:8px 0;color:var(--accent);font-weight:700">— aujourd\'hui —</div>'; }
       var d = new Date(x.date + 'T12:00:00');
-      lignes += '<div ' + (x.attr || '') + ' style="cursor:pointer;display:flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap;padding:9px 0;border-bottom:1px solid var(--trait)' + (futur ? ';opacity:.6' : '') + '">' +
+      lignes += '<div ' + (x.attr || '') + ' style="cursor:pointer;display:flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap;padding:9px 8px;margin:4px -6px;border-radius:12px;background:' + fondSolde(x.solde) + (futur ? ';opacity:.7' : '') + '">' +
         '<div class="petit" style="width:40px;line-height:1.15;white-space:normal">' + d.getDate() + ' ' + MOIS[d.getMonth()] + '</div>' +
         '<div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + h(x.lib) + '</div>' +
         '<div style="font-weight:600;' + (x.m > 0 ? 'color:#16a34a' : '') + '">' + (x.m > 0 ? '+' : '−') + euros(Math.abs(x.m)) + '</div>' +
