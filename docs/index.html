@@ -59,7 +59,9 @@
   .b-energie { background:linear-gradient(160deg,#fdefcf,#f9dfa8); } .b-credits { background:url('banque.svg?v=4') top center / 100% auto no-repeat, linear-gradient(160deg,#e9e3fd,#d5cbf7); }
   .b-credits .banque { padding-top:21%; }
   .b-voiture { background:linear-gradient(160deg,#dff0fc,#c3dff5); } .b-echeances { background:linear-gradient(160deg,#fde4d6,#f7cbb5); }
-  .b-reste { background:linear-gradient(160deg,#dbf7e6,#bdebcd); } .b-mois { background:linear-gradient(160deg,#fae2ef,#f0c6dc); }
+  .b-reste { background:linear-gradient(160deg,#dbf7e6,#bdebcd); }
+  .b-reste.juste { background:linear-gradient(160deg,#fdeccc,#f8d79c); border-color:rgba(217,119,6,.25); }
+  .b-reste.rouge { background:linear-gradient(160deg,#fde0e4,#f7bfc8); border-color:rgba(225,29,72,.25); } .b-mois { background:linear-gradient(160deg,#fae2ef,#f0c6dc); }
   .sceneMaison svg { display:block; }
   .vitoPhoto { position:absolute; left:36.5%; top:64.5%; width:27%; filter:drop-shadow(0 5px 4px rgba(0,0,0,.35)); pointer-events:none; }
   .avecPhoto [aria-label="Vito"] { display:none; }
@@ -919,6 +921,12 @@
     return lignes;
   }
   // Petit résumé sur l'accueil : il ouvre l'onglet « Reste à vivre ».
+  // Fond du bloc : vert si tout va bien, orange si on approche de 0, rouge si négatif (aujourd'hui ou en fin de mois).
+  function etatReste(mois) {
+    var o = calcReste(mois); if (!o.mv.length) return '';
+    var c = couleurSolde(Math.min(o.aujS, o.fin));
+    return c === '#e11d48' ? ' rouge' : c === '#d97706' ? ' juste' : '';
+  }
   function resumeReste(mois) {
     var o = calcReste(mois); if (!o.mv.length) return '';
     return '<h2>Reste à vivre <span class="lien" data-aller="Solde">Détail ›</span></h2>' +
@@ -1008,7 +1016,7 @@
       '<div class="etiquette">Résidence principale</div>' +
       '<div class="maisonNom"><div><b>' + h(r.nom || 'Metz') + '</b>' + (r.adresse ? '<div class="adresse">' + h(r.adresse) + '</div>' : '') + '</div>' +
       '</div></div>' +
-      '<div class="bloc b-reste">' + resumeReste(mois) + '</div>' +
+      '<div class="bloc b-reste' + etatReste(mois) + '">' + resumeReste(mois) + '</div>' +
       (!lire('maisonVerrou') && window.PublicKeyCredential ? '<div class="carte" id="rappelFaceId" style="margin-top:14px;display:flex;gap:12px;align-items:center;cursor:pointer;border:2px solid #16a34a"><div style="font-size:28px">🔒</div><div style="flex:1"><b>Protège l\'appli avec Face ID</b><div class="petit">Sans ton visage (ou le code de l\'iPhone), personne ne peut l\'ouvrir. Toucher pour activer.</div></div></div>' : '') +
       (notifPossible() && !notifActives() && !lire('maisonNotifNon') ? '<div class="carte" id="rappelNotif" style="margin-top:14px;display:flex;gap:12px;align-items:center;cursor:pointer;border:2px solid #7c3aed"><div style="font-size:28px">🔔</div><div style="flex:1"><b>Activer les notifications</b><div class="petit">Échéances, Vito, fin de mois et alerte si un autre appareil se connecte. Toucher pour activer.</div></div></div>' : '') +
       '<div class="bloc b-credits"><h2>Crédits</h2><div class="banque"></div>' + carteCredit('credit') + carteCredit('creditauto') + '</div>' +
