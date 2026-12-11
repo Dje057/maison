@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 280" preserveAspectRatio="xMidYMin slice">
 <defs><linearGradient id="fondu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d2e7f8" stop-opacity="0"/><stop offset="1" stop-color="#d2e7f8"/></linearGradient></defs>
 <rect x="0" y="0" width="380" height="280" fill="#CFE8F7"/>
-<circle cx="150" cy="58" r="20" fill="#F9C74F"/>
-<ellipse cx="290" cy="66" rx="34" ry="11" fill="#FFFFFF"/>
-<ellipse cx="312" cy="58" rx="20" ry="11" fill="#FFFFFF"/>
+<circle cx="46" cy="84" r="17" fill="#F9C74F"/>
+<ellipse cx="354" cy="104" rx="18" ry="7" fill="#FFFFFF"/>
+<ellipse cx="362" cy="98" rx="11" ry="7" fill="#FFFFFF"/>
 <path d="M0 150 Q60 120 120 145 T240 140 T380 135 L380 200 L0 200 Z" fill="#A5D6A7"/>
 <rect x="0" y="196" width="380" height="84" fill="#8BC34A"/>
 <rect x="0" y="206" width="380" height="40" fill="#5F6B73"/>
