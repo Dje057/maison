@@ -31,7 +31,7 @@
   /* Un fond pastel par onglet (l'accueil garde le fond Océan) */
   /* Thème Miami (années 80) sur toute l'appli : décor fixe derrière les cartes */
   body[data-vue] { --fond:#1b1446; background:transparent; }
-  body[data-vue]::before { content:''; position:fixed; inset:0; background:#1b1446 url(miami.svg) center bottom / cover no-repeat; z-index:-1; pointer-events:none; }
+  body[data-vue]::before { content:''; position:fixed; inset:0; background:#1b1446 url(miami.svg) center bottom / cover no-repeat; z-index:-1; pointer-events:none; transform:translateZ(0); will-change:transform; }
   body[data-vue] h1, body[data-vue] .page > h2, body[data-vue] .page > p, body[data-vue] .page > .sous, body[data-vue] .haut .bonjour, body[data-vue] .haut .petit { color:#fff; text-shadow:0 0 8px rgba(255,63,164,.9), 0 0 2px #000; }
   body[data-vue] .page > h2 * { color:#ffe1f0 !important; }
   body[data-vue] .page > h2 .lien { color:#9ff6ff !important; }
@@ -75,35 +75,6 @@
   .bloc { border-radius:24px; padding:2px 12px 14px; margin:16px -6px 0; border:1px solid rgba(15,42,51,.09); }
   .bloc h2 { margin-top:12px; }
   .bloc .carte, .bloc .liste, .bloc .tuile { box-shadow:0 2px 8px rgba(15,42,51,.05); }
-  .b-energie { background:linear-gradient(160deg,#fdefcf,#f9dfa8); } .b-credits { background:url('banque.svg?v=4') top center / 100% auto no-repeat, linear-gradient(160deg,#e9e3fd,#d5cbf7); }
-  .b-credits .banque { padding-top:21%; }
-  .b-voiture { background:linear-gradient(160deg,#dff0fc,#c3dff5); } .b-echeances { background:linear-gradient(160deg,#fde4d6,#f7cbb5); }
-  .b-reste { background:linear-gradient(160deg,#dbf7e6,#bdebcd); }
-  /* Rubrique Reste à vivre (accueil) : fond « Matrix » sombre, cadre vert / orange / rouge selon le solde */
-  .b-reste, .b-reste.juste, .b-reste.rouge { background:#03140a url(matrix-sombre.svg) center / cover !important; border:3px solid #22c55e !important; }
-  .b-reste h2, .b-reste h2 .lien { color:#d9ffe6; text-shadow:0 0 8px rgba(62,224,122,.6); }
-  .b-reste .tuile { background:#fff; }
-  /* Rubrique Ce mois-ci : même fond Matrix sombre */
-  .b-mois { background:#03140a url(matrix-sombre.svg) center / cover !important; border:3px solid #22c55e !important; }
-  .b-mois h2, .b-mois h2 .lien { color:#d9ffe6; text-shadow:0 0 8px rgba(62,224,122,.6); }
-  .b-mois .tuile { background:#fff; }
-  .b-credits { border:3px solid #0b0f0d !important; background:#0a1228 url(credits-trait.svg?v=2) center top / cover no-repeat !important; }
-  .b-credits .banque { padding-top:40%; }
-  .b-credits h2 { color:#f5dc8f; text-shadow:0 0 8px rgba(224,176,74,.7), 0 0 2px #000; }
-  /* Prochaines échéances : décor coucher de soleil années 80, contour rose néon */
-  .b-echeances { background:#1b1446 url(miami.svg) center / cover !important; border:3px solid #ff3fa4 !important; box-shadow:0 0 16px rgba(255,63,164,.35); }
-  .b-echeances h2, .b-echeances h2 .lien { color:#fff; text-shadow:0 0 8px rgba(255,63,164,.9), 0 0 2px #000; }
-  /* Rubrique Voiture : carte en bleu (comme le Carnet auto) et contour bleu */
-  .b-voiture { border:3px solid var(--accent) !important; }
-  .b-voiture .carte { background:linear-gradient(135deg,var(--accent) 0%,var(--accent2) 100%); color:#fff; }
-  .b-voiture .carte .petit, .b-voiture .carte b, .b-voiture .carte div { color:#fff; }
-  .b-voiture .carte .petit { color:rgba(255,255,255,.85); }
-  .b-mois .hero { background:linear-gradient(135deg,#0b3d20 0%,#15803d 60%,#22a35a 100%); box-shadow:0 0 18px rgba(62,224,122,.35); border:1px solid rgba(62,224,122,.45); }
-  .b-reste.juste { background:linear-gradient(160deg,#fdeccc,#f8d79c); border-color:rgba(217,119,6,.25); }
-  .b-reste.rouge { background:linear-gradient(160deg,#fde0e4,#f7bfc8); border-color:rgba(225,29,72,.25); } .b-mois { background:linear-gradient(160deg,#e8eef6,#d0dcea); }
-  .sceneMaison svg { display:block; }
-  .vitoPhoto { position:absolute; left:36.5%; top:64.5%; width:27%; filter:drop-shadow(0 5px 4px rgba(0,0,0,.35)); pointer-events:none; }
-  .avecPhoto [aria-label="Vito"] { display:none; }
   .maisonDessin { display:block; width:100%; }
   .etiquette { font-size:11px; letter-spacing:1.6px; font-weight:700; color:var(--accent); text-transform:uppercase; margin:12px 6px 2px; }
   .maisonCarte .etiquette { text-align:center; }
@@ -251,7 +222,7 @@
   .rond.petitRond { width:34px; height:34px; min-width:34px; border-radius:11px; font-size:15px; box-shadow:var(--creux); }
   .lien { color:var(--accent); font-weight:600; cursor:pointer; }
   /* Accueil : rubriques en style Miami (fond violet transparent, contours néon) — prioritaire sur les styles précédents */
-  .bloc,.b-reste,.b-mois,.b-voiture,.b-echeances,.b-credits{background:rgba(27,20,70,.55)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:none!important}
+  .bloc,.b-reste,.b-mois,.b-voiture,.b-echeances,.b-credits{background:rgba(27,20,70,.72)!important;box-shadow:none!important}
   .b-reste{border:3px solid #22e1ff!important;box-shadow:0 0 18px rgba(34,225,255,.45)!important}
   .b-mois{border:3px solid #ff3fa4!important;box-shadow:0 0 18px rgba(255,63,164,.45)!important}
   .b-voiture{border:3px solid #b26bff!important;box-shadow:0 0 18px rgba(178,107,255,.45)!important}
@@ -262,6 +233,7 @@
   .bloc h2 .lien{color:#9ff6ff!important}
   .b-mois .hero{background:linear-gradient(135deg,#7a2b8f 0%,#f0508f 60%,#ffb26b 100%)!important;border:0!important;box-shadow:0 0 18px rgba(240,80,143,.45)!important}
   .b-voiture .carte{background:linear-gradient(135deg,#1fd1d9,#0b4f7a)!important}
+  .b-voiture .carte, .b-voiture .carte b, .b-voiture .carte div { color:#fff; } .b-voiture .carte .petit { color:rgba(255,255,255,.85); }
 </style>
 
 </head>
@@ -783,84 +755,6 @@
   function dureeCourte(nMois) { var an = Math.floor(nMois / 12), mo = nMois % 12; return (an ? an + ' an' + (an > 1 ? 's' : '') : '') + (mo ? (an ? ' ' : '') + mo + ' m' : '') || '0'; }
   function dureeTexte(nMois) { var an = Math.floor(nMois / 12), mo = nMois % 12; return (an ? an + ' an' + (an > 1 ? 's' : '') : '') + (an && mo ? ' et ' : '') + (mo ? mo + ' mois' : '') || '0 mois'; }
 
-  // ---------- Dessin de la maison ----------
-  var MAISON_SVG =
-    '<svg class="maisonDessin" viewBox="0 0 400 250" aria-hidden="true"><defs>' +
-    '<linearGradient id="mzCiel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fbbe6"/><stop offset=".55" stop-color="#cfe2f4"/><stop offset="1" stop-color="#eef4f8"/></linearGradient>' +
-    '<linearGradient id="mzMur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3eee4"/><stop offset="1" stop-color="#e6ded0"/></linearGradient>' +
-    '<linearGradient id="mzCote" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c9bfae"/><stop offset="1" stop-color="#b3a896"/></linearGradient>' +
-    '<linearGradient id="mzToit" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d5140"/><stop offset="1" stop-color="#6a4233"/></linearGradient>' +
-    '<linearGradient id="mzVitre" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9d4ec"/><stop offset=".45" stop-color="#7f9fbd"/><stop offset=".5" stop-color="#3c4a58"/><stop offset="1" stop-color="#26303a"/></linearGradient>' +
-    '<linearGradient id="mzReflet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
-    '<linearGradient id="mzGarage" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f5f6"/><stop offset="1" stop-color="#d3d7dc"/></linearGradient>' +
-    '<linearGradient id="mzAllee" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfc3c7"/><stop offset="1" stop-color="#9ea3a9"/></linearGradient>' +
-    '<linearGradient id="mzHerbe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fbf6c"/><stop offset="1" stop-color="#5f9a45"/></linearGradient>' +
-    '<linearGradient id="mzOmbreToit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>' +
-    '<radialGradient id="mzFeuille" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#86b866"/><stop offset=".55" stop-color="#4c8a3c"/><stop offset="1" stop-color="#2f5f28"/></radialGradient>' +
-    '<radialGradient id="mzHaie" cx=".4" cy=".2" r=".9"><stop offset="0" stop-color="#5f9a48"/><stop offset="1" stop-color="#2e5e2a"/></radialGradient>' +
-    '<filter id="mzFlou" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="2.6"/></filter>' +
-    '<filter id="mzNuage" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="4"/></filter>' +
-    '<filter id="mzGrain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 .25  0 0 0 0 .2  0 0 0 0 .15  1.3 0 0 0 -.55"/><feComposite in2="SourceAlpha" operator="in"/></filter>' +
-    '<filter id="mzBrins" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9 .25" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 .12  0 0 0 0 .3  0 0 0 0 .08  1.6 0 0 0 -.7"/><feComposite in2="SourceAlpha" operator="in"/></filter>' +
-    '<filter id="mzFeuillage" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".28" numOctaves="2" seed="11" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="7"/></filter>' +
-    '<filter id="mzTache" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="2" seed="5"/><feColorMatrix values="0 0 0 0 .1  0 0 0 0 .25  0 0 0 0 .05  1.8 0 0 0 -.95"/><feComposite in2="SourceAlpha" operator="in"/></filter>' +
-    '</defs>' +
-    '<rect width="400" height="250" fill="url(#mzCiel)"/>' +
-    '<g filter="url(#mzNuage)" fill="#fff" opacity=".85"><ellipse cx="70" cy="40" rx="34" ry="9"/><ellipse cx="92" cy="34" rx="20" ry="8"/><ellipse cx="320" cy="30" rx="40" ry="8"/><ellipse cx="300" cy="25" rx="18" ry="7"/></g>' +
-    '<g fill="#6e8f6a" opacity=".55" filter="url(#mzFeuillage)"><ellipse cx="30" cy="168" rx="38" ry="26"/><ellipse cx="62" cy="160" rx="28" ry="22"/><ellipse cx="350" cy="160" rx="40" ry="28"/><ellipse cx="390" cy="166" rx="30" ry="22"/></g>' +
-    '<rect x="0" y="172" width="400" height="66" fill="url(#mzHerbe)"/><rect x="0" y="172" width="400" height="66" fill="#000" filter="url(#mzBrins)" opacity=".6"/><rect x="0" y="172" width="400" height="4" fill="#000" opacity=".06"/>' +
-    '<rect x="0" y="236" width="400" height="14" fill="#c9ccd0"/><rect x="0" y="236" width="400" height="2.5" fill="#e3e5e8"/><path d="M40 238v12M100 238v12M160 238v12M220 238v12M280 238v12M340 238v12" stroke="#b2b6bb" stroke-width=".8"/>' +
-    '<rect x="0" y="236" width="400" height="14" fill="#000" filter="url(#mzGrain)" opacity=".35"/>' +
-    '<polygon points="96,192 306,176 336,184 118,200" fill="#1d3a16" opacity=".28" filter="url(#mzFlou)"/>' +
-    '<polygon points="96,88 262,88 262,192 96,192" fill="url(#mzMur)"/><polygon points="262,88 306,72 306,176 262,192" fill="url(#mzCote)"/>' +
-    '<rect x="96" y="150" width="66" height="42" fill="#e9e2d5"/>' +
-    '<polygon points="96,88 262,88 262,192 96,192" fill="#000" filter="url(#mzGrain)" opacity=".5"/><polygon points="262,88 306,72 306,176 262,192" fill="#000" filter="url(#mzGrain)" opacity=".55"/>' +
-    '<rect x="96" y="185" width="166" height="7" fill="#5d6166"/><polygon points="262,185 306,169 306,176 262,192" fill="#4a4e53"/>' +
-    '<polygon points="92,80 266,80 310,64 136,64" fill="url(#mzToit)"/><polygon points="92,80 266,80 266,89 92,89" fill="#55352a"/><polygon points="266,80 310,64 310,72 266,89" fill="#432a20"/><path d="M92 80H266L310 64" stroke="#a37763" stroke-width=".8" fill="none"/>' +
-    '<rect x="96" y="89" width="166" height="10" fill="url(#mzOmbreToit)"/><polygon points="262,89 306,72 306,82 262,99" fill="#000" opacity=".08"/>' +
-    '<rect x="300.5" y="72" width="2.4" height="104" fill="#8c9096"/><rect x="301" y="72" width=".8" height="104" fill="#b7bbc0"/>' +
-    '<rect x="110" y="98" width="40" height="32" rx="1.5" fill="#fbfbfb"/><rect x="113" y="101" width="34" height="26" fill="url(#mzVitre)"/><rect x="113" y="101" width="34" height="9" fill="#e4e7ea"/><path d="M113 104h34M113 107h34" stroke="#c9ced3" stroke-width=".7"/><rect x="113" y="110" width="34" height="2" fill="#000" opacity=".18"/><polygon points="113,110 128,110 116,127 113,127" fill="url(#mzReflet)"/><rect x="109" y="129.5" width="42" height="2.6" fill="#d4d1cb"/><rect x="109" y="132" width="42" height="1.4" fill="#000" opacity=".12"/>' +
-    '<rect x="163" y="98" width="64" height="32" rx="1.5" fill="#fbfbfb"/><rect x="166" y="101" width="58" height="26" fill="url(#mzVitre)"/><rect x="166" y="101" width="58" height="9" fill="#e4e7ea"/><path d="M166 104h58M166 107h58" stroke="#c9ced3" stroke-width=".7"/><rect x="166" y="110" width="58" height="2" fill="#000" opacity=".18"/><rect x="194.3" y="110" width="1.6" height="17" fill="#fbfbfb"/><polygon points="166,110 184,110 170,127 166,127" fill="url(#mzReflet)"/><polygon points="196,110 210,110 199,127 196,127" fill="url(#mzReflet)" opacity=".7"/><rect x="162" y="129.5" width="66" height="2.6" fill="#d4d1cb"/><rect x="162" y="132" width="66" height="1.4" fill="#000" opacity=".12"/>' +
-    '<rect x="231" y="98" width="27" height="30" rx="1.5" fill="#fbfbfb"/><rect x="234" y="101" width="21" height="24" fill="url(#mzVitre)"/><rect x="243.7" y="101" width="1.6" height="24" fill="#fbfbfb"/><polygon points="234,101 242,101 235,116 234,116" fill="url(#mzReflet)"/><rect x="230" y="127.5" width="29" height="2.4" fill="#d4d1cb"/>' +
-    '<polygon points="276,104 294,98 294,117 276,123" fill="#fbfbfb" opacity=".9"/><polygon points="278,106 292,101 292,115 278,120" fill="url(#mzVitre)"/>' +
-    '<rect x="162" y="134" width="74" height="15" fill="#7c848e"/><rect x="162" y="132" width="74" height="3" fill="#aeb5bd"/><rect x="164" y="149" width="70" height="5" fill="url(#mzOmbreToit)"/>' +
-    '<rect x="102" y="158" width="22" height="20" rx="1" fill="#fbfbfb"/><rect x="104.5" y="160.5" width="17" height="15" fill="url(#mzVitre)"/><polygon points="104.5,160.5 112,160.5 105.5,175.5 104.5,175.5" fill="url(#mzReflet)"/><rect x="101" y="178" width="24" height="2" fill="#d4d1cb"/>' +
-    '<rect x="130" y="154" width="20" height="38" rx="1" fill="#30353b"/><rect x="132" y="156" width="16" height="36" fill="#3b4148"/><rect x="134.5" y="159" width="3.5" height="29" fill="url(#mzVitre)"/><rect x="144.6" y="168" width="1.4" height="9" rx=".7" fill="#c8ced6"/><rect x="129" y="152.5" width="22" height="2" fill="#000" opacity=".2"/>' +
-    '<rect x="151.5" y="158" width="3" height="6" rx="1" fill="#22262b"/><ellipse cx="153" cy="167" rx="5" ry="4" fill="#ffe9a8" opacity=".45" filter="url(#mzFlou)"/>' +
-    '<rect x="167" y="152" width="64" height="40" fill="#a9afb6"/><rect x="169" y="154" width="60" height="38" fill="url(#mzGarage)"/><path d="M169 161.5h60M169 169h60M169 176.5h60M169 184h60" stroke="#bdc3ca" stroke-width="1.2"/><path d="M169 162.3h60M169 169.8h60M169 177.3h60M169 184.8h60" stroke="#fff" stroke-width=".5"/><rect x="169" y="154" width="60" height="4" fill="#000" opacity=".1"/><rect x="196" y="186" width="6" height="1.6" rx=".8" fill="#8c939b"/>' +
-    '<polygon points="170,192 228,192 252,236 146,236" fill="url(#mzAllee)"/><path d="M168 197h62M165 203h68M161 210h76M157 218h84M153 227h92" stroke="#8e949b" stroke-width=".6"/><path d="M185 192l-8 44M199 192v44M213 192l8 44" stroke="#8e949b" stroke-width=".5" opacity=".8"/>' +
-    '<polygon points="170,192 228,192 252,236 146,236" fill="#000" filter="url(#mzGrain)" opacity=".4"/>' +
-    '<polygon points="163,192 170,192 146,236 138,236" fill="#8f969e"/>' +
-    '<g aria-label="Vito"><ellipse cx="200" cy="236" rx="33" ry="3.5" fill="#00000038"/>' +
-    '<rect x="172" y="225" width="10" height="11" rx="2" fill="#0b0b0b"/><rect x="218" y="225" width="10" height="11" rx="2" fill="#0b0b0b"/>' +
-    '<rect x="173.6" y="227" width="1.8" height="7" rx=".6" fill="#c3c8ce"/><rect x="224.6" y="227" width="1.8" height="7" rx=".6" fill="#c3c8ce"/>' +
-    '<path d="M181 182Q181 177.5 186 177.5H214Q219 177.5 219 182L223 204H177Z" fill="#141414"/><path d="M185 179.6H215" stroke="#3d3d3d" stroke-width=".8"/>' +
-    '<path d="M184 186H216L220 203H180Z" fill="#3f5670"/><path d="M188 187H199L188.5 202.4H182Z" fill="#9bbbd6" opacity=".38"/><path d="M203 187H206L196 202.4H193Z" fill="#9bbbd6" opacity=".22"/>' +
-    '<path d="M185.5 202.2L196 199.4M204 202.2L214.5 199.4" stroke="#0d0d0d" stroke-width=".9" stroke-linecap="round"/>' +
-    '<path d="M177 196.5L170.5 197.6V201.8L177 200.8Z" fill="#111"/><path d="M223 196.5L229.5 197.6V201.8L223 200.8Z" fill="#111"/>' +
-    '<path d="M177 204H223L226.8 211.5Q228 213.5 228 216V229Q228 232 225 232H175Q172 232 172 229V216Q172 213.5 173.2 211.5Z" fill="#121212"/>' +
-    '<path d="M180 206.2Q200 204.6 220 206.2" stroke="#4d4d4d" stroke-width=".8" fill="none"/><path d="M182.5 208.4L197 207.4" stroke="#7a7a7a" stroke-width=".7" opacity=".7"/><path d="M211 207.6L217 208.2" stroke="#7a7a7a" stroke-width=".6" opacity=".5"/>' +
-    '<path d="M173.6 211.8L187.4 214.2L186.4 218.6L174.6 216.4Z" fill="#cfd5dc"/><path d="M175.6 213.1L185.6 215" stroke="#f2f9ff" stroke-width="1" stroke-linecap="round"/><path d="M180.5 215.4L184.8 216.3" stroke="#6b7785" stroke-width="1.1"/>' +
-    '<path d="M226.4 211.8L212.6 214.2L213.6 218.6L225.4 216.4Z" fill="#cfd5dc"/><path d="M224.4 213.1L214.4 215" stroke="#f2f9ff" stroke-width="1" stroke-linecap="round"/><path d="M219.5 215.4L215.2 216.3" stroke="#6b7785" stroke-width="1.1"/>' +
-    '<path d="M188.2 213H211.8L209.8 223.4H190.2Z" fill="#262626"/><path d="M189.2 215.6H210.8M189.7 218.2H210.3M190.2 220.8H209.8" stroke="#555" stroke-width=".55"/>' +
-    '<circle cx="200" cy="218.2" r="3.7" fill="#161616" stroke="#dfe3e8" stroke-width=".9"/><path d="M200 218.2V214.9M200 218.2L197.1 219.9M200 218.2L202.9 219.9" stroke="#dfe3e8" stroke-width=".85" stroke-linecap="round"/>' +
-    '<path d="M182.5 224.8H217.5L215.6 230.4H184.4Z" fill="#1c1c1c"/><circle cx="177.6" cy="227.6" r="1.25" fill="#9aa3ad"/><circle cx="222.4" cy="227.6" r="1.25" fill="#9aa3ad"/>' +
-    '<rect x="190" y="225.4" width="20" height="4.4" rx=".6" fill="#f8fafc"/><rect x="190" y="225.4" width="2.3" height="4.4" rx=".5" fill="#1d4ed8"/></g>' +
-
-    '<ellipse cx="90" cy="190" rx="20" ry="4" fill="#163410" opacity=".35" filter="url(#mzFlou)"/>' +
-    '<path d="M78 189L79.5 156L82 156L83 189Z" fill="#6b4e36"/><path d="M80.8 189L81.5 156L82 156L83 189Z" fill="#4e3726"/>' +
-    '<g filter="url(#mzFeuillage)"><circle cx="80" cy="150" r="16" fill="url(#mzFeuille)"/><circle cx="72" cy="155" r="9" fill="url(#mzFeuille)"/><circle cx="89" cy="154" r="9" fill="url(#mzFeuille)"/></g>' +
-    '<circle cx="80" cy="150" r="16" fill="#000" filter="url(#mzTache)" opacity=".5"/>' +
-    '<ellipse cx="292" cy="186" rx="34" ry="5.5" fill="#163410" opacity=".35" filter="url(#mzFlou)"/>' +
-    '<path d="M276 182L277.5 146L281 146L282.5 182Z" fill="#6b4e36"/><path d="M279.5 182L280 146L281 146L282.5 182Z" fill="#4e3726"/>' +
-    '<g filter="url(#mzFeuillage)"><circle cx="282" cy="127" r="25" fill="url(#mzFeuille)"/><circle cx="264" cy="140" r="16" fill="url(#mzFeuille)"/><circle cx="298" cy="142" r="15" fill="url(#mzFeuille)"/><circle cx="283" cy="108" r="12" fill="url(#mzFeuille)"/></g>' +
-    '<circle cx="282" cy="130" r="27" fill="#000" filter="url(#mzTache)" opacity=".45"/>' +
-    '<g filter="url(#mzFeuillage)"><rect x="232" y="163" width="86" height="31" rx="10" fill="url(#mzHaie)"/></g><rect x="232" y="163" width="86" height="31" rx="10" fill="#000" filter="url(#mzTache)" opacity=".5"/>' +
-    '<ellipse cx="300" cy="224" rx="50" ry="3" fill="#163410" opacity=".3" filter="url(#mzFlou)"/>' +
-    '<rect x="258" y="189" width="12" height="36" rx="1" fill="#b8b2a6"/><rect x="264.5" y="189" width="5.5" height="36" fill="#9e978a"/><rect x="258" y="189" width="12" height="36" fill="#000" filter="url(#mzGrain)" opacity=".6"/><rect x="256.5" y="186" width="15" height="4" rx="1" fill="#d8d3c9"/>' +
-    '<rect x="270" y="209" width="78" height="11" fill="#bfc5cc"/><rect x="270" y="219" width="78" height="2" fill="#000" opacity=".12"/><path d="M270 198h78M270 209h78" stroke="#f4f6f8" stroke-width="2"/>' +
-    '<path d="M274 209l8-11 8 11 8-11 8 11 8-11 8 11 8-11 8 11 8-11" stroke="#f4f6f8" stroke-width="1.5" fill="none"/>' +
-    '</svg>';
 
   // ---------- Vues ----------
   var VUES = ['Accueil', 'Depenses', 'Recettes', 'Energie', 'Echeances', 'Reglages', 'Credit', 'Prelevements', 'Auto', 'RecettesMens', 'Solde'];
