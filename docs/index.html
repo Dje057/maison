@@ -68,12 +68,6 @@
   .b-credits .banque { padding-top:21%; }
   .b-voiture { background:linear-gradient(160deg,#dff0fc,#c3dff5); } .b-echeances { background:linear-gradient(160deg,#fde4d6,#f7cbb5); }
   .b-reste { background:linear-gradient(160deg,#dbf7e6,#bdebcd); }
-  /* Photo en fond du bloc Reste à vivre (accueil) ; le liseré garde la couleur vert / orange / rouge */
-  .b-reste.photo { position:relative; border-width:3px; border-color:#22c55e; }
-  .b-reste.photo.juste { border-color:#f59e0b; } .b-reste.photo.rouge { border-color:#e11d48; }
-  .b-reste.photo .tuiles { grid-template-columns:1fr; width:58%; gap:8px; }
-  .b-reste.photo .tuile { padding:10px 14px; }
-  .photoReste { position:absolute; right:12px; bottom:14px; width:36%; height:calc(100% - 66px); object-fit:cover; object-position:center 45%; border-radius:16px; box-shadow:0 2px 10px rgba(15,42,51,.18); }
   .b-reste.juste { background:linear-gradient(160deg,#fdeccc,#f8d79c); border-color:rgba(217,119,6,.25); }
   .b-reste.rouge { background:linear-gradient(160deg,#fde0e4,#f7bfc8); border-color:rgba(225,29,72,.25); } .b-mois { background:linear-gradient(160deg,#e8eef6,#d0dcea); }
   .sceneMaison svg { display:block; }
@@ -435,7 +429,7 @@
   el('btnDeverrouiller').onclick = function () { deverrouiller(false); };
   el('btnVerrouGoogle').onclick = function () {
     if (!confirm('Effacer les données de cet appareil et se reconnecter avec Google ?')) return;
-    ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonPhotoAuto', null); ecrire('maisonPhotoReste', null); ecrire('maisonVerrou', null); location.href = CONNEXION;
+    ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonPhotoAuto', null); ecrire('maisonVerrou', null); location.href = CONNEXION;
   };
   document.addEventListener('visibilitychange', function () {
     if (!lire('maisonVerrou')) return;
@@ -517,7 +511,7 @@
           ligne.style.opacity = '.4';
           appel('deconnecterAppareil', [a.num]).then(function (l2) {
             message('Appareil déconnecté');
-            if (a.moi) { ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonPhotoAuto', null); ecrire('maisonPhotoReste', null); ecrire('maisonVerrou', null); location.href = CONNEXION; return; }
+            if (a.moi) { ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonPhotoAuto', null); ecrire('maisonVerrou', null); location.href = CONNEXION; return; }
             afficher(l2);
           }).catch(function (e) { ligne.style.opacity = ''; message(e.message); });
         };
@@ -838,7 +832,7 @@
       el('vue' + vue).innerHTML = '<h1>Oups</h1><div class="vide" style="text-align:left">Cet écran n\'a pas pu s\'afficher.<br><br><b>Message :</b> ' + h(e && e.message) +
         '<br><span class="petit">' + h(String(e && e.stack || '').split('\n').slice(0, 2).join(' / ')) + '</span><br><br>Envoie une capture de cet écran à Claude.</div>' +
         '<button type="button" class="btn principal" id="btnReparer" style="width:100%;margin-top:14px">🔄 Tout recharger</button>';
-      el('btnReparer').onclick = function () { ecrire(K_DONNEES, null); ecrire('maisonPhotoAuto', null); ecrire('maisonPhotoReste', null); D = null; el('appli').hidden = true; el('ecranChargement').hidden = false; charger(true); };
+      el('btnReparer').onclick = function () { ecrire(K_DONNEES, null); ecrire('maisonPhotoAuto', null); D = null; el('appli').hidden = true; el('ecranChargement').hidden = false; charger(true); };
     }
     document.querySelectorAll('nav [data-vue]').forEach(function (b) { b.classList.toggle('actif', b.getAttribute('data-vue') === vue); });
     if (nouveauId) setTimeout(function () { nouveauId = null; }, 3000);
@@ -1083,8 +1077,7 @@
       '<div class="etiquette">Résidence principale</div>' +
       '<div class="maisonNom"><div><b>' + h(r.nom || 'Metz') + '</b>' + (r.adresse ? '<div class="adresse">' + h(r.adresse) + '</div>' : '') + '</div>' +
       '</div></div>' +
-      (function () { var src = photoDoc('fond-reste', 'maisonPhotoReste', 'Accueil'), html = resumeReste(mois); if (!html) return '';
-        return '<div class="bloc b-reste' + etatReste(mois) + (src ? ' photo' : '') + '">' + html + (src ? '<img class="photoReste" alt="" src="' + src + '">' : '') + '</div>'; })() +
+      '<div class="bloc b-reste' + etatReste(mois) + '">' + resumeReste(mois) + '</div>' +
       (!lire('maisonVerrou') && window.PublicKeyCredential ? '<div class="carte" id="rappelFaceId" style="margin-top:14px;display:flex;gap:12px;align-items:center;cursor:pointer;border:2px solid #16a34a"><div style="font-size:28px">🔒</div><div style="flex:1"><b>Protège l\'appli avec Face ID</b><div class="petit">Sans ton visage (ou le code de l\'iPhone), personne ne peut l\'ouvrir. Toucher pour activer.</div></div></div>' : '') +
       (notifPossible() && !notifActives() && !lire('maisonNotifNon') ? '<div class="carte" id="rappelNotif" style="margin-top:14px;display:flex;gap:12px;align-items:center;cursor:pointer;border:2px solid #7c3aed"><div style="font-size:28px">🔔</div><div style="flex:1"><b>Activer les notifications</b><div class="petit">Échéances, Vito, fin de mois et alerte si un autre appareil se connecte. Toucher pour activer.</div></div></div>' : '') +
       '<div class="bloc b-voiture"><h2>Voiture <span class="lien" data-aller="Auto">Carnet auto ›</span></h2>' + carteAuto() + '</div>' +
@@ -1521,7 +1514,7 @@
       if (v.lienDrive && !/^https:\/\//.test(v.lienDrive)) { message('Le lien doit commencer par https://'); return; }
       ecrireServeur('majReglages', [v], 'Réglages enregistrés', function (d) { Object.assign(d.reglages, v); });
     };
-    el('btnDeconnexion').onclick = function () { if (confirm('Se déconnecter de l\'appli Maison sur cet appareil ?')) { ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonPhotoAuto', null); ecrire('maisonPhotoReste', null); ecrire('maisonVerrou', null); location.reload(); } };
+    el('btnDeconnexion').onclick = function () { if (confirm('Se déconnecter de l\'appli Maison sur cet appareil ?')) { ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonPhotoAuto', null); ecrire('maisonVerrou', null); location.reload(); } };
     el('btnFaceId').onclick = function () {
       if (lire('maisonVerrou')) {
         if (confirm('Désactiver le verrouillage Face ID sur cet appareil ?')) { ecrire('maisonVerrou', null); dessiner(); message('Verrouillage désactivé'); }
@@ -1541,7 +1534,7 @@
     };
     el('btnPartout').onclick = function () {
       if (!confirm('Déconnecter TOUS les appareils, y compris celui-ci ?\nIl faudra se reconnecter avec Google.')) return;
-      appel('deconnecterPartout', []).then(function () { ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonPhotoAuto', null); ecrire('maisonPhotoReste', null); ecrire('maisonVerrou', null); location.reload(); })
+      appel('deconnecterPartout', []).then(function () { ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonPhotoAuto', null); ecrire('maisonVerrou', null); location.reload(); })
         .catch(function (e) { message(e.message); });
     };
   }
@@ -1590,24 +1583,6 @@
   // Photo du véhicule : rangée dans le Drive privé (documents, énergie « auto », type « photo »),
   // chargée une fois puis gardée sur le téléphone.
   var photoEnCours = false, photoMemo = null, photoEchec = 0;
-  // Photo rangée dans le Drive privé (jamais sur GitHub), gardée sur le téléphone après le premier chargement.
-  var photosMemo = {}, photosEnCours = {}, photosEchec = {};
-  function photoDoc(energie, cle, vueARedessiner) {
-    var d = (D.documents || []).filter(function (x) { return x.energie === energie && x.type === 'photo'; }).pop();
-    if (!d) return '';
-    var m = photosMemo[cle]; if (m && m.id === d.id) return m.src;
-    var c = null; try { c = JSON.parse(lire(cle) || 'null'); } catch (e) { c = null; }
-    if (c && c.id === d.id && c.src) { photosMemo[cle] = c; return c.src; }
-    if (!photosEnCours[cle] && (photosEchec[cle] || 0) < 2) {
-      photosEnCours[cle] = true;
-      appel('documentLire', [d.id]).then(function (r) {
-        photosMemo[cle] = { id: d.id, src: 'data:' + (r.type || 'image/jpeg') + ';base64,' + r.b64 };
-        try { localStorage.setItem(cle, JSON.stringify(photosMemo[cle])); } catch (e) {}
-        photosEnCours[cle] = false; if (vue === vueARedessiner) dessiner();
-      }).catch(function () { photosEnCours[cle] = false; photosEchec[cle] = (photosEchec[cle] || 0) + 1; });
-    }
-    return '';
-  }
   function photoVehicule() {
     var d = (D.documents || []).filter(function (x) { return x.energie === 'auto' && x.type === 'photo'; }).pop();
     if (!d) return '';
