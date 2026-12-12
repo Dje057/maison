@@ -248,6 +248,18 @@
   .tableau.tempo tr.total td { border-top:2px solid var(--trait); font-weight:800; }
   .rond.petitRond { width:34px; height:34px; min-width:34px; border-radius:11px; font-size:15px; box-shadow:var(--creux); }
   .lien { color:var(--accent); font-weight:600; cursor:pointer; }
+  /* Accueil : rubriques en style Miami (fond violet transparent, contours néon) — prioritaire sur les styles précédents */
+  .bloc,.b-reste,.b-mois,.b-voiture,.b-echeances,.b-credits{background:rgba(27,20,70,.55)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:none!important}
+  .b-reste{border:3px solid #22e1ff!important;box-shadow:0 0 18px rgba(34,225,255,.45)!important}
+  .b-mois{border:3px solid #ff3fa4!important;box-shadow:0 0 18px rgba(255,63,164,.45)!important}
+  .b-voiture{border:3px solid #b26bff!important;box-shadow:0 0 18px rgba(178,107,255,.45)!important}
+  .b-echeances{border:3px solid #ff8a3d!important;box-shadow:0 0 18px rgba(255,138,61,.45)!important}
+  .b-credits{border:3px solid #ffd166!important;box-shadow:0 0 18px rgba(255,209,102,.4)!important}
+  .b-credits .banque{display:none}
+  .bloc h2,.b-reste h2,.b-mois h2,.b-voiture h2,.b-echeances h2,.b-credits h2,.bloc h2 .lien{color:#fff!important;text-shadow:0 0 8px rgba(255,63,164,.9),0 0 2px #000!important}
+  .bloc h2 .lien{color:#9ff6ff!important}
+  .b-mois .hero{background:linear-gradient(135deg,#7a2b8f 0%,#f0508f 60%,#ffb26b 100%)!important;border:0!important;box-shadow:0 0 18px rgba(240,80,143,.45)!important}
+  .b-voiture .carte{background:linear-gradient(135deg,#1fd1d9,#0b4f7a)!important}
 </style>
 
 </head>
