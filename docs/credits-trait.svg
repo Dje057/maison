@@ -53,7 +53,7 @@
 <circle cx="318" cy="149" r="1.1" opacity="0.63"/>
 <circle cx="120" cy="123" r="1.1" opacity="0.38"/>
 </g><circle cx="340" cy="45" r="16" fill="#f5dc8f" opacity=".9"/><circle cx="347" cy="40" r="14" fill="#14223f"/>
-<g fill="none" stroke="#e0b04a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+<g fill="none" stroke="#e0b04a" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
 <path d="M70 170 L70 110 L130 70 L190 110 L190 170"/><path d="M58 118 L130 64 L202 118"/><rect x="115" y="130" width="30" height="40"/><rect x="85" y="115" width="20" height="18"/><rect x="155" y="115" width="20" height="18"/><path d="M160 84 L160 66 L172 66 L172 92"/>
 <path d="M225 170 L225 150 C225 140 232 134 242 132 L262 116 C266 112 272 110 278 110 L318 110 C326 110 332 114 336 120 L348 136 C356 138 362 144 362 152 L362 170"/><circle cx="252" cy="170" r="11"/><circle cx="335" cy="170" r="11"/><path d="M268 132 L282 118 L318 118 L330 132 Z"/>
 </g><line x1="20" y1="182" x2="380" y2="182" stroke="#e0b04a" stroke-width="1.5" opacity=".6"/>
