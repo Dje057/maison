@@ -49,7 +49,7 @@
   details.menu > summary { list-style:none; display:flex; align-items:center; justify-content:space-between; cursor:pointer; background:#fff; border-radius:18px; padding:14px 18px; box-shadow:0 2px 10px rgba(15,42,51,.06); }
   details.menu > summary::-webkit-details-marker { display:none; }
   details.menu > summary h2 { margin:0; font-size:19px; }
-  details.menu[open] > .carte { margin-top:10px; }
+  details.menu[open] > .carte, details.menu[open] > .tuiles, details.menu[open] > .vide { margin-top:10px; }
   details.menu .chev { font-size:26px; color:var(--doux,#64748b); transition:transform .2s; line-height:1; }
   details.menu[open] .chev { transform:rotate(90deg); }
   details.menu[open] > .liste { margin-top:10px; }
@@ -474,6 +474,11 @@
   function dateHeure(ms) { var d = new Date(Number(ms)); return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
   // Raccourci Siri « Plein d'essence » : une clé qui ne sert qu'à noter un plein (Siri demande toujours confirmation avant).
   var menusOuverts = {};
+  // Menu déroulant (fermé par défaut ; reste ouvert tant que l'appli est ouverte)
+  function menu(cle, titre, contenu) {
+    return '<details class="menu" data-menu="' + cle + '"' + (menusOuverts[cle] ? ' open' : '') + '><summary><h2>' + titre + '</h2><span class="chev">›</span></summary>' + contenu + '</details>';
+  }
+  document.addEventListener('toggle', function (ev) { var d = ev.target; if (d && d.matches && d.matches('details.menu')) menusOuverts[d.getAttribute('data-menu')] = d.open; }, true);
   function formSiri() {
     var etape = function (n, t) { return '<div style="display:flex;gap:10px;margin:9px 0"><b style="min-width:22px;height:22px;border-radius:11px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px">' + n + '</b><div style="flex:1">' + t + '</div></div>'; };
     ouvrir('<h3>🎙️ Raccourci Siri</h3><div id="siriEtat"><div class="roue"></div></div>');
@@ -1502,7 +1507,6 @@
       '<div class="ligne" id="btnAppareils"><div class="ico" style="background:#0e749022">📱</div><div class="milieu"><div class="titre">Appareils connectés</div><div class="detail">Voir qui a ouvert l\'appli</div></div></div>' +
       '<div class="ligne" id="btnPartout"><div class="ico" style="background:#e11d4822">⛔</div><div class="milieu"><div class="titre">Déconnecter tous les appareils</div><div class="detail">En cas de doute ou de téléphone perdu</div></div></div></div></details>' +
       '<p class="synchro">Maison · données dans le Google Drive de djephx57</p>';
-    [].forEach.call(document.querySelectorAll('details.menu'), function (d) { d.addEventListener('toggle', function () { menusOuverts[d.getAttribute('data-menu')] = d.open; }); });
     ['debutAnneeGaz', 'debutAnneeElec', 'debutAnneeEau'].forEach(function (k) {
       el('rg_' + k).addEventListener('input', function (ev) {
         var c = this.value.replace(/\D/g, '').slice(0, 4);
@@ -1688,16 +1692,16 @@
     if (FK.length > 1) { var dist = num(FK[FK.length - 1].km) - num(FK[0].km), litres = FK.slice(1).reduce(function (s, e) { return s + num(e.liters); }, 0); if (dist > 0) conso = nombre(litres / dist * 100, 1); }
     // Prix moyen du litre : le prix donné au plein (Siri) s'il existe, sinon montant ÷ litres ; moyenne pondérée par les litres.
     var L = F.reduce(function (s, e) { return s + num(e.liters); }, 0), A = F.reduce(function (s, e) { return s + (num(e.price) > 0 ? num(e.price) * num(e.liters) : num(e.amount)); }, 0), Fa = F.filter(function (e) { return String(e.date).slice(0, 4) === String(a); });
-    return '<h2>Prochaines échéances</h2>' + (R.length ? '<div class="liste">' + R.map(function (x) { return ligneEchAuto(x[0], v); }).join('') + '</div>' :
-        '<div class="vide">Indiquez la date ou le kilométrage du dernier entretien dans l\'onglet Échéances pour voir ce qui arrive.</div>') +
-      '<h2>Dépenses sur 12 mois</h2><div class="carte">' + graphBarres(tot, '#0d6e94', function (x) { return euros(x, 0); }, mois.map(function (k) { return MOIS[Number(k.slice(5, 7)) - 1].charAt(0).toUpperCase(); }), 11) + '</div>' +
-      '<h2>Par catégorie en ' + a + '</h2>' + (parCat.length ? '<div class="carte barres">' + parCat.map(function (x) {
+    return menu('autoEch', '🔧 Prochaines échéances', (R.length ? '<div class="liste">' + R.map(function (x) { return ligneEchAuto(x[0], v); }).join('') + '</div>' :
+        '<div class="vide">Indiquez la date ou le kilométrage du dernier entretien dans l\'onglet Échéances pour voir ce qui arrive.</div>')) +
+      menu('autoMois', '📊 Dépenses sur 12 mois', '<div class="carte">' + graphBarres(tot, '#0d6e94', function (x) { return euros(x, 0); }, mois.map(function (k) { return MOIS[Number(k.slice(5, 7)) - 1].charAt(0).toUpperCase(); }), 11) + '</div>') +
+      menu('autoCat', '🗂️ Par catégorie en ' + a, (parCat.length ? '<div class="carte barres">' + parCat.map(function (x) {
         return '<div class="barre"><div class="haut2"><span>' + x[0].ico + ' ' + h(x[0].nom) + '</span><b>' + euros(x[1]) + '</b></div><div class="rail"><i style="width:' + Math.max(3, x[1] / max * 100) + '%;background:' + x[0].coul + '"></i></div></div>'; }).join('') + '</div>'
-        : '<div class="vide">Aucune dépense cette année.</div>') +
-      '<h2>Carburant</h2><div class="tuiles deux"><div class="tuile"><div class="t">Consommation moyenne</div><div class="v">' + conso + (conso !== '—' ? ' L/100' : '') + '</div><div class="petit">avec le kilométrage des pleins</div></div>' +
+        : '<div class="vide">Aucune dépense cette année.</div>')) +
+      menu('autoCarbu', '⛽ Carburant', '<div class="tuiles deux"><div class="tuile"><div class="t">Consommation moyenne</div><div class="v">' + conso + (conso !== '—' ? ' L/100' : '') + '</div><div class="petit">avec le kilométrage des pleins</div></div>' +
       '<div class="tuile"><div class="t">Prix moyen du litre</div><div class="v">' + (L ? (A / L).toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' €' : '—') + '</div></div>' +
       '<div class="tuile"><div class="t">Litres en ' + a + '</div><div class="v">' + nombre(Fa.reduce(function (s, e) { return s + num(e.liters); }, 0)) + ' L</div></div>' +
-      '<div class="tuile"><div class="t">Pleins en ' + a + '</div><div class="v">' + Fa.length + '</div></div></div>';
+      '<div class="tuile"><div class="t">Pleins en ' + a + '</div><div class="v">' + Fa.length + '</div></div></div>');
   }
   function historiqueAuto(E) {
     var annees = []; E.forEach(function (e) { var y = String(e.date).slice(0, 4); if (Number(y) >= ANNEE_MIN && annees.indexOf(y) < 0) annees.push(y); }); annees.sort().reverse();
