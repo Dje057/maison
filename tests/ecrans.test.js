@@ -217,6 +217,7 @@ async function capture(page, nom) { if (CAPTURES) await page.screenshot({ path: 
     assert.ok(/Rouge heures pleines/.test(t));
     assert.strictEqual(await page.inputValue('#rg_prixRougeHP'), '0,7562');
     assert.strictEqual(await page.inputValue('#rg_debutAnneeGaz'), '09/02');
+    await page.click('details[data-menu=gaz] summary');
     await page.fill('#rg_prixEau', '3,30');
     await page.click('#btnSauver');
     await page.waitForTimeout(400);

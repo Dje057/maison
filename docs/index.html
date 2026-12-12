@@ -49,6 +49,7 @@
   details.menu > summary { list-style:none; display:flex; align-items:center; justify-content:space-between; cursor:pointer; background:#fff; border-radius:18px; padding:14px 18px; box-shadow:0 2px 10px rgba(15,42,51,.06); }
   details.menu > summary::-webkit-details-marker { display:none; }
   details.menu > summary h2 { margin:0; font-size:19px; }
+  details.menu[open] > .carte { margin-top:10px; }
   details.menu .chev { font-size:26px; color:var(--doux,#64748b); transition:transform .2s; line-height:1; }
   details.menu[open] .chev { transform:rotate(90deg); }
   details.menu[open] > .liste { margin-top:10px; }
@@ -1477,17 +1478,17 @@
       // Prénom, nom, adresse et lien Drive : gardés (cachés) pour l'enregistrement, mais plus affichés.
       '<div class="carte" hidden>' + champ('prenom', 'Votre prénom (pour « Bonjour »)') + champ('nom', 'Nom de la maison') + champ('adresse', 'Adresse', 'text', 'rue, code postal, Metz') +
       champ('lienDrive', 'Lien du dossier Google Drive (factures, documents)', 'url', 'https://drive.google.com/…') + '</div>' +
-      '<h2>Électricité (Tempo, € par kWh)</h2><div class="carte">' +
+      '<details class="menu" data-menu="elec"' + (menusOuverts.elec ? ' open' : '') + '><summary><h2>⚡ Électricité (Tempo)</h2><span class="chev">›</span></summary><div class="carte">' +
       '<p class="petit" style="margin:0 4px 12px">Prix TTC au 1er août 2026, vérifiés sur la facture UEM du 14/09/2026.</p>' +
       TEMPO.map(function (t) { return '<div class="duo">' + champ('prix' + t.id + 'HP', '<span class="pastille" style="background:' + t.coul + '"></span>' + t.nom + ' heures pleines', 'number') + champ('prix' + t.id + 'HC', t.nom + ' heures creuses', 'number') + '</div>'; }).join('') +
-      champ('prixElec', 'Prix moyen (anciens relevés sans couleurs)', 'number') + '</div>' +
-      '<h2>Gaz et eau</h2><div class="carte"><div class="duo">' + champ('prixGaz', 'Gaz (€ par kWh)', 'number') + champ('coefGaz', 'Gaz : kWh par m³', 'number') + '</div>' +
+      champ('prixElec', 'Prix moyen (anciens relevés sans couleurs)', 'number') + '</div></details>' +
+      '<details class="menu" data-menu="gaz"' + (menusOuverts.gaz ? ' open' : '') + '><summary><h2>🔥 Gaz et eau</h2><span class="chev">›</span></summary><div class="carte"><div class="duo">' + champ('prixGaz', 'Gaz (€ par kWh)', 'number') + champ('coefGaz', 'Gaz : kWh par m³', 'number') + '</div>' +
       '<p class="petit" style="margin:-4px 4px 12px">La facture Engie compte en kWh ; le compteur en m³. Soit ≈ ' + nombre(num(r.prixGaz) * num(r.coefGaz), 3) + ' € par m³.</p>' +
-      champ('prixEau', 'Eau (€ par m³, hors abonnement)', 'number') + '</div>' +
-      '<h2>Banque</h2><div class="carte">' + '<div class="duo">' + champ('decouvertAutorise', 'Découvert autorisé (€)', 'number', 'ex. 500 — vide si aucun') + champ('seuilOrange', 'Orange en dessous de (€)', 'number', 'ex. 200') + '</div>' +
-      '<p class="petit" style="margin:-4px 4px 4px">Sert à l\'onglet « Reste à vivre » : vert quand tout va bien, orange quand le reste passe sous le seuil, rouge en dessous de 0, et alerte si vous risquez de dépasser le découvert.</p></div>' +
-      '<h2>Années comptables des échéanciers</h2><div class="carte"><p class="petit" style="margin:0 4px 12px">Date de début de chaque année (jour/mois), pour les calculs de l\'écran Énergie.</p>' +
-      '<div class="duo">' + champMD('debutAnneeGaz', '🔥 Gaz (Engie)') + champMD('debutAnneeElec', '⚡ Électricité (UEM)') + '</div>' + champMD('debutAnneeEau', '💧 Eau (Veolia)') + '</div>' +
+      champ('prixEau', 'Eau (€ par m³, hors abonnement)', 'number') + '</div></details>' +
+      '<details class="menu" data-menu="banque"' + (menusOuverts.banque ? ' open' : '') + '><summary><h2>🏦 Banque</h2><span class="chev">›</span></summary><div class="carte">' + '<div class="duo">' + champ('decouvertAutorise', 'Découvert autorisé (€)', 'number', 'ex. 500 — vide si aucun') + champ('seuilOrange', 'Orange en dessous de (€)', 'number', 'ex. 200') + '</div>' +
+      '<p class="petit" style="margin:-4px 4px 4px">Sert à l\'onglet « Reste à vivre » : vert quand tout va bien, orange quand le reste passe sous le seuil, rouge en dessous de 0, et alerte si vous risquez de dépasser le découvert.</p></div></details>' +
+      '<details class="menu" data-menu="annees"' + (menusOuverts.annees ? ' open' : '') + '><summary><h2>📅 Années comptables</h2><span class="chev">›</span></summary><div class="carte"><p class="petit" style="margin:0 4px 12px">Date de début de chaque année (jour/mois), pour les calculs de l\'écran Énergie.</p>' +
+      '<div class="duo">' + champMD('debutAnneeGaz', '🔥 Gaz (Engie)') + champMD('debutAnneeElec', '⚡ Électricité (UEM)') + '</div>' + champMD('debutAnneeEau', '💧 Eau (Veolia)') + '</div></details>' +
       '<div class="actions" style="margin-top:18px"><button type="button" class="btn principal" id="btnSauver">Enregistrer</button></div>' +
       '<details class="menu" data-menu="donnees"' + (menusOuverts.donnees ? ' open' : '') + '><summary><h2>📂 Données</h2><span class="chev">›</span></summary><div class="liste">' +
       (r.lienDrive ? '<a class="ligne" href="' + h(r.lienDrive) + '" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><div class="ico" style="background:#2563eb22">📁</div><div class="milieu"><div class="titre">Ouvrir le dossier Google Drive</div><div class="detail">Factures, contrats et documents</div></div></a>' : '') +
