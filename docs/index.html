@@ -29,28 +29,13 @@
   }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   /* Un fond pastel par onglet (l'accueil garde le fond Océan) */
-  body[data-vue=Depenses], body[data-vue=Prelevements], body[data-vue=Credit] { --fond:#fbede6; }
-  body[data-vue=Recettes], body[data-vue=RecettesMens] { --fond:#e5f5ea; }
-  body[data-vue=Solde] { --fond:#f6f3fb; }
-  /* Onglet Reste : décor vague + cerisiers en arrière-plan, derrière les cartes */
-  body[data-vue=Solde] { background:transparent; }
-  /* Onglet Dépenses : décor Miami années 80 */
-  body[data-vue=Depenses], body[data-vue=Prelevements] { --fond:#1b1446; background:transparent; }
-  body[data-vue=Depenses]::before, body[data-vue=Prelevements]::before { content:''; position:fixed; inset:0; background:#1b1446 url(miami.svg) center bottom / cover no-repeat; z-index:-1; pointer-events:none; }
-  body[data-vue=Depenses] h1, body[data-vue=Prelevements] h1, body[data-vue=Depenses] .page > h2, body[data-vue=Prelevements] .page > h2, body[data-vue=Depenses] .page > .haut .petit, body[data-vue=Depenses] .page > p, body[data-vue=Prelevements] .page > p { color:#fff; text-shadow:0 0 8px rgba(255,63,164,.9), 0 0 2px #000; }
-  body[data-vue=Depenses] .page > h2 *, body[data-vue=Prelevements] .page > h2 * { color:#ffe1f0 !important; }
-  body[data-vue=Depenses] .ligne[style*="opacity"] { opacity:1 !important; background:#ece6f3 !important; }
-  /* Onglet Recettes : fond Matrix sombre */
-  body[data-vue=Recettes], body[data-vue=RecettesMens] { --fond:#03140a; background:transparent; }
-  body[data-vue=Recettes]::before, body[data-vue=RecettesMens]::before { content:''; position:fixed; inset:0; background:#03140a url(matrix-sombre.svg) center / 420px auto repeat; opacity:.6; z-index:-1; pointer-events:none; }
-  body[data-vue=Recettes] .ligne.futur, body[data-vue=Recettes] .ligne[style*="opacity"] { opacity:1 !important; background:#dfe7e2 !important; }
-  body[data-vue=Recettes] h1, body[data-vue=RecettesMens] h1, body[data-vue=Recettes] .page > .haut h1, body[data-vue=Recettes] .page > h2, body[data-vue=Recettes] .page > .haut .petit, body[data-vue=Recettes] .page > p,
-  body[data-vue=RecettesMens] .page > .haut h1, body[data-vue=RecettesMens] .page > h2, body[data-vue=RecettesMens] .page > p { color:#d9ffe6; text-shadow:0 0 8px rgba(62,224,122,.55); }
-  body[data-vue=Solde]::before { content:''; position:fixed; inset:0; background:url(vague.svg) center bottom / cover no-repeat; opacity:.7; z-index:-1; pointer-events:none; }
-  body[data-vue=Energie] { --fond:#fbf3dc; }
-  body[data-vue=Echeances] { --fond:#e3eefa; }
-  body[data-vue=Auto] { --fond:#e9eef3; }
-  body[data-vue=Reglages] { --fond:#eef0f2; }
+  /* Thème Miami (années 80) sur toute l'appli : décor fixe derrière les cartes */
+  body[data-vue] { --fond:#1b1446; background:transparent; }
+  body[data-vue]::before { content:''; position:fixed; inset:0; background:#1b1446 url(miami.svg) center bottom / cover no-repeat; z-index:-1; pointer-events:none; }
+  body[data-vue] h1, body[data-vue] .page > h2, body[data-vue] .page > p, body[data-vue] .page > .sous, body[data-vue] .haut .bonjour, body[data-vue] .haut .petit { color:#fff; text-shadow:0 0 8px rgba(255,63,164,.9), 0 0 2px #000; }
+  body[data-vue] .page > h2 * { color:#ffe1f0 !important; }
+  body[data-vue] .page > h2 .lien { color:#9ff6ff !important; }
+  body[data-vue] .ligne[style*="opacity"] { opacity:1 !important; background:#ece6f3 !important; }
   html, body { margin:0; background:var(--fond); color:var(--texte);
     font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, system-ui, sans-serif; }
   body { min-height:100vh; padding-bottom:calc(96px + env(safe-area-inset-bottom)); }
@@ -865,12 +850,12 @@
 
   // ---------- Vues ----------
   var VUES = ['Accueil', 'Depenses', 'Recettes', 'Energie', 'Echeances', 'Reglages', 'Credit', 'Prelevements', 'Auto', 'RecettesMens', 'Solde'];
-  var FONDS_VUE = { Depenses: '#1b1446', Prelevements: '#1b1446', Credit: '#fbede6', Recettes: '#03140a', RecettesMens: '#03140a', Solde: '#f6f3fb', Energie: '#fbf3dc', Echeances: '#e3eefa', Auto: '#e9eef3', Reglages: '#eef0f2' };
+  var FONDS_VUE = {};
   function dessiner() {
     if (!D) return;
     if (document.body.getAttribute('data-vue') !== vue) {
       document.body.setAttribute('data-vue', vue);
-      var fd = FONDS_VUE[vue] || '#eaf4f6';
+      var fd = FONDS_VUE[vue] || '#1b1446';
       document.documentElement.style.background = fd;
       var mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.setAttribute('content', fd);
     }
