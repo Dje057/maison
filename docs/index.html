@@ -34,6 +34,12 @@
   body[data-vue=Solde] { --fond:#f6f3fb; }
   /* Onglet Reste : décor vague + cerisiers en arrière-plan, derrière les cartes */
   body[data-vue=Solde] { background:transparent; }
+  /* Onglet Recettes : fond Matrix sombre */
+  body[data-vue=Recettes], body[data-vue=RecettesMens] { --fond:#03140a; background:transparent; }
+  body[data-vue=Recettes]::before, body[data-vue=RecettesMens]::before { content:''; position:fixed; inset:0; background:#03140a url(matrix-sombre.svg) center / 420px auto repeat; opacity:.6; z-index:-1; pointer-events:none; }
+  body[data-vue=Recettes] .ligne.futur, body[data-vue=Recettes] .ligne[style*="opacity"] { opacity:1 !important; background:#dfe7e2 !important; }
+  body[data-vue=Recettes] h1, body[data-vue=RecettesMens] h1, body[data-vue=Recettes] .page > .haut h1, body[data-vue=Recettes] .page > h2, body[data-vue=Recettes] .page > .haut .petit, body[data-vue=Recettes] .page > p,
+  body[data-vue=RecettesMens] .page > .haut h1, body[data-vue=RecettesMens] .page > h2, body[data-vue=RecettesMens] .page > p { color:#d9ffe6; text-shadow:0 0 8px rgba(62,224,122,.55); }
   body[data-vue=Solde]::before { content:''; position:fixed; inset:0; background:url(vague.svg) center bottom / cover no-repeat; opacity:.7; z-index:-1; pointer-events:none; }
   body[data-vue=Energie] { --fond:#fbf3dc; }
   body[data-vue=Echeances] { --fond:#e3eefa; }
@@ -851,7 +857,7 @@
 
   // ---------- Vues ----------
   var VUES = ['Accueil', 'Depenses', 'Recettes', 'Energie', 'Echeances', 'Reglages', 'Credit', 'Prelevements', 'Auto', 'RecettesMens', 'Solde'];
-  var FONDS_VUE = { Depenses: '#fbede6', Prelevements: '#fbede6', Credit: '#fbede6', Recettes: '#e5f5ea', RecettesMens: '#e5f5ea', Solde: '#f6f3fb', Energie: '#fbf3dc', Echeances: '#e3eefa', Auto: '#e9eef3', Reglages: '#eef0f2' };
+  var FONDS_VUE = { Depenses: '#fbede6', Prelevements: '#fbede6', Credit: '#fbede6', Recettes: '#03140a', RecettesMens: '#03140a', Solde: '#f6f3fb', Energie: '#fbf3dc', Echeances: '#e3eefa', Auto: '#e9eef3', Reglages: '#eef0f2' };
   function dessiner() {
     if (!D) return;
     if (document.body.getAttribute('data-vue') !== vue) {
