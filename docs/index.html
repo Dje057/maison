@@ -1272,12 +1272,15 @@
     return html;
   }
 
+  // Onglet Dépenses : janvier à août 2026 cachés (année d'essai) ; les données restent dans le fichier.
+  var DEPENSES_DEPUIS = '2026-09-01';
   function vueDepenses() {
-    var a = anneeDep, liste = depensesAnnee(a);
+    var deps = D.depenses.filter(function (x) { return String(x.date) >= DEPENSES_DEPUIS; });
+    var a = anneeDep, liste = depensesAnnee(a).filter(function (x) { return String(x.date) >= DEPENSES_DEPUIS; });
     if (!moisCat) moisCat = moisCle(0);
     var total = somme(liste);
     var auj = aujourdhui(), dejaPaye = somme(liste.filter(function (x) { return x.date <= auj; }));
-    var parMois = MOIS.map(function (_, i) { return totalMois(D.depenses, a + '-' + ('0' + (i + 1)).slice(-2)); });
+    var parMois = MOIS.map(function (_, i) { return totalMois(deps, a + '-' + ('0' + (i + 1)).slice(-2)); });
     var nbRec = (D.recurrentes || []).filter(function (r) { return r.actif !== 'non' && !estRecetteMens(r); }).length;
     el('vueDepenses').innerHTML =
       '<h1>Dépenses</h1><p class="sous">' + h(D.reglages.nom || 'Metz') + '</p>' +
@@ -1286,7 +1289,7 @@
       '<div class="tuile"><div class="t">Total ' + a + ' (prévus compris)</div><div class="v">' + euros(total) + '</div></div></div>' +
       '<div class="actions" style="margin-top:14px"><button type="button" class="btn principal" id="btnNouvelleDep">+ Dépense</button><button type="button" class="btn" data-aller="Prelevements">🔁 Prélèvements (' + nbRec + ')</button></div>' +
       '<h2>Par mois</h2><div class="carte">' + graphBarres(parMois, '#0e7490', function (v) { return euros(v, 0); }, MOIS.map(function (m) { return m.charAt(0).toUpperCase(); }), a === new Date().getFullYear() ? new Date().getMonth() : -1) + '</div>' +
-      blocCategories(D.depenses, categorie, modeCat, moisCat, 'd', a) +
+      blocCategories(deps, categorie, modeCat, moisCat, 'd', a) +
       (liste.length ? listeParMois(liste, ligneDepense) : '<div class="vide" style="margin-top:16px">Aucune dépense en ' + a + '.</div>');
     var v = el('vueDepenses');
     v.querySelectorAll('[data-annee]').forEach(function (b) { b.onclick = function () { anneeDep = Number(b.getAttribute('data-annee')); if (modeCat === 'mois') moisCat = anneeDep === new Date().getFullYear() ? moisCle(0) : anneeDep + '-01'; dessiner(); }; });
