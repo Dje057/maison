@@ -31,7 +31,10 @@
   /* Un fond pastel par onglet (l'accueil garde le fond Océan) */
   body[data-vue=Depenses], body[data-vue=Prelevements], body[data-vue=Credit] { --fond:#fbede6; }
   body[data-vue=Recettes], body[data-vue=RecettesMens] { --fond:#e5f5ea; }
-  body[data-vue=Solde] { --fond:#ecebfa; }
+  body[data-vue=Solde] { --fond:#f6f3fb; }
+  /* Onglet Reste : décor vague + cerisiers en arrière-plan, derrière les cartes */
+  body[data-vue=Solde] { background:transparent; }
+  body[data-vue=Solde]::before { content:''; position:fixed; inset:0; background:url(vague.svg) center bottom / cover no-repeat; opacity:.7; z-index:-1; pointer-events:none; }
   body[data-vue=Energie] { --fond:#fbf3dc; }
   body[data-vue=Echeances] { --fond:#e3eefa; }
   body[data-vue=Auto] { --fond:#e9eef3; }
@@ -815,7 +818,7 @@
 
   // ---------- Vues ----------
   var VUES = ['Accueil', 'Depenses', 'Recettes', 'Energie', 'Echeances', 'Reglages', 'Credit', 'Prelevements', 'Auto', 'RecettesMens', 'Solde'];
-  var FONDS_VUE = { Depenses: '#fbede6', Prelevements: '#fbede6', Credit: '#fbede6', Recettes: '#e5f5ea', RecettesMens: '#e5f5ea', Solde: '#ecebfa', Energie: '#fbf3dc', Echeances: '#e3eefa', Auto: '#e9eef3', Reglages: '#eef0f2' };
+  var FONDS_VUE = { Depenses: '#fbede6', Prelevements: '#fbede6', Credit: '#fbede6', Recettes: '#e5f5ea', RecettesMens: '#e5f5ea', Solde: '#f6f3fb', Energie: '#fbf3dc', Echeances: '#e3eefa', Auto: '#e9eef3', Reglages: '#eef0f2' };
   function dessiner() {
     if (!D) return;
     if (document.body.getAttribute('data-vue') !== vue) {
