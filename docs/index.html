@@ -34,6 +34,12 @@
   body[data-vue=Solde] { --fond:#f6f3fb; }
   /* Onglet Reste : décor vague + cerisiers en arrière-plan, derrière les cartes */
   body[data-vue=Solde] { background:transparent; }
+  /* Onglet Dépenses : décor Miami années 80 */
+  body[data-vue=Depenses], body[data-vue=Prelevements] { --fond:#1b1446; background:transparent; }
+  body[data-vue=Depenses]::before, body[data-vue=Prelevements]::before { content:''; position:fixed; inset:0; background:#1b1446 url(miami.svg) center bottom / cover no-repeat; z-index:-1; pointer-events:none; }
+  body[data-vue=Depenses] h1, body[data-vue=Prelevements] h1, body[data-vue=Depenses] .page > h2, body[data-vue=Prelevements] .page > h2, body[data-vue=Depenses] .page > .haut .petit, body[data-vue=Depenses] .page > p, body[data-vue=Prelevements] .page > p { color:#fff; text-shadow:0 0 8px rgba(255,63,164,.9), 0 0 2px #000; }
+  body[data-vue=Depenses] .page > h2 *, body[data-vue=Prelevements] .page > h2 * { color:#ffe1f0 !important; }
+  body[data-vue=Depenses] .ligne[style*="opacity"] { opacity:1 !important; background:#ece6f3 !important; }
   /* Onglet Recettes : fond Matrix sombre */
   body[data-vue=Recettes], body[data-vue=RecettesMens] { --fond:#03140a; background:transparent; }
   body[data-vue=Recettes]::before, body[data-vue=RecettesMens]::before { content:''; position:fixed; inset:0; background:#03140a url(matrix-sombre.svg) center / 420px auto repeat; opacity:.6; z-index:-1; pointer-events:none; }
@@ -857,7 +863,7 @@
 
   // ---------- Vues ----------
   var VUES = ['Accueil', 'Depenses', 'Recettes', 'Energie', 'Echeances', 'Reglages', 'Credit', 'Prelevements', 'Auto', 'RecettesMens', 'Solde'];
-  var FONDS_VUE = { Depenses: '#fbede6', Prelevements: '#fbede6', Credit: '#fbede6', Recettes: '#03140a', RecettesMens: '#03140a', Solde: '#f6f3fb', Energie: '#fbf3dc', Echeances: '#e3eefa', Auto: '#e9eef3', Reglages: '#eef0f2' };
+  var FONDS_VUE = { Depenses: '#1b1446', Prelevements: '#1b1446', Credit: '#fbede6', Recettes: '#03140a', RecettesMens: '#03140a', Solde: '#f6f3fb', Energie: '#fbf3dc', Echeances: '#e3eefa', Auto: '#e9eef3', Reglages: '#eef0f2' };
   function dessiner() {
     if (!D) return;
     if (document.body.getAttribute('data-vue') !== vue) {
