@@ -1073,10 +1073,6 @@
     el('vueAccueil').innerHTML =
       '<div class="haut"><span class="rond" aria-hidden="true" style="visibility:hidden"></span><div style="flex:1;text-align:center"><p class="bonjour">Bonjour' + (r.prenom ? ' ' + h(r.prenom) : '') + '</p><p class="jour">' + h(jourTexte) + ' <span id="synchroBadge" class="puce2" hidden>⟳ envoi…</span></p></div>' +
       '<button class="rond" type="button" data-aller="Reglages" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>' +
-      '<div class="carte maisonCarte" style="margin-top:4px"><h2 style="margin:4px 6px 12px">Maison</h2><div class="ciel"><div class="sceneMaison">' + MAISON_SVG + '</div></div>' +
-      '<div class="etiquette">Résidence principale</div>' +
-      '<div class="maisonNom"><div><b>' + h(r.nom || 'Metz') + '</b>' + (r.adresse ? '<div class="adresse">' + h(r.adresse) + '</div>' : '') + '</div>' +
-      '</div></div>' +
       '<div class="bloc b-reste' + etatReste(mois) + '">' + resumeReste(mois) + '</div>' +
       (!lire('maisonVerrou') && window.PublicKeyCredential ? '<div class="carte" id="rappelFaceId" style="margin-top:14px;display:flex;gap:12px;align-items:center;cursor:pointer;border:2px solid #16a34a"><div style="font-size:28px">🔒</div><div style="flex:1"><b>Protège l\'appli avec Face ID</b><div class="petit">Sans ton visage (ou le code de l\'iPhone), personne ne peut l\'ouvrir. Toucher pour activer.</div></div></div>' : '') +
       (notifPossible() && !notifActives() && !lire('maisonNotifNon') ? '<div class="carte" id="rappelNotif" style="margin-top:14px;display:flex;gap:12px;align-items:center;cursor:pointer;border:2px solid #7c3aed"><div style="font-size:28px">🔔</div><div style="flex:1"><b>Activer les notifications</b><div class="petit">Échéances, Vito, fin de mois et alerte si un autre appareil se connecte. Toucher pour activer.</div></div></div>' : '') +
