@@ -41,6 +41,9 @@
   body { min-height:100vh; padding-bottom:calc(96px + env(safe-area-inset-bottom)); }
   button, input, select, textarea { font:inherit; color:inherit; }
   [hidden] { display:none !important; }
+  /* Photo en fond d'écran (onglet Dépenses) : discrète, derrière les cartes */
+  .fondPhoto { position:fixed; left:0; right:0; bottom:calc(70px + env(safe-area-inset-bottom)); height:62vh; background:no-repeat center bottom / contain; opacity:.42; pointer-events:none; z-index:-1; }
+  .page { position:relative; z-index:1; }
   .page { max-width:560px; margin:0 auto; padding:calc(14px + env(safe-area-inset-top)) 16px 20px; }
 
   /* En-têtes */
@@ -429,7 +432,7 @@
   el('btnDeverrouiller').onclick = function () { deverrouiller(false); };
   el('btnVerrouGoogle').onclick = function () {
     if (!confirm('Effacer les données de cet appareil et se reconnecter avec Google ?')) return;
-    ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonPhotoAuto', null); ecrire('maisonVerrou', null); location.href = CONNEXION;
+    ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonPhotoAuto', null); ecrire('maisonPhotoFond', null); ecrire('maisonVerrou', null); location.href = CONNEXION;
   };
   document.addEventListener('visibilitychange', function () {
     if (!lire('maisonVerrou')) return;
@@ -511,7 +514,7 @@
           ligne.style.opacity = '.4';
           appel('deconnecterAppareil', [a.num]).then(function (l2) {
             message('Appareil déconnecté');
-            if (a.moi) { ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonPhotoAuto', null); ecrire('maisonVerrou', null); location.href = CONNEXION; return; }
+            if (a.moi) { ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonPhotoAuto', null); ecrire('maisonPhotoFond', null); ecrire('maisonVerrou', null); location.href = CONNEXION; return; }
             afficher(l2);
           }).catch(function (e) { ligne.style.opacity = ''; message(e.message); });
         };
@@ -832,7 +835,7 @@
       el('vue' + vue).innerHTML = '<h1>Oups</h1><div class="vide" style="text-align:left">Cet écran n\'a pas pu s\'afficher.<br><br><b>Message :</b> ' + h(e && e.message) +
         '<br><span class="petit">' + h(String(e && e.stack || '').split('\n').slice(0, 2).join(' / ')) + '</span><br><br>Envoie une capture de cet écran à Claude.</div>' +
         '<button type="button" class="btn principal" id="btnReparer" style="width:100%;margin-top:14px">🔄 Tout recharger</button>';
-      el('btnReparer').onclick = function () { ecrire(K_DONNEES, null); ecrire('maisonPhotoAuto', null); D = null; el('appli').hidden = true; el('ecranChargement').hidden = false; charger(true); };
+      el('btnReparer').onclick = function () { ecrire(K_DONNEES, null); ecrire('maisonPhotoAuto', null); ecrire('maisonPhotoFond', null); D = null; el('appli').hidden = true; el('ecranChargement').hidden = false; charger(true); };
     }
     document.querySelectorAll('nav [data-vue]').forEach(function (b) { b.classList.toggle('actif', b.getAttribute('data-vue') === vue); });
     if (nouveauId) setTimeout(function () { nouveauId = null; }, 3000);
@@ -1233,7 +1236,8 @@
     var auj = aujourdhui(), dejaPaye = somme(liste.filter(function (x) { return x.date <= auj; }));
     var parMois = MOIS.map(function (_, i) { return totalMois(D.depenses, a + '-' + ('0' + (i + 1)).slice(-2)); });
     var nbRec = (D.recurrentes || []).filter(function (r) { return r.actif !== 'non' && !estRecetteMens(r); }).length;
-    el('vueDepenses').innerHTML =
+    var srcFond = photoFond();
+    el('vueDepenses').innerHTML = (srcFond ? '<div class="fondPhoto" style="background-image:url(' + srcFond + ')"></div>' : '') +
       '<h1>Dépenses</h1><p class="sous">' + h(D.reglages.nom || 'Metz') + '</p>' +
       selecteurAnnee(a, 'annee') +
       '<div class="tuiles deux"><div class="tuile"><div class="t">Déjà payé en ' + a + '</div><div class="v">' + euros(dejaPaye) + '</div></div>' +
@@ -1514,7 +1518,7 @@
       if (v.lienDrive && !/^https:\/\//.test(v.lienDrive)) { message('Le lien doit commencer par https://'); return; }
       ecrireServeur('majReglages', [v], 'Réglages enregistrés', function (d) { Object.assign(d.reglages, v); });
     };
-    el('btnDeconnexion').onclick = function () { if (confirm('Se déconnecter de l\'appli Maison sur cet appareil ?')) { ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonPhotoAuto', null); ecrire('maisonVerrou', null); location.reload(); } };
+    el('btnDeconnexion').onclick = function () { if (confirm('Se déconnecter de l\'appli Maison sur cet appareil ?')) { ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonPhotoAuto', null); ecrire('maisonPhotoFond', null); ecrire('maisonVerrou', null); location.reload(); } };
     el('btnFaceId').onclick = function () {
       if (lire('maisonVerrou')) {
         if (confirm('Désactiver le verrouillage Face ID sur cet appareil ?')) { ecrire('maisonVerrou', null); dessiner(); message('Verrouillage désactivé'); }
@@ -1534,7 +1538,7 @@
     };
     el('btnPartout').onclick = function () {
       if (!confirm('Déconnecter TOUS les appareils, y compris celui-ci ?\nIl faudra se reconnecter avec Google.')) return;
-      appel('deconnecterPartout', []).then(function () { ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonPhotoAuto', null); ecrire('maisonVerrou', null); location.reload(); })
+      appel('deconnecterPartout', []).then(function () { ecrire(K_JETON, null); ecrire(K_DONNEES, null); ecrire('maisonPhotoAuto', null); ecrire('maisonPhotoFond', null); ecrire('maisonVerrou', null); location.reload(); })
         .catch(function (e) { message(e.message); });
     };
   }
@@ -1583,6 +1587,24 @@
   // Photo du véhicule : rangée dans le Drive privé (documents, énergie « auto », type « photo »),
   // chargée une fois puis gardée sur le téléphone.
   var photoEnCours = false, photoMemo = null, photoEchec = 0;
+  // Photo de fond de l'onglet Dépenses (gardée dans le Drive privé, jamais sur GitHub).
+  var fondMemo = null, fondEnCours = false, fondEchec = 0;
+  function photoFond() {
+    var d = (D.documents || []).filter(function (x) { return x.energie === 'fond' && x.type === 'photo'; }).pop();
+    if (!d) return '';
+    if (fondMemo && fondMemo.id === d.id) return fondMemo.src;
+    var c = null; try { c = JSON.parse(lire('maisonPhotoFond') || 'null'); } catch (e) { c = null; }
+    if (c && c.id === d.id && c.src) { fondMemo = c; return c.src; }
+    if (!fondEnCours && fondEchec < 2) {
+      fondEnCours = true;
+      appel('documentLire', [d.id]).then(function (r) {
+        fondMemo = { id: d.id, src: 'data:' + (r.type || 'image/webp') + ';base64,' + r.b64 };
+        try { localStorage.setItem('maisonPhotoFond', JSON.stringify(fondMemo)); } catch (e) {}
+        fondEnCours = false; if (vue === 'Depenses') dessiner();
+      }).catch(function () { fondEnCours = false; fondEchec++; });
+    }
+    return '';
+  }
   function photoVehicule() {
     var d = (D.documents || []).filter(function (x) { return x.energie === 'auto' && x.type === 'photo'; }).pop();
     if (!d) return '';
