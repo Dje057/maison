@@ -1,0 +1,27 @@
+# Relance automatique de la mise en ligne de l'appli (GitHub Pages)
+# Quand GitHub refuse une mise en ligne à cause d'une panne de son côté
+# (« Deployment failed, try again later »), on la relance toute seule,
+# jusqu'à 3 essais, en attendant un peu entre chaque.
+name: Relance mise en ligne
+
+on:
+  workflow_run:
+    workflows: ["pages build and deployment"]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  relance:
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    steps:
+      - name: Attendre que GitHub se remette, puis relancer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          echo "Mise en ligne n° ${{ github.event.workflow_run.id }} en échec (essai ${{ github.event.workflow_run.run_attempt }}) : relance dans 2 minutes."
+          sleep 120
+          gh run rerun ${{ github.event.workflow_run.id }}
