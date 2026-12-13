@@ -50,6 +50,12 @@
   details.menu .chev { font-size:26px; color:var(--doux,#64748b); transition:transform .2s; line-height:1; }
   details.menu[open] .chev { transform:rotate(90deg); }
   details.menu[open] > .liste { margin-top:10px; }
+  details.acc > summary { list-style:none; display:flex; align-items:center; justify-content:space-between; cursor:pointer; }
+  details.acc > summary::-webkit-details-marker { display:none; }
+  details.acc .chev { font-size:28px; color:#fff; line-height:1; transition:transform .2s; margin-top:8px; }
+  details.acc[open] .chev { transform:rotate(90deg); }
+  details.acc:not([open]) { padding-bottom:4px !important; }
+  .nbAcc { display:inline-block; min-width:24px; padding:1px 8px; border-radius:99px; background:#ff8a3d; color:#fff; font-size:13px; font-weight:800; text-align:center; vertical-align:3px; margin-left:6px; text-shadow:none; }
   details.menu.mois { margin-top:12px; } details.menu.mois > summary { padding:12px 16px; }
   details.menu.mois > summary h2 { font-size:17px; flex:1; } details.menu.mois .totalMois { font-weight:800; margin-right:10px; font-variant-numeric:tabular-nums; }
   .page { max-width:560px; margin:0 auto; padding:calc(14px + env(safe-area-inset-top)) 16px 20px; }
@@ -487,7 +493,7 @@
   function menu(cle, titre, contenu) {
     return '<details class="menu" data-menu="' + cle + '"' + (menusOuverts[cle] ? ' open' : '') + '><summary><h2>' + titre + '</h2><span class="chev">›</span></summary>' + contenu + '</details>';
   }
-  document.addEventListener('toggle', function (ev) { var d = ev.target; if (d && d.matches && d.matches('details.menu')) menusOuverts[d.getAttribute('data-menu')] = d.open; }, true);
+  document.addEventListener('toggle', function (ev) { var d = ev.target; if (d && d.matches && d.matches('details[data-menu]')) menusOuverts[d.getAttribute('data-menu')] = d.open; }, true);
   function formSiri() {
     var etape = function (n, t) { return '<div style="display:flex;gap:10px;margin:9px 0"><b style="min-width:22px;height:22px;border-radius:11px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px">' + n + '</b><div style="flex:1">' + t + '</div></div>'; };
     ouvrir('<h3>🎙️ Raccourci Siri</h3><div id="siriEtat"><div class="roue"></div></div>');
@@ -1026,9 +1032,11 @@
       (!lire('maisonVerrou') && window.PublicKeyCredential ? '<div class="carte" id="rappelFaceId" style="margin-top:14px;display:flex;gap:12px;align-items:center;cursor:pointer;border:2px solid #16a34a"><div style="font-size:28px">🔒</div><div style="flex:1"><b>Protège l\'appli avec Face ID</b><div class="petit">Sans ton visage (ou le code de l\'iPhone), personne ne peut l\'ouvrir. Toucher pour activer.</div></div></div>' : '') +
       (notifPossible() && !notifActives() && !lire('maisonNotifNon') ? '<div class="carte" id="rappelNotif" style="margin-top:14px;display:flex;gap:12px;align-items:center;cursor:pointer;border:2px solid #7c3aed"><div style="font-size:28px">🔔</div><div style="flex:1"><b>Activer les notifications</b><div class="petit">Échéances, Vito, fin de mois et alerte si un autre appareil se connecte. Toucher pour activer.</div></div></div>' : '') +
       '<div class="bloc b-voiture"><h2>Voiture <span class="lien" data-aller="Auto">Carnet auto ›</span></h2>' + carteAuto() + '</div>' +
-      '<div class="bloc b-echeances"><h2>Prochaines échéances <span class="lien" data-aller="Echeances">Tout voir ›</span></h2>' +
+      // Prochaines échéances en menu déroulant (fermé par défaut)
+      '<details class="bloc b-echeances acc" data-menu="accEch"' + (menusOuverts.accEch ? ' open' : '') + '><summary><h2>Prochaines échéances' + (prochaines.length ? ' <span class="nbAcc">' + prochaines.length + '</span>' : '') + '</h2><span class="chev">›</span></summary>' +
       (prochaines.length ? '<div class="liste">' + prochaines.map(function (x) { return x.html; }).join('') + '</div>' : '<div class="vide">Rien de prévu dans les 2 mois.</div>') +
-      '</div>' +
+      '<div style="text-align:right;margin-top:10px"><span class="lien" data-aller="Echeances" style="font-weight:700;color:#9ff6ff;cursor:pointer">Tout voir ›</span></div>' +
+      '</details>' +
       '<div class="bloc b-mois"><h2>Ce mois-ci</h2><div class="hero" data-aller="Depenses" style="cursor:pointer"><div class="petit">Dépenses de ' + MOIS_LONGS[new Date().getMonth()] + '</div>' +
       '<div class="grand">' + euros(total) + '</div>' +
       '<div class="stats">' +
