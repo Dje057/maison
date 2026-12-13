@@ -414,6 +414,8 @@ function lireTable_(nom) {
       cols.forEach((c, j) => {
         const v = l[j];
         // Une case que Google a transformée en vraie date est remise au format 2026-12-15.
+        // Un montant comme 29.4 peut être pris par Google pour le 29 avril : on retrouve 29.4.
+        if (v instanceof Date && NUMERIQUES[c]) { o[c] = Number(Utilities.formatDate(v, 'Europe/Paris', 'd') + '.' + Utilities.formatDate(v, 'Europe/Paris', 'M')); return; }
         if (v instanceof Date) { o[c] = Utilities.formatDate(v, 'Europe/Paris', 'yyyy-MM-dd'); return; }
         o[c] = NUMERIQUES[c] ? (v === '' || v === null ? null : Number(String(v).replace(',', '.'))) : String(v == null ? '' : v);
       });
@@ -428,14 +430,14 @@ function ligne_(nom, o) { return TABLES[nom].map(c => valeurCellule_(c, o[c])); 
 function ajouterLignes_(nom, lignes) {
   if (!lignes.length) return;
   const f = onglet_(nom);
-  f.getRange(f.getLastRow() + 1, 1, lignes.length, TABLES[nom].length).setValues(lignes);
+  f.getRange(f.getLastRow() + 1, 1, lignes.length, TABLES[nom].length).setNumberFormat('@').setValues(lignes);
   oublierTable_(nom);
 }
 // Réécrit toute la table (utilisé pour supprimer plusieurs lignes d'un coup).
 function reecrireTable_(nom, objets) {
   const f = onglet_(nom), cols = TABLES[nom], n = f.getLastRow() - 1;
   if (n > 0) f.getRange(2, 1, n, cols.length).clearContent();
-  if (objets.length) f.getRange(2, 1, objets.length, cols.length).setValues(objets.map(o => ligne_(nom, o)));
+  if (objets.length) f.getRange(2, 1, objets.length, cols.length).setNumberFormat('@').setValues(objets.map(o => ligne_(nom, o)));
   oublierTable_(nom);
 }
 function valeurCellule_(col, v) {
@@ -703,11 +705,11 @@ function enregistrer(table, obj) {
       if (i < 0) throw new Error('Élément introuvable, rechargez l\'appli.');
       const ancien = f.getRange(i + 2, 1, 1, cols.length).getValues()[0];
       // Une colonne absente de la demande garde sa valeur (ex. le fichier Drive d'un document).
-      f.getRange(i + 2, 1, 1, cols.length).setValues([cols.map((c, j) => c === 'id' || c === 'cree' || o[c] === undefined ? String(ancien[j]) : valeurCellule_(c, o[c]))]);
+      f.getRange(i + 2, 1, 1, cols.length).setNumberFormat('@').setValues([cols.map((c, j) => c === 'id' || c === 'cree' || o[c] === undefined ? String(ancien[j]) : valeurCellule_(c, o[c]))]);
     } else {
       o.id = nouvelId_();
       o.cree = new Date().toISOString();
-      f.appendRow(ligne_(table, o));
+      f.getRange(f.getLastRow() + 1, 1, 1, cols.length).setNumberFormat('@').setValues([ligne_(table, o)]);
     }
     oublierTable_(table);
   });
@@ -849,7 +851,7 @@ function notePlein(montant, litres, km, prixLitre) {
     }
     const o = { id: nouvelId_(), date: jour, categorie: 'carburant', libelle: 'Plein ' + nomVeh + ' · ' + txt(l) + ' L', montant: m,
       note: 'Noté avec Siri · ' + txt(prix.toFixed(3)) + ' €/L' + (k > 0 ? ' · ' + k + ' km' : ''), cree: new Date().toISOString() };
-    onglet_('depenses').appendRow(ligne_('depenses', o));
+    ajouterLignes_('depenses', [ligne_('depenses', o)]);
     oublierTable_('depenses');
   });
   return 'Plein noté : ' + txt(m.toFixed(2)) + ' € pour ' + txt(l) + ' L (' + txt(prix.toFixed(3)) + ' €/L)' + (k > 0 ? ', ' + k + ' km' : '') + '.';
