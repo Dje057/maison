@@ -102,8 +102,12 @@ function fauxGoogle(donnees, options) {
         const hm = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
         if (fmt === 'H') return String(Number(hm.slice(0, 2)));
         if (fmt === 'HH:mm') return hm;
+        const pz = tz === 'UTC' ? new Intl.DateTimeFormat('fr-CA', { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d) : p;
+        if (fmt === 'd') return String(Number(pz.slice(8, 10)));
+        if (fmt === 'M') return String(Number(pz.slice(5, 7)));
+        if (fmt === 'MM-dd') return pz.slice(5);
         if (fmt !== 'yyyy-MM-dd') throw new Error('format non géré');
-        return p;
+        return pz;
       },
       base64Encode(b) { return octetsVersB64(b); },
       base64Decode(s) { return Array.from(Buffer.from(String(s), 'base64')).map(x => x > 127 ? x - 256 : x); },
@@ -133,7 +137,7 @@ function fauxGoogle(donnees, options) {
   vm.createContext(ctx);
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.js'), 'utf8');
   vm.runInContext(code + '\n;const SECRET_JETON = "' + 'x'.repeat(40) + '";' + (options.serveur === false ? '' : 'const PROJET_SERVEUR = true;') +
-    '\nthis.__api = { toutLire, enregistrer, supprimer, majReglages, marquerFait, enregistrerRecurrente, supprimerRecurrente, ajouterDocuments, supprimerDocument, documentLire, enregistrerAuto, supprimerAuto, doPost, doGet, creerJeton_, verifierJeton_ };', ctx);
+    '\nthis.__api = { toutLire, enregistrer, supprimer, majReglages, marquerFait, enregistrerRecurrente, supprimerRecurrente, ajouterDocuments, supprimerDocument, documentLire, enregistrerAuto, supprimerAuto, doPost, doGet, creerJeton_, verifierJeton_, caseLue_, valeurCellule_ };', ctx);
   // Chaque appel du vrai serveur est une nouvelle exécution : on vide les caches entre deux appels.
   const api = {};
   Object.keys(ctx.__api).forEach(k => { api[k] = function () { vm.runInContext('CACHE_.ss=null;CACHE_.onglets=null;CACHE_.tables=null;CACHE_.feuilles=null;PROPS_.v=null;', ctx); return ctx.__api[k].apply(null, arguments); }; });

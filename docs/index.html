@@ -385,7 +385,13 @@
   function categorie(id) { return trouver(CATEGORIES, id) || CATEGORIES[CATEGORIES.length - 1]; }
   function catRecette(id) { return trouver(CAT_RECETTES, id) || CAT_RECETTES[CAT_RECETTES.length - 1]; }
   function energie(id) { return trouver(ENERGIES, id) || ENERGIES[0]; }
-  function num(v) { var n = Number(String(v == null ? '' : v).replace(',', '.').replace(/\s/g, '')); return isFinite(n) ? n : 0; }
+  // Lit un montant tapé à la française : « 1 234,56 », « 29,4 € », « 1.234,56 », « −53,43 ».
+  function num(v) {
+    if (typeof v === 'number') return isFinite(v) ? v : 0;
+    var t = String(v == null ? '' : v).replace(/[\s\u00a0\u202f€]/g, '').replace(/[−–]/g, '-');
+    if (t.indexOf(',') >= 0 && t.indexOf('.') >= 0) t = t.replace(/\./g, '');
+    var n = Number(t.replace(',', '.')); return isFinite(n) ? n : 0;
+  }
   // Gaz : le compteur compte en m³, la facture en kWh (environ 11 kWh par m³, réglable).
   function coef(e) { if (!e.coef) return 1; var c = num(D.reglages[e.coef] || '11.1'); return c > 0 ? c : 11.1; }
   function uniteIndex(e) { return e.uniteIndex || e.unite; }
@@ -984,12 +990,12 @@
       fermer();
     }
     el('sdOk').onclick = function () {
-      var b = el('sdBanque') ? el('sdBanque').value.replace(/\s/g, '').replace('−', '-').replace(',', '.') : '';
+      var b = el('sdBanque') ? el('sdBanque').value.replace(/[\s\u00a0\u202f€]/g, '').replace(/[−–]/g, '-').replace(',', '.') : '';
       if (b !== '') {
         if (!/^-?\d+(\.\d{1,2})?$/.test(b)) { message('Écrivez un montant, ex. -53,43'); return; }
         sauver(Math.round((Number(b) - mouvementsAuj) * 100) / 100); return;
       }
-      var t = el('sdVal').value.replace(/\s/g, '').replace('−', '-').replace(',', '.');
+      var t = el('sdVal').value.replace(/[\s\u00a0\u202f€]/g, '').replace(/[−–]/g, '-').replace(',', '.');
       if (!/^-?\d+(\.\d{1,2})?$/.test(t)) { message('Écrivez un montant, ex. -250 ou 1200,50'); return; }
       sauver(Number(t));
     };
@@ -1771,7 +1777,12 @@
   function fermer() { el('fenetre').hidden = true; document.body.style.overflow = ''; }
   el('fenetre').addEventListener('click', function (ev) { if (ev.target === el('fenetre') && !enAttente) fermer(); });
   function val(id) { var x = el(id); return x ? x.value.trim() : ''; }
-  function nombreSaisi(id) { var v = val(id).replace(/\s/g, '').replace(',', '.'); return v === '' ? null : Number(v); }
+  function nombreSaisi(id) {
+    var t = val(id).replace(/[\s\u00a0\u202f€]/g, '').replace(/[−–]/g, '-');
+    if (t === '') return null;
+    if (t.indexOf(',') >= 0 && t.indexOf('.') >= 0) t = t.replace(/\./g, '');
+    return Number(t.replace(',', '.'));
+  }
   function texteNombre(n) { return n != null && n !== '' ? h(String(n).replace('.', ',')) : ''; }
 
   function formPlus() {

@@ -415,15 +415,42 @@ function lireTable_(nom) {
         const v = l[j];
         // Une case que Google a transformée en vraie date est remise au format 2026-12-15.
         // Un montant comme 29.4 peut être pris par Google pour le 29 avril : on retrouve 29.4.
-        if (v instanceof Date && NUMERIQUES[c]) { o[c] = Number(Utilities.formatDate(v, 'Europe/Paris', 'd') + '.' + Utilities.formatDate(v, 'Europe/Paris', 'M')); return; }
-        if (v instanceof Date) { o[c] = Utilities.formatDate(v, 'Europe/Paris', 'yyyy-MM-dd'); return; }
-        o[c] = NUMERIQUES[c] ? (v === '' || v === null ? null : Number(String(v).replace(',', '.'))) : String(v == null ? '' : v);
+        o[c] = caseLue_(nom, c, v, o);
       });
       return o;
     }).filter(o => o[cols[0]]);
   }
   CACHE_.tables[nom] = res;
   return res;
+}
+// ---------- Lecture sûre d'une case du tableur ----------
+// Google Sheets transforme parfois tout seul ce qu'on écrit : 29.4 devient le 29 avril, 09-11 devient le 11 septembre,
+// une date peut devenir un nombre de jours (46370). On remet toujours la valeur telle que l'appli l'attend.
+const COLONNES_DATE = { date: true, debut: true, fin: true, jusqua: true };
+const REGLAGES_DATES = /^(debutAnnee|creditDebut|creditAutoDebut|creditCapitalDate|creditAutoCapitalDate)/;
+function nombreTexte_(v) {
+  if (v === null || v === undefined) return NaN;
+  if (typeof v === 'number') return v;
+  let t = String(v).replace(/[\s\u00a0\u202f€]/g, '').replace(/[−–]/g, '-');
+  if (t === '') return NaN;
+  if (t.indexOf(',') >= 0 && t.indexOf('.') >= 0) t = t.replace(/\./g, '');   // 1.234,56
+  return Number(t.replace(',', '.'));
+}
+function dateEnNombre_(d) { return Number(Utilities.formatDate(d, 'Europe/Paris', 'd') + '.' + Utilities.formatDate(d, 'Europe/Paris', 'M')); }
+function serieEnDate_(n) { return Utilities.formatDate(new Date(Math.round((n - 25569) * 86400000)), 'UTC', 'yyyy-MM-dd'); }
+function caseLue_(nom, c, v, o) {
+  if (NUMERIQUES[c]) {
+    if (v instanceof Date) return dateEnNombre_(v);
+    if (v === '' || v === null || v === undefined) return null;
+    const n = nombreTexte_(v); return isFinite(n) ? n : null;
+  }
+  if (v instanceof Date) {
+    if (nom === 'reglages' && c === 'valeur' && o && !REGLAGES_DATES.test(o.cle)) return String(dateEnNombre_(v));
+    if (nom === 'reglages' && c === 'valeur' && o && /^debutAnnee/.test(o.cle)) return Utilities.formatDate(v, 'Europe/Paris', 'MM-dd');
+    return Utilities.formatDate(v, 'Europe/Paris', 'yyyy-MM-dd');
+  }
+  if (typeof v === 'number' && COLONNES_DATE[c] && v > 20000 && v < 80000) return serieEnDate_(v);
+  return String(v == null ? '' : v);
 }
 function oublierTable_(nom) { if (CACHE_.tables) delete CACHE_.tables[nom]; }
 function ligne_(nom, o) { return TABLES[nom].map(c => valeurCellule_(c, o[c])); }
@@ -442,7 +469,7 @@ function reecrireTable_(nom, objets) {
 }
 function valeurCellule_(col, v) {
   if (v === null || v === undefined) return '';
-  if (NUMERIQUES[col]) { const n = Number(String(v).replace(',', '.')); return isFinite(n) && String(v) !== '' ? String(n) : ''; }
+  if (NUMERIQUES[col]) { const n = nombreTexte_(v); return isFinite(n) ? String(n) : ''; }
   return String(v).slice(0, col === 'json' ? 5000 : 500);
 }
 function reglages_() {
@@ -705,7 +732,7 @@ function enregistrer(table, obj) {
       if (i < 0) throw new Error('Élément introuvable, rechargez l\'appli.');
       const ancien = f.getRange(i + 2, 1, 1, cols.length).getValues()[0];
       // Une colonne absente de la demande garde sa valeur (ex. le fichier Drive d'un document).
-      f.getRange(i + 2, 1, 1, cols.length).setNumberFormat('@').setValues([cols.map((c, j) => c === 'id' || c === 'cree' || o[c] === undefined ? String(ancien[j]) : valeurCellule_(c, o[c]))]);
+      f.getRange(i + 2, 1, 1, cols.length).setNumberFormat('@').setValues([cols.map((c, j) => c === 'id' || c === 'cree' || o[c] === undefined ? String(caseLue_(table, c, ancien[j]) == null ? '' : caseLue_(table, c, ancien[j])) : valeurCellule_(c, o[c]))]);
     } else {
       o.id = nouvelId_();
       o.cree = new Date().toISOString();

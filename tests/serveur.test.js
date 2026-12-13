@@ -335,4 +335,22 @@ test('raccourci Siri : plein noté seulement avec la clé en cours, et la clé n
   assert.ok(/désactivé/.test(post(cle2, 'notePlein', [50, 25, 0])));
 });
 
+test('cases transformées par Google Sheets : montants, dates et réglages retrouvés', () => {
+  const g = fauxGoogle(copie(), { proprietes: PROPS_REELLES });
+  const L = g.api.caseLue_, D = (a, m, j) => require('vm').runInContext('new Date(' + a + ',' + m + ',' + j + ')', g.ctx);
+  assert.strictEqual(L('depenses', 'montant', D(2026, 3, 29)), 29.4, '29.4 pris pour le 29 avril');
+  assert.strictEqual(L('depenses', 'montant', '24,49 €'), 24.49);
+  assert.strictEqual(L('depenses', 'montant', '1 234,56'), 1234.56);
+  assert.strictEqual(L('depenses', 'montant', '1.234,56'), 1234.56);
+  assert.strictEqual(L('depenses', 'montant', '−53,43'), -53.43);
+  assert.strictEqual(L('depenses', 'montant', 'abc'), null);
+  assert.strictEqual(L('depenses', 'date', D(2026, 11, 15)), '2026-12-15');
+  assert.strictEqual(L('depenses', 'date', 46371), '2026-12-15', 'date devenue un nombre de jours');
+  assert.strictEqual(L('reglages', 'valeur', D(2026, 0, 11), { cle: 'coefGaz' }), '11.1');
+  assert.strictEqual(L('reglages', 'valeur', D(2026, 8, 11), { cle: 'debutAnneeElec' }), '09-11');
+  assert.strictEqual(L('reglages', 'valeur', D(2017, 2, 10), { cle: 'creditDebut' }), '2017-03-10');
+  assert.strictEqual(g.api.valeurCellule_('montant', '24,49 €'), '24.49');
+  assert.strictEqual(g.api.valeurCellule_('montant', '1 234,5'), '1234.5');
+});
+
 console.log('\n' + n + ' tests réussis.');
