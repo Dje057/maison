@@ -3,8 +3,9 @@ const SERVEUR = 'https://script.google.com/macros/s/' + process.env.DEPLOIEMENT_
 async function essai(nom, url, opts) {
   try {
     const r = await fetch(url, opts || {});
-    const t = (await r.text()).replace(/\s+/g, ' ');
-    console.log(nom + ' → HTTP ' + r.status + ' · ' + (r.headers.get('content-type') || '') + ' · ' + t.slice(0, 140));
+    const brut = await r.text();
+    const t = brut.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    console.log(nom + ' → HTTP ' + r.status + ' · ' + (r.headers.get('content-type') || '') + ' · ' + t.slice(0, 300));
   } catch (e) { console.log(nom + ' → erreur ' + e.message); }
 }
 (async () => {
