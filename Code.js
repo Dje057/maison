@@ -91,6 +91,14 @@ function doGet(e) {
     }
     return ContentService.createTextOutput(texte).setMimeType(ContentService.MimeType.TEXT);
   }
+  // Automatisation Apple Pay : …/exec?achat=<clé>&m=<montant>&c=<commerçant> → dépense notée, réponse en texte.
+  if (prm.achat) {
+    let texte;
+    const email = verifierJeton_(prm.achat);
+    if (!email || JETON_EN_COURS_.num.indexOf(RACCOURCI_) !== 0 || JETON_EN_COURS_.num !== raccourciActuel_()) texte = 'Raccourci désactivé : recrée la clé dans l\'appli Maison, Réglages, Raccourci Siri.';
+    else { try { texte = noteAchat(prm.m, prm.c); } catch (er) { texte = 'Paiement non noté. ' + String((er && er.message) || er); } }
+    return ContentService.createTextOutput(texte).setMimeType(ContentService.MimeType.TEXT);
+  }
   if (typeof PROJET_SERVEUR !== 'undefined') return texteHtml_('Accès refusé.');
   const email = emailGoogle_();
   if (AUTORISES.indexOf(email) < 0) {
@@ -855,6 +863,35 @@ function lirePhrasePlein_(phrase) {
   ['m', 'l', 'km'].forEach(k => { if (o[k] == null && libres.length) o[k] = libres.shift(); });
   if (o.m == null || o.l == null) throw new Error('Je n\'ai pas compris. Dis par exemple : 100 euros 50 litres.');
   return o;
+}
+// Catégorie devinée d'après le nom du commerçant (Apple Pay).
+const CATEGORIES_COMMERCANT_ = [
+  ['courses', /carrefour|leclerc|lidl|aldi|auchan|intermarch|super ?u\b|hyper ?u\b|syst[eè]me ?u|casino|monoprix|franprix|cora\b|match\b|netto|leader ?price|grand ?frais|picard|biocoop|norma\b/],
+  ['carburant', /total|esso|shell|\bbp\b|avia\b|dyneff|\bstation|carbur|essence|gazole/],
+  ['repas', /mc ?do|burger|kfc|quick\b|restau|resto\b|pizz|sushi|kebab|boulang|caf[eé]\b|starbucks|subway|domino|brasserie|bistro|uber ?eats|deliveroo/],
+  ['abonnement', /netflix|disney|spotify|deezer|canal|amazon prime|apple\.com|icloud|youtube/]
+];
+function categorieCommercant_(nom) {
+  const t = String(nom || '').toLowerCase();
+  for (let i = 0; i < CATEGORIES_COMMERCANT_.length; i++) if (CATEGORIES_COMMERCANT_[i][1].test(t)) return CATEGORIES_COMMERCANT_[i][0];
+  return 'autre';
+}
+const NOMS_CATEGORIES_ = { courses: 'Courses', carburant: 'Carburant', repas: 'Repas', abonnement: 'Abonnements', autre: 'Autres' };
+function noteAchat(montant, commercant) {
+  const m = Math.round(nombreTexte_(montant) * 100) / 100;
+  if (!(m > 0 && m < 10000)) throw new Error('Montant non compris : ' + montant);
+  const nom = String(commercant || '').trim().slice(0, 80) || 'Paiement Apple Pay';
+  // Même paiement reçu deux fois en 2 minutes (double déclenchement) : on ne le note qu'une fois.
+  const cache = CacheService.getScriptCache(), cle = 'achat_' + Utilities.base64EncodeWebSafe(nom + '|' + m).slice(0, 200);
+  if (cache.get(cle)) return 'Déjà noté : ' + String(m.toFixed(2)).replace('.', ',') + ' € · ' + nom + '.';
+  const cat = categorieCommercant_(nom);
+  viderCache_();
+  verrou_(() => {
+    const o = { id: nouvelId_(), date: aujourdhui_(), categorie: cat, libelle: nom, montant: m, note: 'Apple Pay', cree: new Date().toISOString() };
+    ajouterLignes_('depenses', [ligne_('depenses', o)]);
+  });
+  cache.put(cle, '1', 120);
+  return 'Dépense notée : ' + String(m.toFixed(2)).replace('.', ',') + ' € · ' + nom + ' (' + NOMS_CATEGORIES_[cat] + ').';
 }
 function notePlein(montant, litres, km, prixLitre) {
   const m = Math.round(nombre_(montant) * 100) / 100, l = Math.round(nombre_(litres) * 100) / 100, k = Math.round(nombre_(km)), pl = Math.round(nombre_(prixLitre) * 1000) / 1000;

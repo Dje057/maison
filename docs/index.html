@@ -174,7 +174,7 @@
 
   /* Fenêtre du bas (formulaires) */
   .voile { position:fixed; inset:0; background:rgba(17,24,39,.38); z-index:40; display:flex; align-items:flex-end; justify-content:center; }
-  .feuille { width:100%; max-width:560px; background:var(--fond); border-radius:26px 26px 0 0; padding:10px 16px calc(22px + env(safe-area-inset-bottom));
+  .feuille { width:100%; max-width:560px; background:#f3f0fa; border-radius:26px 26px 0 0; padding:10px 16px calc(22px + env(safe-area-inset-bottom));
     max-height:92vh; overflow-y:auto; animation:monte .22s ease-out; }
   @keyframes monte { from { transform:translateY(40px); opacity:.4; } }
   .poignee { width:40px; height:5px; border-radius:3px; background:#cfd3db; margin:4px auto 12px; }
@@ -502,7 +502,7 @@
   document.addEventListener('toggle', function (ev) { var d = ev.target; if (d && d.matches && d.matches('details[data-menu]')) menusOuverts[d.getAttribute('data-menu')] = d.open; }, true);
   function formSiri() {
     var etape = function (n, t) { return '<div style="display:flex;gap:10px;margin:9px 0"><b style="min-width:22px;height:22px;border-radius:11px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px">' + n + '</b><div style="flex:1">' + t + '</div></div>'; };
-    ouvrir('<h3>🎙️ Raccourci Siri</h3><div id="siriEtat"><div class="roue"></div></div>');
+    ouvrir('<h3>🎙️ Raccourcis Siri et Apple Pay</h3><div id="siriEtat"><div class="roue"></div></div>');
     function afficher(o, cle) {
       if (!el('siriEtat')) return;
       el('siriEtat').innerHTML =
@@ -515,25 +515,40 @@
           etape(3, '<b>Encoder l\'URL</b> · il prend tout seul <b>Saisie fournie</b>.') +
           etape(4, '<b>Obtenir le contenu de l\'URL</b> · touche le champ URL, <b>colle le lien</b>, puis juste après touche <b>URL encodée</b> au-dessus du clavier.') +
           etape(5, '<b>Énoncer le texte</b> · il prend <b>Contenu de l\'URL</b> : Siri te lit « Plein noté… ».') +
-          '<p class="petit" style="margin:8px 0 0">Nomme le raccourci « Plein d\'essence » : c\'est la phrase à dire à Siri.</p></div>'
+          '<p class="petit" style="margin:8px 0 0">Nomme le raccourci « Plein d\'essence » : c\'est la phrase à dire à Siri.</p></div>' +
+          // Automatisation Apple Pay (même clé)
+          '<h3 style="margin:22px 0 8px">💳 Paiements Apple Pay</h3><p class="info">Chaque paiement Apple Pay est noté tout seul dans Dépenses, avec une catégorie devinée d\'après le commerçant.</p>' +
+          '<div class="champ"><label>Lien Apple Pay</label><textarea id="apCle" readonly style="font-size:11px;height:74px">' + h(SERVEUR + '?achat=' + encodeURIComponent(cle) + '&m=') + '</textarea></div>' +
+          '<div class="actions" style="margin-bottom:10px"><button type="button" class="btn principal" id="apCopier">📋 Copier le lien Apple Pay</button></div>' +
+          '<div class="carte" style="font-size:14px"><b>Dans Raccourcis</b> : onglet <b>Automatisation</b>, puis <b>+</b> :' +
+          etape(1, 'Choisis <b>Transaction</b>, coche ta ou tes cartes, puis <b>Exécuter après confirmation</b> (ou <b>Exécuter immédiatement</b> si tu ne veux rien valider), puis <b>Suivant</b> → <b>Nouveau raccourci vide</b>.') +
+          etape(2, '<b>Encoder l\'URL</b> · touche « URL » et choisis <b>Entrée du raccourci</b>, puis touche-la et choisis <b>Commerçant</b>.') +
+          etape(3, '<b>Obtenir le contenu de l\'URL</b> · dans l\'URL : <b>colle le lien Apple Pay</b>, puis ajoute <b>Entrée du raccourci → Montant</b>, puis tape <b>&c=</b>, puis <b>URL encodée</b>.') +
+          etape(4, '<b>Afficher la notification</b> · <b>Contenu de l\'URL</b> (tu vois « Dépense notée… »).') +
+          '</div>'
           : '<div class="actions"><button type="button" class="btn principal" id="siriCreer">' + (o.actif ? '🔄 Recréer la clé' : '🔑 Créer la clé du raccourci') + '</button></div>' +
             (o.actif ? '<p class="petit" style="margin:10px 4px">Un raccourci est actif. Recréer une clé désactive l\'ancienne.</p>' : '')) +
         (o.actif ? '<div class="actions" style="margin-top:12px"><button type="button" class="btn danger" id="siriStop">⛔ Désactiver le raccourci</button></div>' : '');
       if (el('siriCreer')) el('siriCreer').onclick = function () {
         el('siriCreer').disabled = true;
-        appel('cleRaccourci', []).then(function (x) { afficher(x, x.cle); try { navigator.clipboard.writeText(SERVEUR + '?plein=' + encodeURIComponent(x.cle) + '&texte='); } catch (e) {} })
+        appel('cleRaccourci', []).then(function (x) { ecrire('maisonCleRaccourci', x.cle); afficher(x, x.cle); try { navigator.clipboard.writeText(SERVEUR + '?plein=' + encodeURIComponent(x.cle) + '&texte='); } catch (e) {} })
           .catch(function (e) { message(e.message || 'Erreur'); afficher(o); });
       };
       if (el('siriCopier')) el('siriCopier').onclick = function () {
         var t = el('siriCle'); t.focus(); t.select(); t.setSelectionRange(0, 99999);
         (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function () { message('Lien copié'); }, function () { try { document.execCommand('copy'); message('Lien copié'); } catch (e) { message('Sélectionne la clé puis Copier'); } });
       };
+      if (el('apCopier')) el('apCopier').onclick = function () {
+        var t = el('apCle'); t.focus(); t.select(); t.setSelectionRange(0, 99999);
+        (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function () { message('Lien Apple Pay copié'); }, function () { try { document.execCommand('copy'); message('Lien Apple Pay copié'); } catch (e) { message('Sélectionne le lien puis Copier'); } });
+      };
       if (el('siriStop')) el('siriStop').onclick = function () {
         if (!confirm('Désactiver le raccourci Siri ? Il ne pourra plus rien noter.')) return;
-        appel('arreterRaccourci', []).then(function (x) { message('Raccourci désactivé'); afficher(x); });
+        appel('arreterRaccourci', []).then(function (x) { ecrire('maisonCleRaccourci', null); message('Raccourci désactivé'); afficher(x); });
       };
     }
-    appel('etatRaccourci', []).then(function (o) { afficher(o); }).catch(function (e) { message(e.message || 'Hors connexion'); fermer(); });
+    // La clé reste sur ce téléphone pour pouvoir recopier les liens sans la recréer.
+    appel('etatRaccourci', []).then(function (o) { afficher(o, o.actif ? lire('maisonCleRaccourci') || '' : ''); }).catch(function (e) { message(e.message || 'Hors connexion'); fermer(); });
   }
   function formAppareils() {
     ouvrir('<h3>Appareils connectés</h3><div id="listeAppareils"><div class="roue"></div></div>');
@@ -1457,7 +1472,7 @@
       '<details class="menu" data-menu="securite"' + (menusOuverts.securite ? ' open' : '') + '><summary><h2>🛡️ Sécurité</h2><span class="chev">›</span></summary><div class="liste">' +
       '<div class="ligne" id="btnFaceId"><div class="ico" style="background:#16a34a22">🔒</div><div class="milieu"><div class="titre">Verrouillage Face ID</div><div class="detail">' + (lire('maisonVerrou') ? 'Activé sur cet appareil · toucher pour désactiver' : 'Désactivé · toucher pour activer') + '</div></div></div>' +
       '<div class="ligne" id="btnNotif"><div class="ico" style="background:#7c3aed22">🔔</div><div class="milieu"><div class="titre">Notifications</div><div class="detail">' + (notifActives() ? 'Activées sur cet appareil · toucher pour désactiver' : 'Désactivées · toucher pour activer') + '</div></div></div>' +
-      '<div class="ligne" id="btnSiri"><div class="ico" style="background:#47556922">🎙️</div><div class="milieu"><div class="titre">Raccourci Siri · plein d\'essence</div><div class="detail">« Dis Siri, plein d\'essence » : noter un plein en parlant</div></div></div>' +
+      '<div class="ligne" id="btnSiri"><div class="ico" style="background:#47556922">🎙️</div><div class="milieu"><div class="titre">Raccourcis Siri et Apple Pay</div><div class="detail">Noter un plein en parlant, et chaque paiement Apple Pay tout seul</div></div></div>' +
       '<div class="ligne" id="btnAppareils"><div class="ico" style="background:#0e749022">📱</div><div class="milieu"><div class="titre">Appareils connectés</div><div class="detail">Voir qui a ouvert l\'appli</div></div></div>' +
       '<div class="ligne" id="btnPartout"><div class="ico" style="background:#e11d4822">⛔</div><div class="milieu"><div class="titre">Déconnecter tous les appareils</div><div class="detail">En cas de doute ou de téléphone perdu</div></div></div></div></details>' +
       '<p class="synchro">Maison · données dans le Google Drive de djephx57</p>';

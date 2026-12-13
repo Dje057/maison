@@ -353,4 +353,23 @@ test('cases transformées par Google Sheets : montants, dates et réglages retro
   assert.strictEqual(g.api.valeurCellule_('montant', '1 234,5'), '1234.5');
 });
 
+test('Apple Pay : paiement noté avec la clé du raccourci, catégorie devinée, pas de doublon', () => {
+  const g = fauxGoogle(copie(), { proprietes: PROPS_REELLES });
+  g.api.toutLire();
+  const appli = g.api.creerJeton_('djephx57@gmail.com');
+  const post = (jeton, fn, args) => g.api.doPost({ postData: { contents: JSON.stringify({ jeton, fn, args }) } }).texte;
+  const cle = JSON.parse(post(appli, 'cleRaccourci', [])).resultat.cle;
+  const get = (prm) => g.api.doGet({ parameter: prm }).texte;
+  const avant = g.classeur.getSheetByName('depenses').l.length;
+  assert.strictEqual(get({ achat: cle, m: '23,40 €', c: 'CARREFOUR MARKET METZ' }), 'Dépense notée : 23,40 € · CARREFOUR MARKET METZ (Courses).');
+  assert.ok(/Déjà noté/.test(get({ achat: cle, m: '23,40 €', c: 'CARREFOUR MARKET METZ' })), 'doublon ignoré');
+  assert.ok(/\(Repas\)/.test(get({ achat: cle, m: '12.5', c: "McDonald's" })));
+  assert.ok(/\(Autres\)/.test(get({ achat: cle, m: '8', c: 'Fnac' })));
+  assert.ok(/non noté/.test(get({ achat: cle, m: 'abc', c: 'Fnac' })));
+  assert.ok(/désactivé/.test(get({ achat: appli, m: '5', c: 'Fnac' })), 'le jeton de l\'appli ne passe pas par le lien');
+  const l = g.classeur.getSheetByName('depenses').l;
+  assert.strictEqual(l.length, avant + 3);
+  assert.strictEqual(l[avant][2], 'courses');
+});
+
 console.log('\n' + n + ' tests réussis.');
