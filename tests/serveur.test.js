@@ -361,12 +361,12 @@ test('Apple Pay : paiement noté avec la clé du raccourci, catégorie devinée,
   const cle = JSON.parse(post(appli, 'cleRaccourci', [])).resultat.cle;
   const get = (prm) => g.api.doGet({ parameter: prm }).texte;
   const avant = g.classeur.getSheetByName('depenses').l.length;
-  assert.strictEqual(get({ achat: cle, m: '23,40 €', c: 'CARREFOUR MARKET METZ' }), 'Dépense notée : 23,40 € · CARREFOUR MARKET METZ (Courses).');
-  assert.ok(/Déjà noté/.test(get({ achat: cle, m: '23,40 €', c: 'CARREFOUR MARKET METZ' })), 'doublon ignoré');
-  assert.ok(/\(Repas\)/.test(get({ achat: cle, m: '12.5', c: "McDonald's" })));
-  assert.ok(/\(Autres\)/.test(get({ achat: cle, m: '8', c: 'Fnac' })));
-  assert.ok(/non noté/.test(get({ achat: cle, m: 'abc', c: 'Fnac' })));
-  assert.ok(/désactivé/.test(get({ achat: appli, m: '5', c: 'Fnac' })), 'le jeton de l\'appli ne passe pas par le lien');
+  assert.strictEqual(get({ achat: cle, m: '23,40 €', qui: 'CARREFOUR MARKET METZ' }), 'Dépense notée : 23,40 € · CARREFOUR MARKET METZ (Courses).');
+  assert.ok(/Déjà noté/.test(get({ achat: cle, m: '23,40 €', qui: 'CARREFOUR MARKET METZ' })), 'doublon ignoré');
+  assert.ok(/\(Repas\)/.test(get({ achat: cle, m: '12.5', qui: "McDonald's" })));
+  assert.ok(/\(Autres\)/.test(get({ achat: cle, m: '8', qui: 'Fnac' })));
+  assert.ok(/non noté/.test(get({ achat: cle, m: 'abc', qui: 'Fnac' })));
+  assert.ok(/désactivé/.test(get({ achat: appli, m: '5', qui: 'Fnac' })), 'le jeton de l\'appli ne passe pas par le lien');
   const l = g.classeur.getSheetByName('depenses').l;
   assert.strictEqual(l.length, avant + 3);
   assert.strictEqual(l[avant][2], 'courses');

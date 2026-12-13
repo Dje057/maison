@@ -91,12 +91,12 @@ function doGet(e) {
     }
     return ContentService.createTextOutput(texte).setMimeType(ContentService.MimeType.TEXT);
   }
-  // Automatisation Apple Pay : …/exec?achat=<clé>&m=<montant>&c=<commerçant> → dépense notée, réponse en texte.
+  // Automatisation Apple Pay : …/exec?achat=<clé>&m=<montant>&qui=<commerçant> (« c » est réservé par Google) → dépense notée, réponse en texte.
   if (prm.achat) {
     let texte;
     const email = verifierJeton_(prm.achat);
     if (!email || JETON_EN_COURS_.num.indexOf(RACCOURCI_) !== 0 || JETON_EN_COURS_.num !== raccourciActuel_()) texte = 'Raccourci désactivé : recrée la clé dans l\'appli Maison, Réglages, Raccourci Siri.';
-    else { try { texte = noteAchat(prm.m, prm.c); } catch (er) { texte = 'Paiement non noté. ' + String((er && er.message) || er); } }
+    else { try { texte = noteAchat(prm.m, prm.qui != null ? prm.qui : prm.c); } catch (er) { texte = 'Paiement non noté. ' + String((er && er.message) || er); } }
     return ContentService.createTextOutput(texte).setMimeType(ContentService.MimeType.TEXT);
   }
   if (typeof PROJET_SERVEUR !== 'undefined') return texteHtml_('Accès refusé.');
