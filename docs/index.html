@@ -303,6 +303,45 @@
 <div id="message" class="message" hidden></div>
 
 <script>
+// ---------- Filet de sécurité au démarrage ----------
+// Si l'appli plante ou ne s'affiche pas en 10 secondes, on montre ce qui se passe et un bouton « Réparer »
+// qui vide la mémoire de l'appli sur ce téléphone (sans toucher à la connexion ni aux données du Drive).
+(function () {
+  var montre = false;
+  function videALEcran() {
+    var a = document.getElementById('appli'), v = document.getElementById('ecranVerrou'), c = document.getElementById('ecranConnexion'), ch = document.getElementById('ecranChargement');
+    if (v && !v.hidden) return false; if (c && !c.hidden) return false; if (ch && !ch.hidden) return false;
+    return !a || a.hidden || (a.innerText || '').replace(/\s/g, '').length < 40;
+  }
+  function secours(raison, force) {
+    if (montre || (!force && window.__maisonPrete)) return; montre = true;
+    var d = document.createElement('div');
+    d.setAttribute('style', 'position:fixed;inset:0;z-index:99999;background:#1b1446;color:#fff;font:16px -apple-system,system-ui,sans-serif;padding:70px 24px 24px;overflow:auto');
+    d.innerHTML = '<h2 style="margin:0 0 10px;font-size:24px">L\'appli Maison ne démarre pas</h2>' +
+      '<p style="opacity:.85;line-height:1.45">Fais une capture de cet écran pour Claude, puis appuie sur « Réparer ». Tes données ne sont pas touchées : elles sont dans ton Google Drive.</p>' +
+      '<pre style="white-space:pre-wrap;background:rgba(255,255,255,.1);padding:12px;border-radius:12px;font-size:12.5px">' + String(raison).replace(/[<&]/g, '') + '</pre>' +
+      '<button id="secoursReparer" style="width:100%;padding:16px;border:0;border-radius:16px;background:linear-gradient(135deg,#ff3fa4,#ff8a3d);color:#fff;font-size:17px;font-weight:700;margin-top:8px">🔧 Réparer et relancer</button>' +
+      '<button id="secoursRelancer" style="width:100%;padding:14px;border:0;border-radius:16px;background:rgba(255,255,255,.12);color:#fff;font-size:16px;margin-top:10px">↻ Juste relancer</button>';
+    (document.body || document.documentElement).appendChild(d);
+    document.getElementById('secoursReparer').onclick = function () {
+      try { var garder = ['maisonJeton', 'maisonEmail', 'maisonVerrou'], k = [];
+        for (var i = 0; i < localStorage.length; i++) k.push(localStorage.key(i));
+        k.forEach(function (x) { if (garder.indexOf(x) < 0) localStorage.removeItem(x); }); } catch (e) {}
+      location.replace(location.pathname + '?r=' + Date.now());
+    };
+    document.getElementById('secoursRelancer').onclick = function () { location.replace(location.pathname + '?r=' + Date.now()); };
+  }
+  // Une erreur n'affiche le secours que si l'écran est resté vide (sinon l'appli continue normalement).
+  window.addEventListener('error', function (e) { var m = 'Erreur : ' + (e.message || e) + (e.lineno ? ' (ligne ' + e.lineno + ')' : ''); setTimeout(function () { if (videALEcran()) secours(m, true); }, 300); });
+  window.addEventListener('unhandledrejection', function (e) { /* erreurs réseau : déjà gérées par l'appli */ });
+  setTimeout(function () {
+    if (window.__maisonPrete && !videALEcran()) return;
+    var vis = ['ecranConnexion', 'ecranChargement', 'appli', 'ecranVerrou'].filter(function (id) { var x = document.getElementById(id); return x && !x.hidden; });
+    secours('Rien ne s\'est affiché après 10 secondes. Écrans visibles : ' + (vis.join(', ') || 'aucun') + ' · adresse : ' + location.pathname + location.search, true);
+  }, 10000);
+})();
+</script>
+<script>
 (function () {
   'use strict';
   // ---- Adresses des deux projets Google (compte djephx57) ----
@@ -441,7 +480,7 @@
   function marquerActif() { if (deverrouille) ecrire('maisonActif', String(Date.now())); }
   function utiliseRecemment() { var t = +lire('maisonActif') || 0; return t && Date.now() - t >= 0 && Date.now() - t < DELAI_VERROU; }
   function montrerVerrou() {
-    deverrouille = false; fermer();
+    window.__maisonPrete = true; deverrouille = false; fermer();
     el('appli').hidden = true; el('barre').hidden = true; el('ecranChargement').hidden = true; el('ecranConnexion').hidden = true;
     el('ecranVerrou').hidden = false; el('verrouErreur').hidden = true; el('btnVerrouGoogle').hidden = true;
     deverrouiller(true);
@@ -2078,8 +2117,8 @@
   el('btnPlus').onclick = formPlus;
 
   // ---------- Démarrage ----------
-  function montrerConnexion() { el('appli').hidden = true; el('barre').hidden = true; el('ecranChargement').hidden = true; el('ecranConnexion').hidden = false; }
-  function montrerAppli() { el('ecranConnexion').hidden = true; el('ecranChargement').hidden = true; el('appli').hidden = false; el('barre').hidden = false; }
+  function montrerConnexion() { window.__maisonPrete = true; el('appli').hidden = true; el('barre').hidden = true; el('ecranChargement').hidden = true; el('ecranConnexion').hidden = false; }
+  function montrerAppli() { window.__maisonPrete = true; el('ecranConnexion').hidden = true; el('ecranChargement').hidden = true; el('appli').hidden = false; el('barre').hidden = false; }
   el('btnConnexion').onclick = function () { location.href = CONNEXION; };
   // Pas encore connecté sur cet appareil : on part directement vers Google, sans écran intermédiaire.
   // (Si on en revient sans jeton dans la minute, on montre le bouton pour éviter une boucle.)
@@ -2148,7 +2187,7 @@
   if (lire('maisonVerrou') && utiliseRecemment()) deverrouille = true;
   if (verrouActif()) { dernierControle = Date.now(); verifierVersion(); montrerVerrou(); charger('auto'); setTimeout(surveillerAppareils, 4000); return; }
   // Les données de la dernière visite s'affichent tout de suite ; la mise à jour arrive ensuite.
-  if (D) { montrerAppli(); dessiner(); } else { el('ecranChargement').hidden = false; }
+  if (D) { montrerAppli(); dessiner(); } else { window.__maisonPrete = true; el('ecranChargement').hidden = false; }
   dernierControle = Date.now(); verifierVersion(); charger('auto');
   setTimeout(surveillerAppareils, 4000);
 })();
