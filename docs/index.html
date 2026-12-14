@@ -370,6 +370,7 @@
     { id:'repas', nom:'Repas (restaurant, à emporter…)', ico:'🍽️', coul:'#f97316' },
     { id:'retrait', nom:'Retrait DAB (espèces)', ico:'🏧', coul:'#0ea5e9' },
     { id:'carburant', nom:'Carburant (essence, gazole)', ico:'⛽', coul:'#475569' },
+    { id:'voiture', nom:'Voiture (entretien, réparation, péage…)', ico:'🚐', coul:'#7c3aed' },
     { id:'autre', nom:'Autres', ico:'📦', coul:'#9ca3af' }
   ];
   var CAT_RECETTES = [
@@ -675,7 +676,18 @@
   function localSupprimer(table, id) { return function (d) { d[table] = d[table].filter(function (x) { return x.id !== id; }); }; }
 
   // ---------- Calculs ----------
-  function depensesAnnee(a) { return D.depenses.filter(function (x) { return String(x.date).slice(0, 4) === String(a); }); }
+  // Dépenses du Carnet auto, ajoutées aux dépenses du mois (sauf les pleins notés par Siri, déjà comptés dans les dépenses).
+  function depensesVoiture() {
+    var noms = {}; (D.auto || []).forEach(function (v) { if (v.kind === 'veh') noms[v.id] = v.name || 'Voiture'; });
+    return (D.auto || []).filter(function (e) { return e.kind === 'ent' && num(e.amount) > 0 && /^\d{4}-\d{2}-\d{2}$/.test(String(e.date)) && !/^Noté avec Siri/.test(e.note || ''); })
+      .map(function (e) {
+        var c = catAuto(e.cat);
+        return { id: 'auto-' + e.id, autoId: e.id, date: e.date, categorie: e.cat === 'fuel' ? 'carburant' : 'voiture', montant: num(e.amount),
+          libelle: (noms[e.vid] || 'Voiture') + ' · ' + c.nom + (e.place ? ' · ' + e.place : e.note ? ' · ' + e.note : ''), cree: e.date };
+      });
+  }
+  function toutesDepenses() { return D.depenses.concat(depensesVoiture()); }
+  function depensesAnnee(a) { return toutesDepenses().filter(function (x) { return String(x.date).slice(0, 4) === String(a); }); }
   // Salaire versé à partir du 20 du mois : il sert au mois suivant (payé avec un mois de décalage).
   // On le range au 1er du mois suivant pour tous les calculs ; la vraie date de versement reste affichée.
   function dateBudget(x) {
@@ -886,7 +898,7 @@
   }
   function ligneDepense(x) {
     var c = categorie(x.categorie), aVenir = String(x.date) > aujourdhui();
-    return '<div class="ligne' + (x.id === nouveauId ? ' nouveau' : '') + '" data-dep="' + h(x.id) + '"' + (aVenir ? ' style="opacity:.6"' : '') + '>' +
+    return '<div class="ligne' + (x.id === nouveauId ? ' nouveau' : '') + '" ' + (x.autoId ? 'data-autoent="' + h(x.autoId) + '"' : 'data-dep="' + h(x.id) + '"') + (aVenir ? ' style="opacity:.6"' : '') + '>' +
       '<div class="ico" style="background:' + c.coul + '22">' + c.ico + '</div>' +
       '<div class="milieu"><div class="titre">' + h(x.libelle || c.nom) + '</div><div class="detail">' + h(c.nom) + ' · ' + h(dateLongue(x.date)) + (aVenir ? ' · prévu' : '') + (x.rec ? ' · 🔁' : '') + '</div></div>' +
       '<div class="droite">' + euros(x.montant) + (/^tmp-/.test(x.id) ? '<span class="petit">envoi…</span>' : '') + '</div></div>';
@@ -924,7 +936,7 @@
   // (à partir du dernier mois saisi). Peut être négatif (découvert).
   function soldesSaisis() { try { return JSON.parse((D.reglages && D.reglages.soldesDepart) || '{}') || {}; } catch (e) { return {}; } }
   function netMois(mois) {
-    return somme(recettesBudget().filter(function (x) { return String(x.date).slice(0, 7) === mois; })) - somme(D.depenses.filter(function (x) { return String(x.date).slice(0, 7) === mois; }));
+    return somme(recettesBudget().filter(function (x) { return String(x.date).slice(0, 7) === mois; })) - somme(toutesDepenses().filter(function (x) { return String(x.date).slice(0, 7) === mois; }));
   }
   function soldeDepart(mois) {
     var S = soldesSaisis(), cles = Object.keys(S).filter(function (k) { return k <= mois && S[k] !== '' && S[k] != null; }).sort();
@@ -938,7 +950,7 @@
   function calcReste(mois) {
     var auj = aujourdhui();
     var mv = recettesBudget().filter(function (x) { return String(x.date).slice(0, 7) === mois; }).map(function (x) { return { date: x.date, lib: (x.libelle || catRecette(x.categorie).nom) + (x.verse ? ' (versé le ' + Number(x.verse.slice(8, 10)) + ' ' + MOIS[Number(x.verse.slice(5, 7)) - 1] + ')' : ''), m: num(x.montant), attr: 'data-rec="' + h(x.id) + '"' }; })
-      .concat(D.depenses.filter(function (x) { return String(x.date).slice(0, 7) === mois; }).map(function (x) { return { date: x.date, lib: x.libelle || categorie(x.categorie).nom, m: -num(x.montant), attr: 'data-dep="' + h(x.id) + '"' }; }))
+      .concat(toutesDepenses().filter(function (x) { return String(x.date).slice(0, 7) === mois; }).map(function (x) { return { date: x.date, lib: x.libelle || categorie(x.categorie).nom, m: -num(x.montant), attr: x.autoId ? 'data-autoent="' + h(x.autoId) + '"' : 'data-dep="' + h(x.id) + '"' }; }))
       .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : b.m - a.m; });
     var dep = soldeDepart(mois);
     var o = { mv: mv, depart: dep, aujS: dep.valeur, fin: dep.valeur, entrees: 0, sorties: 0, auj: auj, courant: mois === auj.slice(0, 7), passe: mois < auj.slice(0, 7), min: Infinity, minDate: '' };
@@ -1075,7 +1087,7 @@
     el('vueSolde').querySelectorAll('[data-smois]').forEach(function (b) { b.onclick = function () { moisSolde = decalerMois(moisSolde, Number(b.getAttribute('data-smois'))); dessiner(); }; });
   }
   function vueAccueil() {
-    var r = D.reglages, mois = moisCle(0), total = totalMois(D.depenses, mois), avant = totalMois(D.depenses, moisCle(-1));
+    var r = D.reglages, mois = moisCle(0), total = totalMois(toutesDepenses(), mois), avant = totalMois(toutesDepenses(), moisCle(-1));
     var recMois = totalMois(recettesBudget(), mois);
     var aFaire = D.echeances.filter(function (x) { return !x.fait && x.date && joursAvant(x.date) <= 30; }).length;
     var retards = D.echeances.filter(function (x) { return !x.fait && x.date && joursAvant(x.date) < 0; }).length;
@@ -1248,7 +1260,7 @@
   // Onglet Dépenses : janvier à août 2026 cachés (année d'essai) ; les données restent dans le fichier.
   var DEPENSES_DEPUIS = '2026-09-01';
   function vueDepenses() {
-    var deps = D.depenses.filter(function (x) { return String(x.date) >= DEPENSES_DEPUIS; });
+    var deps = toutesDepenses().filter(function (x) { return String(x.date) >= DEPENSES_DEPUIS; });
     var a = anneeDep, liste = depensesAnnee(a).filter(function (x) { return String(x.date) >= DEPENSES_DEPUIS; });
     if (!moisCat) moisCat = moisCle(0);
     var total = somme(liste);
@@ -1773,7 +1785,7 @@
       if (neuf) nouveauId = o.id;
       ongletAuto = neuf ? 'historique' : ongletAuto;
       sauverAuto(lot, neuf ? 'Dépense voiture ajoutée' : 'Dépense modifiée');
-      if (vue !== 'Auto') aller('Auto');
+      if (neuf && vue !== 'Auto') aller('Auto'); else dessiner();
     };
     if (!neuf) el('aSuppr').onclick = function () { if (confirm('Supprimer cette dépense ?')) supprimerAutoLocal([e.id], 'Dépense supprimée'); };
   }
