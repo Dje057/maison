@@ -59,7 +59,7 @@ async function capture(page, nom) { if (CAPTURES) await page.screenshot({ path: 
     assert.ok(!/Dernières dépenses/.test(t));
     const i = t.indexOf('Crédit immobilier'), j = t.indexOf('Crédit auto');
     assert.ok(i > 0 && j > i, 'ordre des crédits');
-    assert.ok(/capital restant dû/.test(t));
+    assert.ok(/restant dû/.test(t));
     assert.ok(/Recettes de décembre/.test(t) || /Recettes de/.test(t));
     await capture(page, '01-accueil');
   });

@@ -246,6 +246,17 @@
   nav button.actif{color:#ff6ec4!important;text-shadow:0 0 8px rgba(255,63,164,.8)}
   nav button.actif svg{filter:drop-shadow(0 0 5px rgba(255,63,164,.8))}
   nav .plus{background:linear-gradient(135deg,#ff3fa4 0%,#ff8a3d 100%)!important;color:#fff!important;box-shadow:0 0 22px rgba(255,63,164,.6),0 8px 18px rgba(0,0,0,.35)!important}
+  .carte.cred{cursor:pointer;margin-bottom:8px;padding:11px 14px}
+  .carte.cred .cl1{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px;color:#64748b}
+  .carte.cred .cmens{font-weight:700;color:#0f172a;font-size:14px}.carte.cred .cmens small{font-weight:500;color:#64748b;font-size:11px;margin-left:2px}
+  .carte.cred .cl2{display:flex;align-items:baseline;gap:6px;margin-top:2px}.carte.cred .cl2 b{font-size:20px;font-weight:800;letter-spacing:-.4px}.carte.cred .cl2 span{font-size:12px;color:#64748b}
+  .carte.cred .progres{height:5px;margin:7px 0 5px}.carte.cred .cl3{font-size:11.5px;color:#64748b}
+  .b-mois .hero{padding:13px 15px;border-radius:20px}.b-mois .hero::after{width:110px;height:110px;right:-30px;top:-30px}
+  .b-mois .hero .grand{font-size:30px;line-height:1.1;margin-top:2px}
+  .b-mois .hero .stats{gap:7px;margin-top:10px}.b-mois .hero .stat{padding:6px 9px;border-radius:11px}
+  .b-mois .hero .stat .t{font-size:11px}.b-mois .hero .stat .v{font-size:14.5px;margin-top:1px}
+  .b-mois .tuiles{margin-top:8px}.b-mois .tuile{min-height:0;padding:10px 14px;border-radius:15px;display:flex;justify-content:space-between;align-items:center}
+  .b-mois .tuile .v{font-size:17px;margin-top:0}
 </style>
 
 </head>
@@ -923,12 +934,12 @@
   }
   function carteCredit(type) {
     var cr = infoCredit(type);
-    return '<div class="carte" data-credit="' + type + '" style="cursor:pointer;margin-bottom:12px">' +
-      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="petit">' + cr.ico + ' ' + h(cr.nom) + ' · ' + (cr.capital != null ? 'capital restant dû' : 'reste à payer') + '</div>' +
-      '<div style="font-size:26px;font-weight:800;letter-spacing:-.5px">' + euros(cr.capital != null ? cr.capital : cr.reste, 0) + '</div></div>' +
-      '<div style="text-align:right"><div class="petit">Mensualité</div><b>' + euros(cr.M) + '</b></div></div>' +
+    // Encart compact : nom + montant restant à gauche, mensualité à droite, barre fine, une ligne de détail.
+    return '<div class="carte cred" data-credit="' + type + '">' +
+      '<div class="cl1"><span class="cnom">' + cr.ico + ' ' + h(cr.nom) + '</span><span class="cmens">' + euros(cr.M) + '<small>/mois</small></span></div>' +
+      '<div class="cl2"><b>' + euros(cr.capital != null ? cr.capital : cr.reste, 0) + '</b><span>' + (cr.capital != null ? 'restant dû' : 'reste à payer') + '</span></div>' +
       (cr.progression != null ? '<div class="progres clair"><i style="width:' + Math.round(cr.progression * 100) + '%"></i></div>' : '') +
-      '<div class="petit" style="margin-top:8px">' + cr.n + ' mensualités restantes · fin ' + h(moisAnnee(cr.fin)) + (cr.prochaine ? ' · prochaine le ' + h(dateCourte(cr.prochaine)) : '') + '</div></div>';
+      '<div class="cl3">' + cr.n + ' mois restants · fin ' + h(moisAnnee(cr.fin)) + (cr.prochaine ? ' · le ' + h(dateCourte(cr.prochaine)) : '') + '</div></div>';
   }
 
   // Ce qui reste dans le mois : recettes moins dépenses, au fil des prélèvements et des rentrées.
