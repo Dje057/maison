@@ -7,13 +7,15 @@ on:
 jobs:
   diag:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-        with: { sparse-checkout: .github/outils }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - env:
           APP_SECRET: ${{ secrets.APP_SECRET }}
           DEPLOIEMENT_SERVEUR: AKfycbwKBUaIgl9SB-Law9vEvobqbCq1VeddwHHMadYpzigK6CwSHiJXNMJdbcFQ8I-ISk1y
-        run: node .github/outils/diagnostic.js
+        run: |
+          npm i --no-save playwright@1.57.0 >/dev/null 2>&1
+          npx playwright install --with-deps chromium >/dev/null 2>&1
+          node .github/outils/diagnostic.js

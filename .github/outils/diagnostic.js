@@ -1,28 +1,25 @@
-// Diagnostic sans données personnelles : le serveur répond-il, les données sont-elles lisibles, le site est-il servi ?
-const crypto = require('crypto');
+// Diagnostic sans données personnelles : ouvre l'appli (version du dépôt) avec les vraies données dans un Chrome
+// de test et n'affiche que les erreurs JavaScript et l'écran atteint.
+const crypto = require('crypto'), fs = require('fs'), path = require('path'), http = require('http');
+const { chromium } = require('playwright');
 const SERVEUR = 'https://script.google.com/macros/s/' + process.env.DEPLOIEMENT_SERVEUR + '/exec';
 const SECRET = process.env.APP_SECRET || '';
 function jeton() {
   const t = Date.now(), corps = Buffer.from(['djephx57@gmail.com', t + 600000, t, 'robot-notifications'].join('|')).toString('base64url');
   return corps + '.' + crypto.createHmac('sha256', SECRET).update(corps).digest('base64url');
 }
+const D = path.join(process.cwd(), 'docs');
+const srv = http.createServer((q, r) => { const p = decodeURIComponent(q.url.split('?')[0]).replace(/^\/maison\/?/, '/'); const f = path.join(D, p === '/' ? 'index.html' : p); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': f.endsWith('.html') ? 'text/html; charset=utf-8' : f.endsWith('.svg') ? 'image/svg+xml' : 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
 (async () => {
-  const t0 = Date.now();
-  const r = await fetch(SERVEUR, { method: 'POST', body: JSON.stringify({ jeton: jeton(), fn: 'toutLire', args: [true], appareil: 'Diagnostic' }) });
-  const txt = await r.text(); let d = null; try { d = JSON.parse(txt); } catch (e) {}
-  console.log('serveur → HTTP ' + r.status + ' en ' + (Date.now() - t0) + ' ms · JSON=' + !!d + ' · erreur=' + (d && d.erreur ? String(d.erreur).slice(0, 160) : 'non') + ' · taille=' + txt.length);
-  if (d && d.resultat) {
-    const R = d.resultat;
-    Object.keys(R).forEach(k => { const v = R[k]; console.log('  ' + k + ' : ' + (Array.isArray(v) ? v.length + ' lignes' : typeof v)); });
-    const nulls = (R.depenses || []).filter(x => x.montant == null || !isFinite(x.montant)).length;
-    const datesKo = (R.depenses || []).filter(x => !/^\d{4}-\d{2}-\d{2}$/.test(String(x.date))).length;
-    console.log('  dépenses sans montant=' + nulls + ' · dates anormales=' + datesKo);
-    const rg = R.reglages || {}; console.log('  réglages : ' + Object.keys(rg).length + ' clés · types=' + JSON.stringify(Object.fromEntries(Object.entries(rg).map(([k, v]) => [k, typeof v]))).slice(0, 400));
-  }
-  for (let i = 0; i < 3; i++) {
-    const h = await fetch('https://dje057.github.io/maison/', { method: 'HEAD', cache: 'no-store' });
-    console.log('site HEAD ' + i + ' → ' + h.status + ' etag=' + h.headers.get('etag') + ' enc=' + h.headers.get('content-encoding'));
-  }
-  const g = await fetch('https://dje057.github.io/maison/'); const html = await g.text();
-  console.log('site GET → ' + g.status + ' taille=' + html.length + ' etag=' + g.headers.get('etag') + ' version récente=' + html.includes('nbAcc'));
+  await new Promise(r => srv.listen(0, r));
+  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); const pg = await ctx.newPage();
+  const err = []; pg.on('pageerror', e => err.push('pageerror: ' + e.message + ' @ ' + String(e.stack || '').split('\n').slice(1, 3).join(' | ').replace(/http:\/\/[^ ]+\//g, ''))); pg.on('console', m => { if (m.type() === 'error') err.push('console: ' + m.text().slice(0, 200)); });
+  const u = 'http://localhost:' + srv.address().port + '/maison/';
+  await pg.goto(u + '#jeton=' + encodeURIComponent(jeton()));
+  await pg.waitForTimeout(12000);
+  const etat = await pg.evaluate(() => ({ verrou: !!document.getElementById('ecranVerrou') && !document.getElementById('ecranVerrou').hidden, hero: !!document.querySelector('#vueAccueil .hero'), blocs: document.querySelectorAll('#vueAccueil .bloc').length, texte: (document.querySelector('#vueAccueil') || document.body).innerText.length }));
+  console.log('ACCUEIL → ' + JSON.stringify(etat));
+  for (const v of ['Depenses', 'Recettes', 'Solde', 'Energie', 'Echeances']) { try { await pg.click('nav [data-vue=' + v + ']', { timeout: 3000 }); await pg.waitForTimeout(1200); console.log('ONGLET ' + v + ' → ok'); } catch (e) { console.log('ONGLET ' + v + ' → ' + e.message.split('\n')[0]); } }
+  console.log('ERREURS (' + err.length + ')'); err.slice(0, 15).forEach(e => console.log('  ' + e));
+  await b.close(); srv.close();
 })().catch(e => { console.error('ERREUR ' + e.message); process.exit(1); });
