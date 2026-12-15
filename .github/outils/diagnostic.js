@@ -21,5 +21,12 @@ const srv = http.createServer((q, r) => { const p = decodeURIComponent(q.url.spl
   console.log('ACCUEIL → ' + JSON.stringify(etat));
   for (const v of ['Depenses', 'Recettes', 'Solde', 'Energie', 'Echeances']) { try { await pg.click('nav [data-vue=' + v + ']', { timeout: 3000 }); await pg.waitForTimeout(1200); console.log('ONGLET ' + v + ' → ok'); } catch (e) { console.log('ONGLET ' + v + ' → ' + e.message.split('\n')[0]); } }
   console.log('ERREURS (' + err.length + ')'); err.slice(0, 15).forEach(e => console.log('  ' + e));
+  // Raccourci Apple Pay / Siri : clé active ? derniers appels (sans montant ni commerçant : le journal du dépôt est public)
+  try {
+    const ap = async fn => (await (await fetch(SERVEUR, { method: 'POST', body: JSON.stringify({ jeton: jeton(), fn: fn, args: [] }) })).json());
+    console.log('RACCOURCI → ' + JSON.stringify((await ap('etatRaccourci')).resultat));
+    const j = (await ap('lireJournalAchats')).resultat || [];
+    console.log('APPELS APPLE PAY (' + j.length + ')'); j.forEach(x => console.log('  ' + x.quand + ' → ' + String(x.resultat).split(/[:·]/)[0].trim()));
+  } catch (e) { console.log('RACCOURCI → erreur ' + e.message); }
   await b.close(); srv.close();
 })().catch(e => { console.error('ERREUR ' + e.message); process.exit(1); });

@@ -97,6 +97,7 @@ function doGet(e) {
     const email = verifierJeton_(prm.achat);
     if (!email || JETON_EN_COURS_.num.indexOf(RACCOURCI_) !== 0 || JETON_EN_COURS_.num !== raccourciActuel_()) texte = 'Raccourci désactivé : recrée la clé dans l\'appli Maison, Réglages, Raccourci Siri.';
     else { try { texte = noteAchat(prm.m, prm.qui != null ? prm.qui : prm.c); } catch (er) { texte = 'Paiement non noté. ' + String((er && er.message) || er); } }
+    journalAchat_(texte, prm);
     return ContentService.createTextOutput(texte).setMimeType(ContentService.MimeType.TEXT);
   }
   if (typeof PROJET_SERVEUR !== 'undefined') return texteHtml_('Accès refusé.');
@@ -877,8 +878,25 @@ function categorieCommercant_(nom) {
   return 'autre';
 }
 const NOMS_CATEGORIES_ = { courses: 'Courses', carburant: 'Carburant', repas: 'Repas', abonnement: 'Abonnements', autre: 'Autres' };
+// Petit journal privé des 15 derniers appels de l'automatisation Apple Pay (pour comprendre une panne).
+function journalAchat_(texte, prm) {
+  try {
+    const p = PropertiesService.getScriptProperties();
+    const j = JSON.parse(p.getProperty('JOURNAL_ACHATS') || '[]');
+    j.unshift({ quand: new Date().toISOString(), m: String(prm.m == null ? '(vide)' : prm.m).slice(0, 30), resultat: String(texte).slice(0, 160) });
+    p.setProperty('JOURNAL_ACHATS', JSON.stringify(j.slice(0, 15)));
+  } catch (e) {}
+}
+function lireJournalAchats() { return JSON.parse(PropertiesService.getScriptProperties().getProperty('JOURNAL_ACHATS') || '[]'); }
+// Montant envoyé par l'iPhone : « 8,95 € », « €8.95 », « EUR 8,95 », « 1 234,56 € »… on garde le nombre.
+function montantAchat_(v) {
+  let n = nombreTexte_(v);
+  if (isFinite(n)) return n;
+  const t = String(v == null ? '' : v).replace(/[\s\u00a0\u202f]/g, '').match(/-?\d+(?:[.,]\d{3})*(?:[.,]\d{1,2})?/);
+  return t ? nombreTexte_(t[0].replace(/[.,](?=\d{3}(\D|$))/g, '')) : NaN;
+}
 function noteAchat(montant, commercant) {
-  const m = Math.round(nombreTexte_(montant) * 100) / 100;
+  const m = Math.round(Math.abs(montantAchat_(montant)) * 100) / 100;
   if (!(m > 0 && m < 10000)) throw new Error('Montant non compris : ' + montant);
   const nom = String(commercant || '').trim().slice(0, 80) || 'Paiement Apple Pay';
   // Même paiement reçu deux fois en 2 minutes (double déclenchement) : on ne le note qu'une fois.
@@ -921,7 +939,7 @@ function notePlein(montant, litres, km, prixLitre) {
   return 'Plein noté : ' + txt(m.toFixed(2)) + ' € pour ' + txt(l) + ' L (' + txt(prix.toFixed(3)) + ' €/L)' + (k > 0 ? ', ' + k + ' km' : '') + '.';
 }
 
-const API_ = { toutLire: toutLire, enregistrer: enregistrer, supprimer: supprimer, majReglages: majReglages, marquerFait: marquerFait,
+const API_ = { lireJournalAchats: lireJournalAchats, toutLire: toutLire, enregistrer: enregistrer, supprimer: supprimer, majReglages: majReglages, marquerFait: marquerFait,
   enregistrerRecurrente: enregistrerRecurrente, supprimerRecurrente: supprimerRecurrente,
   enregistrerAuto: enregistrerAuto, supprimerAuto: supprimerAuto,
   ajouterDocuments: ajouterDocuments, supprimerDocument: supprimerDocument, documentLire: documentLire,
