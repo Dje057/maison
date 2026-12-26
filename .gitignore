@@ -10,3 +10,4 @@ Thumbs.db
 
 # Copie locale des données pour les tests (jamais dans le dépôt)
 tests/donnees-test.json
+connexion/Copies.js

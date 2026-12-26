@@ -62,8 +62,19 @@ jobs:
           printf "const SECRET_JETON = '%s';\n" "$APP_SECRET" > Secret.js
 
       - name: Projet « Maison - connexion »
+        env:
+          APP_SECRET: ${{ secrets.APP_SECRET }}
         run: |
           cp Code.js Secret.js connexion/
+          # Comptes des copies séparées : renvoyés vers leur propre appli s'ils arrivent ici (fichier non gardé dans le dépôt)
+          node -e '
+            const fs=require("fs"),cp=require("child_process"),o={};
+            for (const f of fs.readdirSync(".github/copies").filter(x=>x.endsWith(".enc"))) {
+              const nom=f.slice(0,-4), j=".github/copies/"+nom+".json"; if(!fs.existsSync(j)) continue;
+              const c=JSON.parse(cp.execSync("openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -a -pass env:APP_SECRET -in .github/copies/"+f,{encoding:"utf8"})), e=JSON.parse(fs.readFileSync(j,"utf8"));
+              if (e.connexion&&e.connexion.deploymentId&&e.serveur&&e.serveur.deploymentId) o[String(c.email).toLowerCase()]={connexion:"https://script.google.com/macros/s/"+e.connexion.deploymentId+"/exec",serveur:"https://script.google.com/macros/s/"+e.serveur.deploymentId+"/exec"};
+            }
+            fs.writeFileSync("connexion/Copies.js","const COPIES_ = "+JSON.stringify(o)+";\n");' 2>/dev/null || echo "const COPIES_ = {};" > connexion/Copies.js
           cd connexion
           clasp push --force
           MESSAGE="$(git log -1 --pretty=%s | cut -c1-90)"
@@ -80,7 +91,7 @@ jobs:
 
       - name: Effacer les clés
         if: always()
-        run: rm -f Secret.js connexion/Secret.js serveur/Secret.js serveur/Serveur.js ~/.clasprc.json
+        run: rm -f connexion/Copies.js Secret.js connexion/Secret.js serveur/Secret.js serveur/Serveur.js ~/.clasprc.json
 
   copies:
     needs: deployer

@@ -123,6 +123,15 @@ function doGet(e) {
   }
   if (typeof PROJET_SERVEUR !== 'undefined') return texteHtml_('Accès refusé.');
   const email = emailGoogle_();
+  // Compte d'une copie séparée arrivé ici par erreur (icône d'écran d'accueil, ancien lien) : on le renvoie vers SON appli.
+  const autre = !copie_() && typeof COPIES_ !== 'undefined' ? COPIES_[email] : null;
+  if (comptes_().indexOf(email) < 0 && autre) {
+    const lienCopie = (ADRESSE_APPLI + '?serveur=' + encodeURIComponent(autre.serveur) + '&connexion=' + encodeURIComponent(autre.connexion)).replace(/&/g, '&amp;');
+    return HtmlService.createHtmlOutput('<!DOCTYPE html><html><head><base target="_top"></head><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f3f5f9;font-family:-apple-system,system-ui,sans-serif;color:#1f2937"><div style="text-align:center;padding:24px">' +
+      '<p style="font-size:20px;font-weight:700;margin:0 0 6px">C\'est par ici</p><p style="font-size:14px;opacity:.65;margin:0 0 24px">Ton appli Maison à toi s\'ouvre avec ce bouton.</p>' +
+      '<a href="' + lienCopie + '" target="_top" style="display:inline-block;padding:16px 28px;border-radius:16px;background:#2563eb;color:#fff;font-weight:700;font-size:17px;text-decoration:none">Ouvrir mon appli Maison</a></div></body></html>')
+      .setTitle('Maison').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  }
   if (comptes_().indexOf(email) < 0) {
     return texteHtml_('Ce compte Google (' + (email || 'inconnu') + ') n\'est pas autorisé à ouvrir l\'appli Maison.');
   }
