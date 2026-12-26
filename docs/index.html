@@ -273,6 +273,8 @@
   html.classique nav button.actif svg{filter:none!important}
   html.classique nav .plus{color:#fff!important;background:#2563eb!important;box-shadow:0 6px 16px rgba(37,99,235,.35)!important}
   html.classique .nbAcc{background:#2563eb!important}
+  html.sansEnergie nav [data-vue="Energie"]{display:none!important}
+  html.sansEnergie nav .dedans{grid-template-columns:repeat(6,1fr)!important}
 </style>
 
 </head>
@@ -394,7 +396,7 @@
     }
     if (COPIE && !(ok.test(COPIE.serveur) && ok.test(COPIE.connexion))) COPIE = null;
     if (COPIE) {
-      CONNEXION = COPIE.connexion; SERVEUR = COPIE.serveur; EDITEUR_SERVEUR = ''; document.documentElement.classList.add('classique');
+      CONNEXION = COPIE.connexion; SERVEUR = COPIE.serveur; EDITEUR_SERVEUR = ''; document.documentElement.classList.add('classique', 'sansEnergie');
       // L'appli posée sur l'écran d'accueil a sa propre mémoire : on garde les adresses de la copie dans l'adresse de la page
       // et on retire le manifeste (sinon l'iPhone rouvrirait /maison/ tout court, c'est-à-dire l'appli de Jérôme).
       try { history.replaceState(null, '', location.pathname + paramsCopie('?') + location.hash); } catch (e) {}
