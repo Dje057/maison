@@ -1,0 +1,24 @@
+# État d'une copie séparée (nombre de lignes, sans données personnelles).
+name: "Copie : état"
+on:
+  workflow_dispatch:
+    inputs:
+      nom:
+        description: "Nom de la copie"
+        required: true
+        default: sandra
+jobs:
+  etat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: État
+        env:
+          APP_SECRET: ${{ secrets.APP_SECRET }}
+          NOM: ${{ inputs.nom }}
+        run: |
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -a -pass env:APP_SECRET -in ".github/copies/$NOM.enc" -out "$RUNNER_TEMP/c.json"
+          CONFIG="$RUNNER_TEMP/c.json" node .github/outils/copie-etat.js; rm -f "$RUNNER_TEMP/c.json"
