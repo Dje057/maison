@@ -11,7 +11,7 @@ if (SECRET.length < 32) { console.error('Secret APP_SECRET absent.'); process.ex
 // Jeton du robot : même format que celui de l'appli, valable 1 heure, appareil « robot-notifications ».
 function jetonRobot() {
   const maintenant = Date.now();
-  const corps = Buffer.from(['djephx57@gmail.com', maintenant + 3600000, maintenant, 'robot-notifications'].join('|'), 'utf8').toString('base64url');
+  const corps = Buffer.from([process.env.EMAIL || 'djephx57@gmail.com', maintenant + 3600000, maintenant, 'robot-notifications'].join('|'), 'utf8').toString('base64url');
   return corps + '.' + crypto.createHmac('sha256', SECRET).update(corps).digest('base64url');
 }
 async function appel(fn, args) {
@@ -25,7 +25,7 @@ async function appel(fn, args) {
   const r = await appel('notificationsAEnvoyer', [TEST]);
   console.log(r.messages.length + ' notification(s), ' + r.abonnements.length + ' appareil(s) abonné(s).');
   if (!r.messages.length || !r.abonnements.length) return;
-  webpush.setVapidDetails('mailto:djephx57@gmail.com', r.vapid.publique, r.vapid.privee);
+  webpush.setVapidDetails('mailto:' + (process.env.EMAIL || 'djephx57@gmail.com'), r.vapid.publique, r.vapid.privee);
   const perimes = [];
   for (const abo of r.abonnements) {
     for (const m of r.messages) {

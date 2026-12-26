@@ -14,6 +14,9 @@ on:
   workflow_dispatch:
   workflow_call:
 
+permissions:
+  contents: write
+
 concurrency:
   group: mise-en-ligne
   cancel-in-progress: false
@@ -78,3 +81,8 @@ jobs:
       - name: Effacer les clés
         if: always()
         run: rm -f Secret.js connexion/Secret.js serveur/Secret.js serveur/Serveur.js ~/.clasprc.json
+
+  copies:
+    needs: deployer
+    uses: ./.github/workflows/copies.yml
+    secrets: inherit

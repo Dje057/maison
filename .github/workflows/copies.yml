@@ -1,0 +1,50 @@
+# Copies séparées de l'appli Maison (une autre personne, avec SES projets Google, SON tableau et SON Drive).
+# Chaque copie a un accès chiffré (clé APP_SECRET) dans .github/copies/<nom>.enc, créé par « Copie : connexion Google ».
+# Lancé après chaque mise en ligne de l'appli de Jérôme, pour que les copies aient le même code.
+name: Copies Maison
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: copies
+  cancel-in-progress: false
+
+jobs:
+  copies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Installer clasp
+        run: npm install -g @google/clasp@3.4.1
+      - name: Mettre en ligne chaque copie
+        env:
+          APP_SECRET: ${{ secrets.APP_SECRET }}
+        run: |
+          shopt -s nullglob
+          MESSAGE="$(git log -1 --pretty=%s | cut -c1-80)"
+          for f in .github/copies/*.enc; do
+            nom="$(basename "$f" .enc)"
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -a -pass env:APP_SECRET -in "$f" -out "$RUNNER_TEMP/copie.json"
+            CONFIG="$RUNNER_TEMP/copie.json" NOM="$nom" MESSAGE="$MESSAGE" node .github/outils/copie-deployer.js || echo "::warning::Copie $nom non mise à jour"
+            rm -f "$RUNNER_TEMP/copie.json" ~/.clasprc.json
+          done
+      - name: Garder les adresses des copies
+        run: |
+          git add .github/copies/*.json 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Copies : adresses des projets"
+            git pull --rebase -q origin main && git push
+          fi

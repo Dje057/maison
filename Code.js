@@ -9,6 +9,27 @@
 // Comptes autorisés à ouvrir l'appli (ajouter l'adresse Gmail de Madame ici).
 const AUTORISES = ['djephx57@gmail.com'];
 const ADRESSE_APPLI = 'https://dje057.github.io/maison/';
+// Copie séparée pour une autre personne (ses propres projets Google, son tableau et son Drive) :
+// GitHub ajoute alors un fichier Copie.js : const COPIE_ = { comptes: ['son adresse'], connexion: '…/exec', serveur: '…/exec' };
+function copie_() { return typeof COPIE_ !== 'undefined' ? COPIE_ : null; }
+function comptes_() { const c = copie_(); return c ? c.comptes.map(x => String(x).toLowerCase()) : AUTORISES; }
+// Dossier Drive des documents : celui de Jérôme, ou dans une copie un dossier créé tout seul dans son Drive à elle.
+function dossierDocuments_() {
+  if (!copie_()) return DriveApp.getFolderById(DOSSIER_DOCUMENTS);
+  const id = proprietes_().DOSSIER_ID;
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
+  const d = DriveApp.createFolder('Maison – documents'); ecrireProp_('DOSSIER_ID', d.getId()); return d;
+}
+// Réglages de départ : ceux de la maison de Jérôme, ou presque vides dans une copie (chacun remplit les siens).
+function reglagesDefaut_() {
+  if (!copie_()) return REGLAGES_DEFAUT;
+  if (CACHE_.defauts) return CACHE_.defauts;
+  const r = Object.assign({}, REGLAGES_DEFAUT, { nom: '', adresse: '', prenom: '',
+    creditMensualite: '', creditFin: '', creditMontant: '', creditTaux: '', creditAssurance: '', creditCapitalRestant: '', creditCapitalDate: '',
+    creditAutoMensualite: '', creditAutoFin: '', lienDrive: '' });
+  try { r.lienDrive = dossierDocuments_().getUrl(); } catch (e) {}
+  CACHE_.defauts = r; return r;
+}
 const DUREE_JETON_JOURS = 30;   // prolongé à chaque utilisation (au plus une fois par jour)
 // Dossier Drive « Maison – documents » (factures et échéanciers en PDF), créé le 09/12/2026.
 const DOSSIER_DOCUMENTS = '1699w7tryrV5trgOlbNjdghmghda6KK94';
@@ -102,10 +123,12 @@ function doGet(e) {
   }
   if (typeof PROJET_SERVEUR !== 'undefined') return texteHtml_('Accès refusé.');
   const email = emailGoogle_();
-  if (AUTORISES.indexOf(email) < 0) {
+  if (comptes_().indexOf(email) < 0) {
     return texteHtml_('Ce compte Google (' + (email || 'inconnu') + ') n\'est pas autorisé à ouvrir l\'appli Maison.');
   }
-  const url = ADRESSE_APPLI + '#jeton=' + encodeURIComponent(creerJeton_(email));
+  // Dans une copie, l'appli apprend l'adresse de SES projets Google (gardée ensuite sur le téléphone).
+  const cp = copie_(), suite = cp ? '?serveur=' + encodeURIComponent(cp.serveur) + '&connexion=' + encodeURIComponent(cp.connexion) : '';
+  const url = ADRESSE_APPLI + suite + '#jeton=' + encodeURIComponent(creerJeton_(email));
   const lien = url.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
   const html = '<!DOCTYPE html><html><head><base target="_top"></head>' +
     '<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#eef0f4;font-family:-apple-system,system-ui,Segoe UI,sans-serif;color:#1f2937">' +
@@ -146,7 +169,7 @@ function verifierJeton_(jeton) {
   try { texte = Utilities.newBlob(Utilities.base64DecodeWebSafe(corps + '==='.slice((corps.length + 3) % 4))).getDataAsString('UTF-8'); } catch (e) { return ''; }
   const p = texte.split('|'), email = String(p[0] || '').toLowerCase();
   if (!(Number(p[1]) > Date.now())) return '';
-  if (AUTORISES.indexOf(email) < 0) return '';
+  if (comptes_().indexOf(email) < 0) return '';
   // « Déconnecter tous les appareils » : les jetons créés avant cette date ne marchent plus.
   const limite = Number(proprietes_().JETONS_VALIDES_APRES || 0);
   if (limite && !(Number(p[2]) > limite)) return '';
@@ -333,6 +356,17 @@ function notificationsAEnvoyer(test) {
   if (f && f.getLastRow() > 1) f.getRange(2, 1, f.getLastRow() - 1, 2).getValues().forEach(l => { secrets[String(l[0])] = String(l[1]); });
   return { messages: msgs, abonnements: msgs.length ? abonnementsNotif_() : [], vapid: msgs.length ? { publique: secrets.vapidPublique, privee: secrets.vapidPrivee } : null };
 }
+// Copie : à l'installation, le robot range les clés de notification propres à cette copie dans l'onglet « secrets ».
+function initialiserNotifs(publique, privee) {
+  if (JETON_EN_COURS_.num !== ROBOT_NOTIF_) throw new Error('Réservé au robot des notifications.');
+  if (secretsNotif_().vapidPrivee) return { fait: false };
+  const ss = fichier_(); let f = ss.getSheetByName('secrets');
+  if (!f) { f = ss.insertSheet('secrets'); f.getRange(1, 1, 1, 2).setValues([['cle', 'valeur']]); }
+  f.getRange(f.getLastRow() + 1, 1, 2, 2).setNumberFormat('@').setValues([['vapidPublique', String(publique)], ['vapidPrivee', String(privee)]]);
+  try { reglages_(); dossierDocuments_(); TABLES && Object.keys(TABLES).forEach(n => onglet_(n)); } catch (e) { console.error(e); }
+  viderCache_();
+  return { fait: true, fichier: ss.getUrl() };
+}
 function retirerAbonnements(endpoints) {
   if (JETON_EN_COURS_.num !== ROBOT_NOTIF_) throw new Error('Réservé au robot des notifications.');
   const l = [].concat(endpoints || []).map(String);
@@ -367,7 +401,7 @@ function fichier_() {
   let id = proprietes_().DONNEES_ID, ss = null;
   if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
   if (!ss) {
-    ss = SpreadsheetApp.create('Maison Metz – données');
+    ss = SpreadsheetApp.create(copie_() ? 'Maison – données' : 'Maison Metz – données');
     ecrireProp_('DONNEES_ID', ss.getId());
   }
   CACHE_.ss = ss;
@@ -385,7 +419,7 @@ function onglet_(nom) {
     f.setFrozenRows(1);
     f.getRange('A:Z').setNumberFormat('@');
     if (nom === 'reglages') {
-      const l = Object.keys(REGLAGES_DEFAUT).map(k => [k, REGLAGES_DEFAUT[k]]);
+      const D0 = reglagesDefaut_(), l = Object.keys(D0).map(k => [k, D0[k]]);
       f.getRange(2, 1, l.length, 2).setValues(l);
     }
     const vide = ss.getSheetByName('Feuille 1') || ss.getSheetByName('Sheet1');
@@ -482,17 +516,17 @@ function valeurCellule_(col, v) {
   return String(v).slice(0, col === 'json' ? 5000 : 500);
 }
 function reglages_() {
-  const r = Object.assign({}, REGLAGES_DEFAUT);
-  lireTable_('reglages').forEach(x => { if (x.valeur !== '' || !(x.cle in REGLAGES_DEFAUT)) r[x.cle] = x.valeur; });
+  const D0 = reglagesDefaut_(), r = Object.assign({}, D0);
+  lireTable_('reglages').forEach(x => { if (x.valeur !== '' || !(x.cle in D0)) r[x.cle] = x.valeur; });
   // Dates de début d'année (MM-JJ) que Google aurait transformées en date ou en nombre : remises au bon format.
   ['debutAnneeGaz', 'debutAnneeElec', 'debutAnneeEau'].forEach(k => {
     const v = String(r[k] || '');
     if (/^\d{4}-\d{2}-\d{2}$/.test(v)) r[k] = v.slice(5);
     else if (/^\d{1,2}\.\d{1,2}$/.test(v)) { const [a, b] = v.split('.'); r[k] = ('0' + a).slice(-2) + '-' + (b.length === 1 ? b + '0' : b); }
-    if (!/^\d{2}-\d{2}$/.test(r[k])) r[k] = REGLAGES_DEFAUT[k];
+    if (!/^\d{2}-\d{2}$/.test(r[k])) r[k] = D0[k];
   });
   // Les prix qui avaient été mis par erreur avant le 09/12/2026 sont corrigés.
-  if (r.prixEau === '4.34') r.prixEau = REGLAGES_DEFAUT.prixEau;
+  if (r.prixEau === '4.34') r.prixEau = D0.prixEau;
   return r;
 }
 function nouvelId_() { return Utilities.getUuid().slice(0, 13); }
@@ -649,7 +683,7 @@ function ajouterDocuments(liste) {
   const docs = (Array.isArray(liste) ? liste : [liste]).filter(Boolean);
   if (!docs.length) throw new Error('Aucun fichier.');
   drive_(() => {
-    const dossier = DriveApp.getFolderById(DOSSIER_DOCUMENTS), maintenant = new Date().toISOString(), lignes = [];
+    const dossier = dossierDocuments_(), maintenant = new Date().toISOString(), lignes = [];
     docs.forEach(d => {
       const octets = Utilities.base64Decode(String(d.b64 || ''));
       if (!octets.length) throw new Error('Fichier vide : ' + (d.nom || ''));
@@ -722,6 +756,7 @@ function toutLire(forcer) {
     auto: lireAuto_(),
     reglages: reglages_(),
     url: fichier_().getUrl(),
+    vapid: copie_() ? (secretsNotif_().vapidPublique || '') : '',
     serveur: 2,
     jour: jour,
     modif: modif
@@ -939,7 +974,7 @@ function notePlein(montant, litres, km, prixLitre) {
   return 'Plein noté : ' + txt(m.toFixed(2)) + ' € pour ' + txt(l) + ' L (' + txt(prix.toFixed(3)) + ' €/L)' + (k > 0 ? ', ' + k + ' km' : '') + '.';
 }
 
-const API_ = { lireJournalAchats: lireJournalAchats, toutLire: toutLire, enregistrer: enregistrer, supprimer: supprimer, majReglages: majReglages, marquerFait: marquerFait,
+const API_ = { initialiserNotifs: initialiserNotifs, lireJournalAchats: lireJournalAchats, toutLire: toutLire, enregistrer: enregistrer, supprimer: supprimer, majReglages: majReglages, marquerFait: marquerFait,
   enregistrerRecurrente: enregistrerRecurrente, supprimerRecurrente: supprimerRecurrente,
   enregistrerAuto: enregistrerAuto, supprimerAuto: supprimerAuto,
   ajouterDocuments: ajouterDocuments, supprimerDocument: supprimerDocument, documentLire: documentLire,
@@ -976,4 +1011,4 @@ function doPost(e) {
 }
 
 // À lancer une fois dans l'éditeur du projet « serveur » pour donner les autorisations (fichier et Drive).
-function autoriser() { DriveApp.getFolderById(DOSSIER_DOCUMENTS).getName(); return fichier_().getUrl(); }
+function autoriser() { dossierDocuments_().getName(); return fichier_().getUrl(); }

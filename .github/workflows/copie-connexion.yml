@@ -1,0 +1,70 @@
+# Nouvelle copie séparée (ou nouvel accès) : lancé avec l'adresse copiée après l'autorisation Google
+# du compte de l'autre personne (adresse « http://localhost:8888/?code=… »). L'accès est gardé chiffré,
+# puis la copie est installée dans SON compte Google.
+name: "Copie : connexion Google"
+
+on:
+  workflow_dispatch:
+    inputs:
+      adresse:
+        description: "Adresse copiée après l'autorisation Google (commence par http://localhost:8888)"
+        required: true
+      nom:
+        description: "Nom court de la copie (lettres seulement)"
+        required: true
+        default: sandra
+
+permissions:
+  contents: write
+
+jobs:
+  acces:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Masquer l'adresse dans les journaux
+        env:
+          ADRESSE: ${{ inputs.adresse }}
+        run: echo "::add-mask::$ADRESSE"
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Créer l'accès chiffré de la copie
+        env:
+          ADRESSE: ${{ inputs.adresse }}
+          APP_SECRET: ${{ secrets.APP_SECRET }}
+          NOM: ${{ inputs.nom }}
+        run: |
+          NOM="$(printf '%s' "$NOM" | tr -cd 'a-zA-Z0-9-' | tr 'A-Z' 'a-z')"; [ -n "$NOM" ] || exit 1
+          node .github/outils/acces-google.js > "$RUNNER_TEMP/clasprc.json"
+          cd .github/outils && npm install --no-save --no-audit --no-fund web-push@3.6.7 >/dev/null && cd ../..
+          node -e '
+            const fs = require("fs"), crypto = require("crypto"), webpush = require("./.github/outils/node_modules/web-push");
+            (async () => {
+              const clasprc = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/clasprc.json", "utf8"));
+              const t = clasprc.tokens.default.access_token;
+              const u = await (await fetch("https://www.googleapis.com/oauth2/v2/userinfo", { headers: { Authorization: "Bearer " + t } })).json();
+              if (!u.email) throw new Error("Adresse du compte Google introuvable.");
+              const v = webpush.generateVAPIDKeys();
+              fs.writeFileSync(process.env.RUNNER_TEMP + "/copie.json", JSON.stringify({ clasprc, email: u.email, secret: crypto.randomBytes(32).toString("hex"), vapidPublique: v.publicKey, vapidPrivee: v.privateKey }));
+            })().catch(e => { console.error(e.message); process.exit(1); });'
+          if [ -f ".github/copies/$NOM.enc" ]; then
+            # Accès renouvelé : on garde la clé de connexion et les clés de notification d'avant
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -a -pass env:APP_SECRET -in ".github/copies/$NOM.enc" -out "$RUNNER_TEMP/ancien.json"
+            node -e 'const fs=require("fs"),T=process.env.RUNNER_TEMP,a=JSON.parse(fs.readFileSync(T+"/ancien.json")),n=JSON.parse(fs.readFileSync(T+"/copie.json"));fs.writeFileSync(T+"/copie.json",JSON.stringify(Object.assign({},a,{clasprc:n.clasprc,email:n.email})))'
+          fi
+          mkdir -p .github/copies
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -a -pass env:APP_SECRET -in "$RUNNER_TEMP/copie.json" -out ".github/copies/$NOM.enc"
+          rm -f "$RUNNER_TEMP/clasprc.json" "$RUNNER_TEMP/copie.json" "$RUNNER_TEMP/ancien.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ".github/copies/$NOM.enc"
+          git commit -m "Copie $NOM : accès Google (chiffré)"
+          git push
+
+  installer:
+    needs: acces
+    uses: ./.github/workflows/copies.yml
+    secrets: inherit

@@ -110,6 +110,7 @@ async function capture(page, nom) { if (CAPTURES) await page.screenshot({ path: 
     await page.click('#btnNouvelleRec');
     await page.fill('#fMontant', '2 150');
     await page.fill('#fLib', 'Salaire décembre');
+    if (await page.$('#fDate')) await page.fill('#fDate', '2026-12-10');   // milieu de mois (fin de mois = mois suivant)
     await page.click('#fOk');
     await page.waitForTimeout(200);
     const t = await page.textContent('#vueRecettes');

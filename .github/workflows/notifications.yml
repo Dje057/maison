@@ -22,7 +22,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: .github/outils
+          sparse-checkout: |
+            .github/outils
+            .github/copies
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -34,3 +36,19 @@ jobs:
           DEPLOIEMENT_SERVEUR: AKfycbwKBUaIgl9SB-Law9vEvobqbCq1VeddwHHMadYpzigK6CwSHiJXNMJdbcFQ8I-ISk1y
           TEST: ${{ github.event_name == 'schedule' && 'non' || 'oui' }}
         run: node .github/outils/notifications.js
+      - name: Envoyer (copies séparées)
+        env:
+          APP_SECRET: ${{ secrets.APP_SECRET }}
+          TEST: ${{ github.event_name == 'schedule' && 'non' || 'oui' }}
+        run: |
+          shopt -s nullglob
+          for f in .github/copies/*.enc; do
+            nom="$(basename "$f" .enc)"; [ -f ".github/copies/$nom.json" ] || continue
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -a -pass env:APP_SECRET -in "$f" -out "$RUNNER_TEMP/c.json"
+            export DEPLOIEMENT_SERVEUR="$(node -e 'console.log(require(process.argv[1]).serveur.deploymentId||"")' "$PWD/.github/copies/$nom.json")"
+            export EMAIL="$(node -e 'console.log(require(process.argv[1]).email)' "$RUNNER_TEMP/c.json")"
+            S="$(node -e 'console.log(require(process.argv[1]).secret)' "$RUNNER_TEMP/c.json")"
+            echo "::add-mask::$EMAIL"; echo "::add-mask::$S"
+            rm -f "$RUNNER_TEMP/c.json"
+            [ -n "$DEPLOIEMENT_SERVEUR" ] && APP_SECRET="$S" node .github/outils/notifications.js || echo "Copie $nom : pas de notification envoyée."
+          done

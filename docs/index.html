@@ -360,6 +360,25 @@
   var SERVEUR = 'https://script.google.com/macros/s/AKfycbwKBUaIgl9SB-Law9vEvobqbCq1VeddwHHMadYpzigK6CwSHiJXNMJdbcFQ8I-ISk1y/exec';
   var EDITEUR_SERVEUR = 'https://script.google.com/d/1CEAAvBayxbR1IOGPXYPD8r8dVWGW4-I7WHvEYymKTNRcE9faYeqv1cti/edit';
   var K_JETON = 'maisonJeton', K_DONNEES = 'maisonDonnees';
+  // Copie séparée (une autre personne, avec ses propres projets Google) : la page de connexion de SA copie
+  // renvoie ici avec ?serveur=…&connexion=… ; ces adresses sont gardées sur le téléphone.
+  var COPIE = null;
+  (function () {
+    var ok = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,}\/exec$/;
+    try { COPIE = JSON.parse(localStorage.getItem('maisonCopie') || 'null'); } catch (e) { COPIE = null; }
+    var m = /[?&]serveur=([^&#]+)/.exec(location.search), c = /[?&]connexion=([^&#]+)/.exec(location.search);
+    if (m && c) {
+      var sv = decodeURIComponent(m[1]), cx = decodeURIComponent(c[1]);
+      if (ok.test(sv) && ok.test(cx)) {
+        if (!COPIE || COPIE.serveur !== sv) { try { localStorage.removeItem(K_DONNEES); } catch (e) {} }
+        COPIE = { serveur: sv, connexion: cx };
+        try { localStorage.setItem('maisonCopie', JSON.stringify(COPIE)); } catch (e) {}
+      }
+      try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+    }
+    if (COPIE && !(ok.test(COPIE.serveur) && ok.test(COPIE.connexion))) COPIE = null;
+    if (COPIE) { CONNEXION = COPIE.connexion; SERVEUR = COPIE.serveur; EDITEUR_SERVEUR = ''; }
+  })();
   // Les années 2025 et avant ne sont plus montrées dans l'appli (elles restent dans le fichier pour les calculs).
   var ANNEE_MIN = 2026, DATE_MIN = '2026-01-01';
 
@@ -532,7 +551,7 @@
       if (p !== 'granted') throw new Error('Notifications refusées. Réglages de l\'iPhone → Notifications → Maison pour les autoriser.');
       return navigator.serviceWorker.register('/maison/sw.js', { scope: '/maison/' });
     }).then(function () { return navigator.serviceWorker.ready; })
-      .then(function (reg) { return reg.pushManager.getSubscription().then(function (s) { return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: cleOctets(VAPID_PUBLIQUE) }); }); })
+      .then(function (reg) { return reg.pushManager.getSubscription().then(function (s) { return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: cleOctets(COPIE ? ((D && D.vapid) || VAPID_PUBLIQUE) : VAPID_PUBLIQUE) }); }); })
       .then(function (abo) { return appel('abonnerNotifications', [abo.toJSON(), nomAppareil()]); })
       .then(function () { ecrire('maisonNotif', 'oui'); });
   }
@@ -809,8 +828,8 @@
   }
   function infoCredit(type) {
     var c = CREDITS[type], r = D.reglages, rc = recCredit(type);
-    var M = rc ? num(rc.montant) : (num(r[c.cle + 'Mensualite']) || c.defM);
-    var fin = rc && /^\d{4}-\d{2}-\d{2}$/.test(rc.fin) ? rc.fin : (/^\d{4}-\d{2}-\d{2}$/.test(r[c.cle + 'Fin'] || '') ? r[c.cle + 'Fin'] : c.defFin);
+    var M = rc ? num(rc.montant) : (num(r[c.cle + 'Mensualite']) || (COPIE ? 0 : c.defM));
+    var fin = rc && /^\d{4}-\d{2}-\d{2}$/.test(rc.fin) ? rc.fin : (/^\d{4}-\d{2}-\d{2}$/.test(r[c.cle + 'Fin'] || '') ? r[c.cle + 'Fin'] : (COPIE ? '' : c.defFin));
     var jour = Number((rc && rc.debut ? rc.debut : fin).slice(8, 10)), auj = aujourdhui();
     function dateDu(a, m) { var dj = new Date(a, m, 0).getDate(); return a + '-' + ('0' + m).slice(-2) + '-' + ('0' + Math.min(jour, dj)).slice(-2); }
     function echeances(depuis) {
@@ -934,6 +953,7 @@
   }
   function carteCredit(type) {
     var cr = infoCredit(type);
+    if (!cr.M || !cr.fin) return '';   // copie sans ce crédit : rien à montrer
     // Encart compact : nom + montant restant à gauche, mensualité à droite, barre fine, une ligne de détail.
     return '<div class="carte cred" data-credit="' + type + '">' +
       '<div class="cl1"><span class="cnom">' + cr.ico + ' ' + h(cr.nom) + '</span><span class="cmens">' + euros(cr.M) + '<small>/mois</small></span></div>' +
@@ -1128,7 +1148,7 @@
       '<div class="stat" data-aller="Echeances"><div class="t">À faire</div><div class="v">' + aFaire + (retards ? ' <small style="font-size:12px">(' + retards + ' en retard)</small>' : '') + '</div></div>' +
       '</div></div>' +
       '<div class="tuiles" style="grid-template-columns:1fr"><div class="tuile" data-aller="Recettes"><div class="t">Recettes de ' + MOIS_LONGS[new Date().getMonth()] + '</div><div class="v vert">' + euros(recMois) + '</div></div></div>' + '</div>' +
-      '<div class="bloc b-credits"><h2>Crédits</h2><div class="banque"></div>' + carteCredit('credit') + carteCredit('creditauto') + '</div>';
+      ((carteCredit('credit') + carteCredit('creditauto')) ? '<div class="bloc b-credits"><h2>Crédits</h2><div class="banque"></div>' + carteCredit('credit') + carteCredit('creditauto') + '</div>' : '');
     if (el('rappelNotif')) el('rappelNotif').onclick = function () {
       message('Activation…');
       activerNotifications().then(function () { dessiner(); message('Notifications activées'); }).catch(function (e) { alert(e.message); });
@@ -1278,7 +1298,7 @@
     var auj = aujourdhui(), dejaPaye = somme(liste.filter(function (x) { return x.date <= auj; }));
     var nbRec = (D.recurrentes || []).filter(function (r) { return r.actif !== 'non' && !estRecetteMens(r); }).length;
     el('vueDepenses').innerHTML =
-      '<h1>Dépenses</h1><p class="sous">' + h(D.reglages.nom || 'Metz') + '</p>' +
+      '<h1>Dépenses</h1><p class="sous">' + h(D.reglages.nom || (COPIE ? 'Maison' : 'Metz')) + '</p>' +
       selecteurAnnee(a, 'annee') +
       '<div class="tuiles deux"><div class="tuile"><div class="t">Déjà payé en ' + a + '</div><div class="v">' + euros(dejaPaye) + '</div></div>' +
       '<div class="tuile"><div class="t">Total ' + a + ' (prévus compris)</div><div class="v">' + euros(total) + '</div></div></div>' +
@@ -1510,7 +1530,7 @@
     el('vueReglages').innerHTML =
       '<div class="haut"><h1 style="margin:0">Réglages</h1>' + retour('btnRetour', retourVue === 'Reglages' ? 'Accueil' : retourVue) + '</div>' +
       // Prénom, nom, adresse et lien Drive : gardés (cachés) pour l'enregistrement, mais plus affichés.
-      '<div class="carte" hidden>' + champ('prenom', 'Votre prénom (pour « Bonjour »)') + champ('nom', 'Nom de la maison') + champ('adresse', 'Adresse', 'text', 'rue, code postal, Metz') +
+      '<div class="carte"' + (COPIE ? '' : ' hidden') + '>' + champ('prenom', 'Votre prénom (pour « Bonjour »)') + champ('nom', 'Nom de la maison') + champ('adresse', 'Adresse', 'text', 'rue, code postal, Metz') +
       champ('lienDrive', 'Lien du dossier Google Drive (factures, documents)', 'url', 'https://drive.google.com/…') + '</div>' +
       '<details class="menu" data-menu="elec"' + (menusOuverts.elec ? ' open' : '') + '><summary><h2>⚡ Électricité (Tempo)</h2><span class="chev">›</span></summary><div class="carte">' +
       '<p class="petit" style="margin:0 4px 12px">Prix TTC au 1er août 2026, vérifiés sur la facture UEM du 14/09/2026.</p>' +
@@ -1527,7 +1547,7 @@
       '<details class="menu" data-menu="donnees"' + (menusOuverts.donnees ? ' open' : '') + '><summary><h2>📂 Données</h2><span class="chev">›</span></summary><div class="liste">' +
       (r.lienDrive ? '<a class="ligne" href="' + h(r.lienDrive) + '" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><div class="ico" style="background:#2563eb22">📁</div><div class="milieu"><div class="titre">Ouvrir le dossier Google Drive</div><div class="detail">Factures, contrats et documents</div></div></a>' : '') +
       (D.url ? '<a class="ligne" href="' + h(D.url) + '" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><div class="ico" style="background:#16a34a22">📊</div><div class="milieu"><div class="titre">Ouvrir le fichier Google Sheets</div><div class="detail">Toutes les données de l\'appli</div></div></a>' : '') +
-      '<a class="ligne" href="' + h(EDITEUR_SERVEUR) + '" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><div class="ico" style="background:#f59e0b22">🔑</div><div class="milieu"><div class="titre">Autoriser Drive</div><div class="detail" style="white-space:normal">Une seule fois si les PDF ne s\'ouvrent pas : lancer « autoriser »</div></div></a>' +
+      (EDITEUR_SERVEUR ? '<a class="ligne" href="' + h(EDITEUR_SERVEUR) + '" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><div class="ico" style="background:#f59e0b22">🔑</div><div class="milieu"><div class="titre">Autoriser Drive</div><div class="detail" style="white-space:normal">Une seule fois si les PDF ne s\'ouvrent pas : lancer « autoriser »</div></div></a>' : '') +
       '<div class="ligne" id="btnDeconnexion"><div class="ico" style="background:#e11d4822">🚪</div><div class="milieu"><div class="titre">Se déconnecter</div><div class="detail">' + h(lire('maisonEmail') || '') + '</div></div></div></div></details>' +
       '<details class="menu" data-menu="securite"' + (menusOuverts.securite ? ' open' : '') + '><summary><h2>🛡️ Sécurité</h2><span class="chev">›</span></summary><div class="liste">' +
       '<div class="ligne" id="btnFaceId"><div class="ico" style="background:#16a34a22">🔒</div><div class="milieu"><div class="titre">Verrouillage Face ID</div><div class="detail">' + (lire('maisonVerrou') ? 'Activé sur cet appareil · toucher pour désactiver' : 'Désactivé · toucher pour activer') + '</div></div></div>' +
@@ -1535,7 +1555,7 @@
       '<div class="ligne" id="btnSiri"><div class="ico" style="background:#47556922">🎙️</div><div class="milieu"><div class="titre">Raccourcis Siri et Apple Pay</div><div class="detail">Noter un plein en parlant, et chaque paiement Apple Pay tout seul</div></div></div>' +
       '<div class="ligne" id="btnAppareils"><div class="ico" style="background:#0e749022">📱</div><div class="milieu"><div class="titre">Appareils connectés</div><div class="detail">Voir qui a ouvert l\'appli</div></div></div>' +
       '<div class="ligne" id="btnPartout"><div class="ico" style="background:#e11d4822">⛔</div><div class="milieu"><div class="titre">Déconnecter tous les appareils</div><div class="detail">En cas de doute ou de téléphone perdu</div></div></div></div></details>' +
-      '<p class="synchro">Maison · données dans le Google Drive de djephx57</p>';
+      '<p class="synchro">Maison · données dans ' + (COPIE ? 'ton Google Drive' : 'le Google Drive de djephx57') + '</p>';
     ['debutAnneeGaz', 'debutAnneeElec', 'debutAnneeEau'].forEach(function (k) {
       el('rg_' + k).addEventListener('input', function (ev) {
         var c = this.value.replace(/\D/g, '').slice(0, 4);
