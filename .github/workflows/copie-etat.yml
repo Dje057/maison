@@ -7,6 +7,10 @@ on:
         description: "Nom de la copie"
         required: true
         default: sandra
+      action:
+        description: "Action (vide = regarder seulement, vider-prelevements)"
+        required: false
+        default: ""
 jobs:
   etat:
     runs-on: ubuntu-latest
@@ -19,6 +23,7 @@ jobs:
         env:
           APP_SECRET: ${{ secrets.APP_SECRET }}
           NOM: ${{ inputs.nom }}
+          ACTION: ${{ inputs.action }}
         run: |
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -a -pass env:APP_SECRET -in ".github/copies/$NOM.enc" -out "$RUNNER_TEMP/c.json"
           CONFIG="$RUNNER_TEMP/c.json" node .github/outils/copie-etat.js; rm -f "$RUNNER_TEMP/c.json"

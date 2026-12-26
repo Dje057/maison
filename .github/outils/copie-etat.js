@@ -6,6 +6,8 @@ const etat = JSON.parse(fs.readFileSync('.github/copies/' + process.env.NOM + '.
 (async () => {
   const t = Date.now(), corps = Buffer.from([cfg.email, t + 600000, t, 'robot-notifications'].join('|')).toString('base64url');
   const jeton = corps + '.' + crypto.createHmac('sha256', cfg.secret).update(corps).digest('base64url');
+  const appel = async (fn) => (await (await fetch('https://script.google.com/macros/s/' + etat.serveur.deploymentId + '/exec', { method: 'POST', body: JSON.stringify({ jeton, fn, args: [] }) })).json());
+  if (process.env.ACTION === 'vider-prelevements') { const v = await appel('viderPrelevementsCopie'); console.log('Nettoyage : ' + JSON.stringify(v.resultat || v.erreur)); }
   const r = await fetch('https://script.google.com/macros/s/' + etat.serveur.deploymentId + '/exec', { method: 'POST', body: JSON.stringify({ jeton, fn: 'toutLire', args: [] }) });
   const d = (await r.json()).resultat || {};
   for (const k of ['depenses', 'recettes', 'recurrentes', 'echeances', 'releves', 'documents', 'auto']) {

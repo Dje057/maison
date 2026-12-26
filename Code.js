@@ -367,6 +367,20 @@ function initialiserNotifs(publique, privee) {
   viderCache_();
   return { fait: true, fichier: ss.getUrl() };
 }
+// Copie séparée seulement : efface les prélèvements recopiés par erreur à l'installation (et leurs dépenses).
+function viderPrelevementsCopie() {
+  if (JETON_EN_COURS_.num !== ROBOT_NOTIF_) throw new Error('Réservé au robot.');
+  if (!copie_()) throw new Error('Seulement dans une copie.');
+  let n = 0, m = 0;
+  verrou_(() => {
+    const recs = lireTable_('recurrentes'), deps = lireTable_('depenses'), garder = deps.filter(x => !x.rec);
+    n = recs.length; m = deps.length - garder.length;
+    reecrireTable_('recurrentes', []); reecrireTable_('depenses', garder);
+    ecrireProp_('recurrentesInit', 'fait');
+  });
+  viderCache_();
+  return { prelevements: n, depenses: m };
+}
 function retirerAbonnements(endpoints) {
   if (JETON_EN_COURS_.num !== ROBOT_NOTIF_) throw new Error('Réservé au robot des notifications.');
   const l = [].concat(endpoints || []).map(String);
@@ -553,6 +567,8 @@ const RECURRENTES_INIT_ = [
 ];
 function initRecurrentes_() {
   if (proprietes_().recurrentesInit) return;
+  // Copie séparée : aucun prélèvement de départ (ceux-ci sont ceux de Jérôme), chacun ajoute les siens.
+  if (copie_()) { ecrireProp_('recurrentesInit', 'fait'); return; }
   const existantes = lireTable_('recurrentes');
   if (!existantes.length) {
     const depenses = lireTable_('depenses'), maintenant = new Date().toISOString();
@@ -974,7 +990,7 @@ function notePlein(montant, litres, km, prixLitre) {
   return 'Plein noté : ' + txt(m.toFixed(2)) + ' € pour ' + txt(l) + ' L (' + txt(prix.toFixed(3)) + ' €/L)' + (k > 0 ? ', ' + k + ' km' : '') + '.';
 }
 
-const API_ = { initialiserNotifs: initialiserNotifs, lireJournalAchats: lireJournalAchats, toutLire: toutLire, enregistrer: enregistrer, supprimer: supprimer, majReglages: majReglages, marquerFait: marquerFait,
+const API_ = { viderPrelevementsCopie: viderPrelevementsCopie, initialiserNotifs: initialiserNotifs, lireJournalAchats: lireJournalAchats, toutLire: toutLire, enregistrer: enregistrer, supprimer: supprimer, majReglages: majReglages, marquerFait: marquerFait,
   enregistrerRecurrente: enregistrerRecurrente, supprimerRecurrente: supprimerRecurrente,
   enregistrerAuto: enregistrerAuto, supprimerAuto: supprimerAuto,
   ajouterDocuments: ajouterDocuments, supprimerDocument: supprimerDocument, documentLire: documentLire,
