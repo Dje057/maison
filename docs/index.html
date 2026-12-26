@@ -379,6 +379,7 @@
   // Copie séparée (une autre personne, avec ses propres projets Google) : la page de connexion de SA copie
   // renvoie ici avec ?serveur=…&connexion=… ; ces adresses sont gardées sur le téléphone.
   var COPIE = null;
+  function paramsCopie(debut) { return COPIE ? debut + 'serveur=' + encodeURIComponent(COPIE.serveur) + '&connexion=' + encodeURIComponent(COPIE.connexion) : ''; }
   (function () {
     var ok = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,}\/exec$/;
     try { COPIE = JSON.parse(localStorage.getItem('maisonCopie') || 'null'); } catch (e) { COPIE = null; }
@@ -390,10 +391,16 @@
         COPIE = { serveur: sv, connexion: cx };
         try { localStorage.setItem('maisonCopie', JSON.stringify(COPIE)); } catch (e) {}
       }
-      try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
     }
     if (COPIE && !(ok.test(COPIE.serveur) && ok.test(COPIE.connexion))) COPIE = null;
-    if (COPIE) { CONNEXION = COPIE.connexion; SERVEUR = COPIE.serveur; EDITEUR_SERVEUR = ''; document.documentElement.classList.add('classique'); }
+    if (COPIE) {
+      CONNEXION = COPIE.connexion; SERVEUR = COPIE.serveur; EDITEUR_SERVEUR = ''; document.documentElement.classList.add('classique');
+      // L'appli posée sur l'écran d'accueil a sa propre mémoire : on garde les adresses de la copie dans l'adresse de la page
+      // et on retire le manifeste (sinon l'iPhone rouvrirait /maison/ tout court, c'est-à-dire l'appli de Jérôme).
+      try { history.replaceState(null, '', location.pathname + paramsCopie('?') + location.hash); } catch (e) {}
+      var lm = document.querySelector('link[rel=manifest]'); if (lm) lm.parentNode.removeChild(lm);
+      var tl = document.querySelector('meta[name=apple-mobile-web-app-title]'); if (tl) tl.setAttribute('content', 'Ma maison');
+    }
   })();
   // Les années 2025 et avant ne sont plus montrées dans l'appli (elles restent dans le fichier pour les calculs).
   var ANNEE_MIN = 2026, DATE_MIN = '2026-01-01';
@@ -2207,7 +2214,7 @@
   if (hs.get('jeton')) {
     ecrire(K_JETON, hs.get('jeton'));
     try { ecrire('maisonEmail', atob(hs.get('jeton').split('.')[0].replace(/-/g, '+').replace(/_/g, '/')).split('|')[0]); } catch (e) {}
-    history.replaceState(null, '', location.pathname);
+    history.replaceState(null, '', location.pathname + paramsCopie('?'));
   }
   // Mise à jour automatique : nouvelle version de l'appli et données fraîches,
   // à l'ouverture et à chaque retour dans l'appli (au plus une fois par minute).
@@ -2226,7 +2233,7 @@
       ecrire('maisonVersion2', e);
       if (avant && avant !== e && !envoisEnCours && location.search.indexOf('v=' + e) < 0) {
         // Adresse neuve (?v=…) : le téléphone ne peut pas reprendre l'ancienne page gardée en mémoire.
-        location.replace(location.pathname + '?v=' + e + location.hash);
+        location.replace(location.pathname + '?v=' + e + paramsCopie('&') + location.hash);
       }
     }).catch(function () {});
   }
