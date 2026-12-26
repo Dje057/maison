@@ -32,7 +32,7 @@ const serveur = http.createServer((req, res) => {
 });
 
 let n = 0;
-async function etape(nom, fn) { await fn(); n++; console.log('✓ ' + nom); }
+async function etape(nom, fn) { if (process.env.COPIE && /énergie|PDF|Tempo/.test(nom)) { console.log('– (sans objet dans une copie) ' + nom); return; } await fn(); n++; console.log('✓ ' + nom); }
 async function capture(page, nom) { if (CAPTURES) await page.screenshot({ path: path.join(CAPTURES, nom + '.png'), fullPage: true }); }
 
 (async () => {
@@ -42,6 +42,7 @@ async function capture(page, nom) { if (CAPTURES) await page.screenshot({ path: 
   const ctx = await navigateur.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'fr-FR', timezoneId: 'Europe/Paris' });
   const page = await ctx.newPage();
   const erreurs = [];
+  const accueil = async () => { if (await page.isVisible('nav [data-vue="Accueil"]')) await page.click('nav [data-vue="Accueil"]'); else await page.click('section.page:not([hidden]) .btnMaison'); };
   page.on('pageerror', e => erreurs.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/Content Security Policy|favicon/.test(m.text())) erreurs.push(m.text()); });
   await page.route('https://script.google.com/**', async route => {
@@ -51,7 +52,8 @@ async function capture(page, nom) { if (CAPTURES) await page.screenshot({ path: 
     if (delai) await new Promise(r => setTimeout(r, delai));
     route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: rep });
   });
-  await page.goto(base + '#jeton=' + encodeURIComponent(jeton));
+  const sc = process.env.COPIE ? '?serveur=' + encodeURIComponent('https://script.google.com/macros/s/AKfycbTESTSERVEURCOPIE000000/exec') + '&connexion=' + encodeURIComponent('https://script.google.com/macros/s/AKfycbTESTCONNEXIONCOPIE0000/exec') : '';
+  await page.goto(base + sc + '#jeton=' + encodeURIComponent(jeton));
   await page.waitForSelector('#vueAccueil .hero');
 
   await etape('accueil : crédit auto sous crédit immobilier, sans « Dernières dépenses »', async () => {
@@ -176,7 +178,7 @@ async function capture(page, nom) { if (CAPTURES) await page.screenshot({ path: 
   });
 
   await etape('crédit immobilier : capital restant dû 54 421,12 € et tableau d\'amortissement', async () => {
-    await page.click('nav [data-vue="Accueil"]');
+    await accueil();
     await page.click('#vueAccueil [data-credit="credit"].carte');
     const t = await page.textContent('#vueCredit');
     assert.ok(/54\s?421,12/.test(t), 'capital banque');
@@ -212,7 +214,7 @@ async function capture(page, nom) { if (CAPTURES) await page.screenshot({ path: 
     await page.click('nav [data-vue="Echeances"]');
     await page.click('[data-filtre="prelev"]');
     assert.ok(/prélèvements dans les 60 jours/.test(await page.textContent('#vueEcheances')));
-    await page.click('nav [data-vue="Accueil"]');
+    await accueil();
     await page.click('[data-aller="Reglages"]');
     const t = await page.textContent('#vueReglages');
     assert.ok(/Rouge heures pleines/.test(t));
@@ -227,7 +229,7 @@ async function capture(page, nom) { if (CAPTURES) await page.screenshot({ path: 
   });
 
   await etape('carnet auto : VITO, nouvelle dépense, compteur et entretien fait', async () => {
-    await page.click('nav [data-vue="Accueil"]');
+    await accueil();
     const t = await page.textContent('#vueAccueil');
     assert.ok(/VITO/.test(t) && /Voiture/.test(t), 'carte voiture sur l\'accueil');
     await page.click('#vueAccueil .lien[data-aller="Auto"]');
