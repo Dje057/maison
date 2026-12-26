@@ -274,7 +274,11 @@
   html.classique nav .plus{color:#fff!important;background:#2563eb!important;box-shadow:0 6px 16px rgba(37,99,235,.35)!important}
   html.classique .nbAcc{background:#2563eb!important}
   html.sansEnergie nav [data-vue="Energie"]{display:none!important}
-  html.sansEnergie nav .dedans{grid-template-columns:1fr 1fr 1fr 1.15fr 1.5fr 1.5fr!important}
+  html.sansEnergie nav [data-vue="Accueil"]{display:none!important}
+  html.sansEnergie nav .dedans{grid-template-columns:repeat(5,1fr)!important}
+  html.sansEnergie .b-mois .hero .stats{grid-template-columns:1fr 1fr!important}
+  .btnMaison{display:inline-flex;align-items:center;gap:6px;border:1px solid #e5e7eb;background:#fff;color:#2563eb;font-weight:600;font-size:14px;padding:7px 13px 7px 10px;border-radius:999px;margin:0 0 10px;box-shadow:0 1px 3px rgba(15,23,42,.06);cursor:pointer}
+  .btnMaison svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 </style>
 
 </head>
@@ -917,6 +921,11 @@
       el('btnReparer').onclick = function () { ecrire(K_DONNEES, null); ecrire('maisonPhotoAuto', null); D = null; el('appli').hidden = true; el('ecranChargement').hidden = false; charger(true); };
     }
     document.querySelectorAll('nav [data-vue]').forEach(function (b) { b.classList.toggle('actif', b.getAttribute('data-vue') === vue); });
+    // Copie : l'Accueil n'est plus dans la barre du bas, mais en haut à gauche de chaque écran.
+    if (COPIE && vue !== 'Accueil') {
+      var pv = el('vue' + vue);
+      if (pv && !pv.querySelector('.btnMaison')) pv.insertAdjacentHTML('afterbegin', '<button type="button" class="btnMaison" data-aller="Accueil"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Accueil</button>');
+    }
     if (nouveauId) setTimeout(function () { nouveauId = null; }, 3000);
   }
   function aller(v) {
@@ -1168,7 +1177,7 @@
       '<div class="bloc b-mois"><h2>Ce mois-ci</h2><div class="hero" data-aller="Depenses" style="cursor:pointer"><div class="petit">Dépenses de ' + MOIS_LONGS[new Date().getMonth()] + '</div>' +
       '<div class="grand">' + euros(total) + '</div>' +
       '<div class="stats">' +
-      '<div class="stat" data-aller="Energie"><div class="t">Énergie</div><div class="v">' + euros(energieTotal, 0) + '</div></div>' +
+      (COPIE ? '' : '<div class="stat" data-aller="Energie"><div class="t">Énergie</div><div class="v">' + euros(energieTotal, 0) + '</div></div>') +
       '<div class="stat" data-credit="credit"><div class="t">Crédits / mois</div><div class="v">' + euros(credits, 0) + '</div></div>' +
       '<div class="stat" data-aller="Echeances"><div class="t">À faire</div><div class="v">' + aFaire + (retards ? ' <small style="font-size:12px">(' + retards + ' en retard)</small>' : '') + '</div></div>' +
       '</div></div>' +
