@@ -560,6 +560,7 @@
     faceIdEnCours = true;
     verifierFaceId().then(function () {
       faceIdEnCours = false; deverrouille = true; marquerActif(); el('ecranVerrou').hidden = true;
+      setTimeout(verifierVersion, 300);   // une nouvelle version rechargera la page sans redemander Face ID (utilisée à l'instant)
       if (D) { montrerAppli(); dessiner(); } else el('ecranChargement').hidden = false;
       if (!donneesFraiches || !D) charger();
     }).catch(function () {
@@ -2270,7 +2271,8 @@
   if (!lire(K_JETON)) { connexionAuto(); return; }
   try { D = JSON.parse(lire(K_DONNEES) || 'null'); if (D) completer(D); } catch (e) { D = null; }
   if (lire('maisonVerrou') && utiliseRecemment()) deverrouille = true;
-  if (verrouActif()) { dernierControle = Date.now(); verifierVersion(); montrerVerrou(); charger('auto'); setTimeout(surveillerAppareils, 4000); return; }
+  // Verrouillée : on attend Face ID avant de chercher une nouvelle version (sinon le rechargement redemandait Face ID).
+  if (verrouActif()) { dernierControle = Date.now(); montrerVerrou(); charger('auto'); setTimeout(surveillerAppareils, 4000); return; }
   // Les données de la dernière visite s'affichent tout de suite ; la mise à jour arrive ensuite.
   if (D) { montrerAppli(); dessiner(); } else { window.__maisonPrete = true; el('ecranChargement').hidden = false; }
   dernierControle = Date.now(); verifierVersion(); charger('auto');
