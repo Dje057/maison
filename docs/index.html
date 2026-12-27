@@ -434,10 +434,11 @@
     { id:'voiture', nom:'Voiture (entretien, réparation, péage…)', ico:'🚐', coul:'#7c3aed' },
     { id:'autre', nom:'Autres', ico:'📦', coul:'#9ca3af' }
   ];
-  // Copie de Sandra : pas d'énergie, mais ses deux gardes d'enfants (avant « Autres »).
+  // Copie de Sandra : ni énergie ni crédit auto, mais Enfants et ses deux gardes d'enfants (avant « Autres »).
   if (COPIE) {
-    CATEGORIES = CATEGORIES.filter(function (c) { return ['electricite', 'gaz', 'eau'].indexOf(c.id) < 0; });
+    CATEGORIES = CATEGORIES.filter(function (c) { return ['electricite', 'gaz', 'eau', 'creditauto'].indexOf(c.id) < 0; });
     CATEGORIES.splice(CATEGORIES.length - 1, 0,
+      { id:'enfants', nom:'Enfants', ico:'🧒', coul:'#f59e0b' },
       { id:'kinougarde', nom:'Kinougarde', ico:'👶', coul:'#db2777' },
       { id:'nounoud', nom:'Nounou D.', ico:'🧸', coul:'#a855f7' });
   }
