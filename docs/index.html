@@ -1735,14 +1735,18 @@
     }
     var E = depensesAuto(v), auj = new Date(), a = auj.getFullYear(), mois = moisCle(0);
     var duMois = E.filter(function (e) { return String(e.date).slice(0, 7) === mois; }), deLAnnee = E.filter(function (e) { return String(e.date).slice(0, 4) === String(a); });
-    var kms = E.filter(function (e) { return num(e.km) > 0; }).map(function (e) { return num(e.km); }), ecart = kms.length > 1 ? Math.max.apply(null, kms) - Math.min.apply(null, kms) : 0;
+    // Coût au km : sans les réparations (carrosserie, sinistre…), et seulement quand assez de km ont été faits pour que ça veuille dire quelque chose.
+    var kms = E.filter(function (e) { return num(e.km) > 0; }).map(function (e) { return num(e.km); });
+    if (num(v.km) > 0) kms.push(num(v.km));
+    var ecart = kms.length > 1 ? Math.max.apply(null, kms) - Math.min.apply(null, kms) : 0;
+    var coutKm = ecart >= 300 ? sommeAuto(E.filter(function (e) { return e.cat !== 'rep'; })) / ecart : null;
     var html = tete +
       (vs.length > 1 ? '<div class="segments">' + vs.map(function (x) { return '<button type="button" class="pilule' + (x.id === v.id ? ' actif' : '') + '" data-veh="' + h(x.id) + '">🚗 ' + h(x.name) + '</button>'; }).join('') + '</div>' : '') +
       heroAuto() + '<div class="petit" style="font-weight:800;font-style:italic;font-size:15px;color:#fff;letter-spacing:.3px;position:relative;z-index:1">' + h(v.name) + (v.plate ? ' · ' + h(v.plate) : '') + '</div><div class="grand">' + nombre(v.km) + ' km</div>' +
       '<span class="puce" id="btnCompteur" style="cursor:pointer">✏️ Mettre à jour le compteur</span>' +
       '<div class="stats"><div class="stat"><div class="t">Ce mois</div><div class="v">' + euros(sommeAuto(duMois), 0) + '</div></div>' +
       '<div class="stat"><div class="t">En ' + a + '</div><div class="v">' + euros(sommeAuto(deLAnnee), 0) + '</div></div>' +
-      '<div class="stat"><div class="t">Coût au km</div><div class="v">' + (ecart > 0 ? euros(sommeAuto(E) / ecart) : '—') + '</div></div></div></div>' +
+      '<div class="stat"><div class="t">Coût au km</div><div class="v">' + (coutKm != null ? euros(coutKm) : '—') + '</div></div></div></div>' +
       '<button type="button" class="btn principal" id="btnDepAuto" style="width:100%;margin-top:14px">+ Dépense voiture</button>' +
       '<div class="segments" style="margin-top:14px">' + [['tableau', 'Tableau'], ['historique', 'Historique'], ['echeances', 'Échéances'], ['vehicule', 'Véhicule']].map(function (o) {
         return '<button type="button" class="pilule' + (o[0] === ongletAuto ? ' actif' : '') + '" data-onglet-auto="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>';
