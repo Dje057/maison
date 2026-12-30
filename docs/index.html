@@ -273,6 +273,7 @@
   html.classique nav button.actif svg{filter:none!important}
   html.classique nav .plus{color:#fff!important;background:#2563eb!important;box-shadow:0 6px 16px rgba(37,99,235,.35)!important}
   html.classique .nbAcc{background:#2563eb!important}
+  html.classique .salaireRecu{color:#475569!important}
   html.sansEnergie nav [data-vue="Energie"]{display:none!important}
   html.sansEnergie nav [data-vue="Accueil"]{display:none!important}
   html.sansEnergie nav .dedans{grid-template-columns:repeat(5,1fr)!important}
@@ -281,6 +282,7 @@
   html.sansEnergie details[data-menu="elec"],html.sansEnergie details[data-menu="gaz"],html.sansEnergie details[data-menu="annees"]{display:none!important}
   .btnMaison{display:inline-flex;align-items:center;gap:6px;border:1px solid #e5e7eb;background:#fff;color:#2563eb;font-weight:600;font-size:14px;padding:7px 13px 7px 10px;border-radius:999px;margin:0 0 10px;box-shadow:0 1px 3px rgba(15,23,42,.06);cursor:pointer}
   .btnMaison svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .salaireRecu{margin:8px 2px 0;color:#fff;opacity:.85}
 </style>
 
 </head>
@@ -1085,17 +1087,31 @@
     return lignes;
   }
   // Petit résumé sur l'accueil : il ouvre l'onglet « Reste à vivre ».
+  // Salaire du mois prochain déjà tombé (versé à partir du 20) : l'argent est sur le compte maintenant.
+  // On affiche alors le vrai solde d'aujourd'hui (salaire compris) et ce qui restera à la fin du mois prochain.
+  function salaireAvance(mois) {
+    var auj = aujourdhui(), suivant = decalerMois(mois, 1), total = 0;
+    recettesBudget().forEach(function (x) { if (x.verse && x.verse <= auj && String(x.date).slice(0, 7) === suivant) total += num(x.montant); });
+    return total > 0 ? { mois: suivant, montant: Math.round(total * 100) / 100 } : null;
+  }
+  function chiffresReste(mois) {
+    var o = calcReste(mois), av = mois === aujourdhui().slice(0, 7) ? salaireAvance(mois) : null;
+    if (!av) return o.mv.length ? { auj: o.aujS, fin: o.fin, libFin: 'Fin du mois (prévu)' } : null;
+    var n = calcReste(av.mois);
+    return { auj: Math.round((o.aujS + av.montant) * 100) / 100, fin: n.fin, libFin: 'Fin ' + nomMoisLong(av.mois).split(' ')[0].toLowerCase() + ' (prévu)', avance: av };
+  }
   // Fond du bloc : vert si tout va bien, orange si on approche de 0, rouge si négatif (aujourd'hui ou en fin de mois).
   function etatReste(mois) {
-    var o = calcReste(mois); if (!o.mv.length) return '';
-    var c = couleurSolde(Math.min(o.aujS, o.fin));
+    var c0 = chiffresReste(mois); if (!c0) return '';
+    var c = couleurSolde(Math.min(c0.auj, c0.fin));
     return c === '#e11d48' ? ' rouge' : c === '#d97706' ? ' juste' : '';
   }
   function resumeReste(mois) {
-    var o = calcReste(mois); if (!o.mv.length) return '';
+    var c = chiffresReste(mois); if (!c) return '';
     return '<h2>Reste à vivre <span class="lien" data-aller="Solde">Détail ›</span></h2>' +
-      '<div class="tuiles deux" data-aller="Solde" style="cursor:pointer"><div class="tuile"><div class="t">Aujourd\'hui</div><div class="v" style="color:' + couleurSolde(o.aujS) + '">' + euros(o.aujS) + '</div></div>' +
-      '<div class="tuile"><div class="t">Fin du mois (prévu)</div><div class="v" style="color:' + couleurSolde(o.fin) + '">' + euros(o.fin) + '</div></div></div>';
+      '<div class="tuiles deux" data-aller="Solde" style="cursor:pointer"><div class="tuile"><div class="t">Aujourd\'hui</div><div class="v" style="color:' + couleurSolde(c.auj) + '">' + euros(c.auj) + '</div></div>' +
+      '<div class="tuile"><div class="t">' + h(c.libFin) + '</div><div class="v" style="color:' + couleurSolde(c.fin) + '">' + euros(c.fin) + '</div></div></div>' +
+      (c.avance ? '<div class="petit salaireRecu">💼 Salaire de ' + h(nomMoisLong(c.avance.mois).split(' ')[0].toLowerCase()) + ' reçu (' + euros(c.avance.montant) + ') : déjà compté.</div>' : '');
   }
   function blocDepart(o, mois) {
     var dp = o.depart, prec = nomMoisLong(decalerMois(mois, -1));
@@ -1109,7 +1125,10 @@
     var lim = decouvert();
     if (!lim) return '';
     if (o.passe) return '';
-    var dispo = (o.courant ? o.aujS : o.depart.valeur) + lim;
+    var avD = salaireAvance(moisCle(0));
+    var base = o.courant ? o.aujS : o.depart.valeur;
+    if (!o.courant && avD && decalerMois(moisCle(0), 1) === (o.mv[0] ? String(o.mv[0].date).slice(0, 7) : '')) base = chiffresReste(moisCle(0)).auj;   // salaire déjà reçu : vrai solde d'aujourd'hui
+    var dispo = base + lim;
     return '<div class="carte" style="margin-bottom:12px;' + (o.depasse ? 'border:2px solid #e11d48' : '') + '">' +
       '<div style="display:flex;justify-content:space-between;align-items:baseline"><div class="petit">Encore disponible (découvert de ' + euros(lim, 0) + ' compris)</div></div>' +
       '<div style="font-size:22px;font-weight:800;color:' + couleurSolde(dispo) + '">' + euros(dispo) + '</div>' +
@@ -1145,14 +1164,14 @@
   }
   var moisSolde = null;
   function vueSolde() {
-    if (!moisSolde) moisSolde = moisCle(0);
+    if (!moisSolde) { var avS = salaireAvance(moisCle(0)); moisSolde = avS ? avS.mois : moisCle(0); }
     var mois = moisSolde, o = calcReste(mois), peutReculer = decalerMois(mois, -1) >= ANNEE_MIN + '-01';
     el('vueSolde').innerHTML =
       '<h1>Reste à vivre</h1><p class="sous">Recettes moins dépenses du mois, au fil des prélèvements et des rentrées.</p>' +
       '<div class="annees"><button type="button" data-smois="-1"' + (peutReculer ? '' : ' disabled style="opacity:.3"') + '>‹</button><button type="button" class="actif">' + h(nomMoisLong(mois)) + '</button><button type="button" data-smois="1">›</button></div>' +
       blocDepart(o, mois) + blocDecouvert(o) +
       (o.mv.length ?
-        '<div class="tuiles deux">' + (o.courant ? '<div class="tuile"><div class="t">Aujourd\'hui</div><div class="v" style="color:' + couleurSolde(o.aujS) + '">' + euros(o.aujS) + '</div></div>' : '') +
+        '<div class="tuiles deux">' + (!o.courant && salaireAvance(moisCle(0)) && salaireAvance(moisCle(0)).mois === mois ? '<div class="tuile"><div class="t">Aujourd\'hui (salaire reçu)</div><div class="v" style="color:' + couleurSolde(chiffresReste(moisCle(0)).auj) + '">' + euros(chiffresReste(moisCle(0)).auj) + '</div></div>' : '') + (o.courant ? '<div class="tuile"><div class="t">Aujourd\'hui</div><div class="v" style="color:' + couleurSolde(o.aujS) + '">' + euros(o.aujS) + '</div></div>' : '') +
         '<div class="tuile"><div class="t">' + (o.passe ? 'Reste en fin de mois' : 'Fin du mois (prévu)') + '</div><div class="v" style="color:' + couleurSolde(o.fin) + '">' + euros(o.fin) + '</div></div>' +
         '<div class="tuile"><div class="t">Rentrées</div><div class="v vert">+' + euros(o.entrees) + '</div></div>' +
         '<div class="tuile"><div class="t">Sorties</div><div class="v">−' + euros(o.sorties) + '</div></div></div>' +
