@@ -26,7 +26,7 @@ const srv = http.createServer((q, r) => { const p = decodeURIComponent(q.url.spl
     const ap = async fn => (await (await fetch(SERVEUR, { method: 'POST', body: JSON.stringify({ jeton: jeton(), fn: fn, args: [] }) })).json());
     console.log('RACCOURCI → ' + JSON.stringify((await ap('etatRaccourci')).resultat));
     const j = (await ap('lireJournalAchats')).resultat || [];
-    console.log('APPELS APPLE PAY (' + j.length + ')'); j.forEach(x => console.log('  ' + x.quand + ' → ' + String(x.resultat).split(/[:·]/)[0].trim()));
+    console.log('APPELS APPLE PAY (' + j.length + ')'); j.forEach(x => console.log('  ' + x.quand + ' → ' + String(x.resultat).split(/[:·]/)[0].trim() + ' · montant reçu : ' + String(x.m).replace(/\d/g, '9').replace(/[A-Za-zÀ-ÿ]/g, 'a')));
   } catch (e) { console.log('RACCOURCI → erreur ' + e.message); }
   await b.close(); srv.close();
 })().catch(e => { console.error('ERREUR ' + e.message); process.exit(1); });
