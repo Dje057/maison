@@ -638,6 +638,15 @@
           etape(3, '<b>Obtenir le contenu de l\'URL</b> · dans l\'URL : <b>colle le lien Apple Pay</b>, puis ajoute <b>Entrée du raccourci → Montant</b>, puis tape <b>&qui=</b>, puis <b>URL encodée</b>.') +
           etape(4, '<b>Afficher la notification</b> · <b>Contenu de l\'URL</b> (tu vois « Dépense notée… »).') +
           '</div>' +
+          // Bilan du soir (même clé) : une notification chaque soir
+          '<h3 style="margin:22px 0 8px">🌙 Bilan du soir</h3><p class="info">Chaque soir, une notification : ce que tu as dépensé dans la journée, ton reste à vivre et la fin du mois, avec une alerte si un prélèvement va te faire passer sous le seuil.</p>' +
+          '<div class="champ"><label>Lien du bilan</label><textarea id="biCle" readonly style="font-size:11px;height:74px">' + h(SERVEUR + '?bilan=' + encodeURIComponent(cle)) + '</textarea></div>' +
+          '<div class="actions" style="margin-bottom:10px"><button type="button" class="btn principal" id="biCopier">📋 Copier le lien du bilan</button></div>' +
+          '<div class="carte" style="font-size:14px"><b>Dans Raccourcis</b> : onglet <b>Automatisation</b>, puis <b>+</b> :' +
+          etape(1, 'Choisis <b>Heure de la journée</b>, mets l\'heure (ex. 20:00), <b>Quotidiennement</b>, puis <b>Exécuter immédiatement</b> → <b>Suivant</b> → <b>Nouveau raccourci vide</b>.') +
+          etape(2, '<b>Obtenir le contenu de l\'URL</b> · <b>colle le lien du bilan</b>, rien d\'autre.') +
+          etape(3, '<b>Afficher la notification</b> · <b>Contenu de l\'URL</b>.') +
+          '</div>' +
           // Raccourci « Ajouter » (même clé) : dépense ou recette sans ouvrir l'appli
           '<h3 style="margin:22px 0 8px">➕ Ajouter sans ouvrir l\'appli</h3><p class="info">Un raccourci « Ajouter » : tu choisis Dépense ou Recette, tu dis ou tapes pour quoi et le montant, et c\'est noté. À mettre sur l\'écran d\'accueil, dans le Centre de contrôle ou sur le bouton Action.</p>' +
           '<div class="champ"><label>Lien « Ajouter »</label><textarea id="ajCle" readonly style="font-size:11px;height:74px">' + h(SERVEUR + '?ajout=' + encodeURIComponent(cle) + '&type=') + '</textarea></div>' +
@@ -662,6 +671,10 @@
       if (el('siriCopier')) el('siriCopier').onclick = function () {
         var t = el('siriCle'); t.focus(); t.select(); t.setSelectionRange(0, 99999);
         (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function () { message('Lien copié'); }, function () { try { document.execCommand('copy'); message('Lien copié'); } catch (e) { message('Sélectionne la clé puis Copier'); } });
+      };
+      if (el('biCopier')) el('biCopier').onclick = function () {
+        var t = el('biCle'); t.focus(); t.select(); t.setSelectionRange(0, 99999);
+        (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function () { message('Lien du bilan copié'); }, function () { try { document.execCommand('copy'); message('Lien du bilan copié'); } catch (e) { message('Sélectionne le lien puis Copier'); } });
       };
       if (el('ajCopier')) el('ajCopier').onclick = function () {
         var t = el('ajCle'); t.focus(); t.select(); t.setSelectionRange(0, 99999);

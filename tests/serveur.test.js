@@ -391,4 +391,16 @@ test('Raccourci « Ajouter » : dépense ou recette notée avec la clé, catégo
   assert.strictEqual(r[rec0][2], 'remboursement');
 });
 
+test('Bilan du soir et alerte découvert : texte clair, chiffres cohérents', () => {
+  const g = fauxGoogle(copie(), { proprietes: PROPS_REELLES });
+  g.api.toutLire();
+  const appli = g.api.creerJeton_('djephx57@gmail.com');
+  const post = (jeton, fn, args) => g.api.doPost({ postData: { contents: JSON.stringify({ jeton, fn, args }) } }).texte;
+  const cle = JSON.parse(post(appli, 'cleRaccourci', [])).resultat.cle;
+  const t = g.api.doGet({ parameter: { bilan: cle } }).texte;
+  console.log('   ' + t.replace(/\n/g, ' / '));
+  assert.ok(/^Aujourd'hui : ([\d\s]+,\d\d € dépensés|rien dépensé) · Reste à vivre : −?[\d\s]+ € · Fin [a-zéû]+ : −?[\d\s]+ €/.test(t), t);
+  assert.ok(/désactivé/.test(g.api.doGet({ parameter: { bilan: appli } }).texte));
+});
+
 console.log('\n' + n + ' tests réussis.');

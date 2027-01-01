@@ -121,6 +121,14 @@ function doGet(e) {
     journalAchat_(texte, prm);
     return ContentService.createTextOutput(texte).setMimeType(ContentService.MimeType.TEXT);
   }
+  // Bilan du soir : …/exec?bilan=<clé> → texte (dépensé aujourd'hui, reste à vivre, fin du mois, alerte éventuelle).
+  if (prm.bilan) {
+    let texte;
+    const email = verifierJeton_(prm.bilan);
+    if (!email || JETON_EN_COURS_.num.indexOf(RACCOURCI_) !== 0 || JETON_EN_COURS_.num !== raccourciActuel_()) texte = 'Raccourci désactivé : recrée la clé dans l\'appli Maison, Réglages, Raccourci Siri.';
+    else { try { texte = texteBilan_(aujourdhui_()); } catch (er) { texte = 'Bilan indisponible. ' + String((er && er.message) || er); } }
+    return ContentService.createTextOutput(texte).setMimeType(ContentService.MimeType.TEXT);
+  }
   // Raccourci « Ajouter » : …/exec?ajout=<clé>&type=depense|recette&m=<montant>&lib=<libellé> → noté, réponse en texte.
   if (prm.ajout) {
     let texte;
@@ -320,6 +328,43 @@ function desabonnerNotifications(endpoint) {
 }
 function plusJours_(iso, n) { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 function dateFr_(iso) { const m = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre']; return Number(iso.slice(8, 10)) + ' ' + m[Number(iso.slice(5, 7)) - 1]; }
+// ---- Reste à vivre calculé par le serveur (même règles que l'appli), pour le bilan du soir et l'alerte découvert.
+function moisPlus_(m, n) { let y = +m.slice(0, 4), k = +m.slice(5, 7) + n; while (k > 12) { k -= 12; y++; } while (k < 1) { k += 12; y--; } return y + '-' + ('0' + k).slice(-2); }
+const MOIS_FR_ = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+function resteServeur_(jour) {
+  const R = reglages_(), v = x => { const n = nombre_(x); return isFinite(n) ? n : 0; }, ok = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
+  let S = {}; try { S = JSON.parse(R.soldesDepart || '{}') || {}; } catch (e) { S = {}; }
+  const mv = [];
+  lireTable_('recettes').forEach(x => { const d = String(x.date || ''); if (!ok(d) || !v(x.montant)) return;
+    const b = x.categorie === 'salaire' && +d.slice(8, 10) >= 20 ? moisPlus_(d.slice(0, 7), 1) + '-01' : d;
+    mv.push({ d: b, verse: b !== d ? d : '', l: x.libelle || 'Recette', m: v(x.montant) }); });
+  lireTable_('depenses').forEach(x => { if (ok(x.date) && v(x.montant)) mv.push({ d: String(x.date), l: x.libelle || 'Dépense', m: -v(x.montant) }); });
+  lireAuto_().forEach(e => { if (e.kind === 'ent' && ok(e.date) && v(e.amount) > 0 && !/^Noté avec Siri/.test(e.note || '')) mv.push({ d: e.date, l: 'Voiture · ' + (e.place || e.note || 'dépense'), m: -v(e.amount) }); });
+  mv.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : b.m - a.m));
+  const net = m => mv.reduce((t, x) => t + (x.d.slice(0, 7) === m ? x.m : 0), 0);
+  const depart = m => { const k = Object.keys(S).filter(x => x <= m && S[x] !== '' && S[x] != null).sort().pop(); if (!k) return 0; let s0 = v(S[k]); for (let x = k; x < m; x = moisPlus_(x, 1)) s0 += net(x); return s0; };
+  const cur = jour.slice(0, 7), nxt = moisPlus_(cur, 1);
+  // Salaire du mois prochain déjà tombé : compté tout de suite, et l'horizon passe à la fin du mois prochain.
+  const avance = mv.filter(x => x.verse && x.verse <= jour && x.d.slice(0, 7) === nxt);
+  let auj = depart(cur) + mv.reduce((t, x) => t + (x.d.slice(0, 7) === cur && x.d <= jour ? x.m : 0), 0) + avance.reduce((t, x) => t + x.m, 0);
+  const finM = avance.length ? nxt : cur;
+  const futurs = mv.filter(x => x.d > jour && x.d.slice(0, 7) <= finM && avance.indexOf(x) < 0);
+  let s1 = auj; futurs.forEach(x => { s1 += x.m; x.solde = s1; });
+  const depenseJour = mv.reduce((t, x) => t + (x.d === jour && x.m < 0 ? -x.m : 0), 0);
+  return { auj: auj, fin: s1, finM: finM, futurs: futurs, depenseJour: depenseJour, seuil: R.seuilOrange === '' || R.seuilOrange == null ? 200 : v(R.seuilOrange), lim: Math.abs(v(R.decouvertAutorise)) };
+}
+const eurosFr_ = (n, cts) => (n < 0 ? '−' : '') + Math.abs(n).toFixed(cts ? 2 : 0).replace(/\B(?=(\d{3})+(?!\d))/g, ' ').replace('.', ',') + ' €';
+// Premier passage sous le seuil (ou sous zéro) dans les 5 prochains jours, avec le mouvement qui le provoque.
+function alerteDecouvert_(z, jour) {
+  const fin = plusJours_(jour, 5);
+  const x = z.futurs.find(y => y.d <= fin && y.m < 0 && y.solde < 0) || z.futurs.find(y => y.d <= fin && y.m < 0 && y.solde < z.seuil);
+  if (!x || z.auj < 0 && x.solde >= z.auj) return null;
+  return { rouge: x.solde < 0, texte: 'Le ' + dateFr_(x.d) + ', après ' + x.l + ' (' + eurosFr_(-x.m, true) + '), tu serais à ' + eurosFr_(x.solde) + (z.lim && x.solde < -z.lim ? ', au-delà du découvert autorisé' : '') + '.' };
+}
+function texteBilan_(jour) {
+  const z = resteServeur_(jour), a = alerteDecouvert_(z, jour);
+  return 'Aujourd\'hui : ' + (z.depenseJour ? eurosFr_(z.depenseJour, true) + ' dépensés' : 'rien dépensé') + ' · Reste à vivre : ' + eurosFr_(z.auj) + ' · Fin ' + MOIS_FR_[+z.finM.slice(5, 7) - 1] + ' : ' + eurosFr_(z.fin) + (a ? '\n' + (a.rouge ? '🚨 ' : '⚠️ ') + a.texte : '');
+}
 function messagesDuJour_(jour) {
   const msgs = [], j7 = plusJours_(jour, 7);
   lireTable_('echeances').forEach(x => {
@@ -341,6 +386,8 @@ function messagesDuJour_(jour) {
     if (ech === j7) msgs.push({ titre: '🚐 ' + v + ' : dans 7 jours', texte: a.label + ' — avant le ' + dateFr_(ech), vue: 'Auto' });
     if (ech === jour) msgs.push({ titre: '🚐 ' + v + ' : aujourd\'hui', texte: a.label, vue: 'Auto' });
   });
+  // Alerte découvert : un prélèvement des 5 prochains jours fait passer sous le seuil ou sous zéro
+  try { const al = alerteDecouvert_(resteServeur_(jour), jour); if (al) msgs.push({ titre: al.rouge ? '🚨 Découvert en vue' : '⚠️ Compte presque à zéro', texte: al.texte, vue: 'Solde' }); } catch (e) { console.error(e); }
   // Dernier jour du mois : penser à tout rentrer
   const finMois = plusJours_(jour, 1).slice(8, 10) === '01';
   if (finMois) {
