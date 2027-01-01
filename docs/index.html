@@ -1113,12 +1113,18 @@
       '<div class="tuile"><div class="t">' + h(c.libFin) + '</div><div class="v" style="color:' + couleurSolde(c.fin) + '">' + euros(c.fin) + '</div></div></div>' +
       (c.avance ? '<div class="petit salaireRecu">💼 Salaire de ' + h(nomMoisLong(c.avance.mois).split(' ')[0].toLowerCase()) + ' reçu (' + euros(c.avance.montant) + ') : déjà compté.</div>' : '');
   }
+  // Salaire de ce mois déjà versé à la fin du mois d'avant : il est déjà sur le compte au 1er.
+  // Le solde au 1er s'affiche et se saisit donc tel que la banque le montre (salaire compris) ; en interne il reste « avant salaire ».
+  function salaireDejaVerse(mois) {
+    var t = 0; recettesBudget().forEach(function (x) { if (x.verse && x.verse < mois + '-01' && String(x.date).slice(0, 7) === mois) t += num(x.montant); });
+    return Math.round(t * 100) / 100;
+  }
   function blocDepart(o, mois) {
-    var dp = o.depart, prec = nomMoisLong(decalerMois(mois, -1));
+    var dp = o.depart, prec = nomMoisLong(decalerMois(mois, -1)), vu = Math.round((dp.valeur + salaireDejaVerse(mois)) * 100) / 100;
     var detail = dp.aucun ? 'Pas encore saisi : touchez pour rentrer ce qu\'il y a sur votre compte (négatif si découvert).'
       : dp.manuel ? 'Saisi par vous · toucher pour corriger' : 'Reporté de la fin de ' + h(prec) + ' · toucher pour corriger avec votre banque';
     return '<div class="carte" id="btnSoldeDepart" style="cursor:pointer;margin-bottom:12px;display:flex;align-items:center;gap:12px"><div style="font-size:26px">🏦</div><div style="flex:1">' +
-      '<div class="petit">Solde du compte au 1er ' + h(nomMoisLong(mois)) + '</div><div style="font-size:22px;font-weight:800;color:' + (dp.aucun ? 'var(--doux)' : couleurSolde(dp.valeur)) + '">' + (dp.aucun ? '— €' : euros(dp.valeur)) + '</div>' +
+      '<div class="petit">Solde du compte au 1er ' + h(nomMoisLong(mois)) + '</div><div style="font-size:22px;font-weight:800;color:' + (dp.aucun ? 'var(--doux)' : couleurSolde(vu)) + '">' + (dp.aucun ? '— €' : euros(vu)) + '</div>' + (salaireDejaVerse(mois) && !dp.aucun ? '<div class="petit">Salaire versé le ' + h(dateLongue(D.recettes.filter(function (x) { return x.categorie === 'salaire' && dateBudget(x).slice(0, 7) === mois && x.date < mois + '-01'; }).map(function (x) { return x.date; }).sort().pop() || '')) + ' compris</div>' : '') +
       '<div class="petit">' + detail + '</div></div></div>';
   }
   function blocDecouvert(o) {
@@ -1137,9 +1143,10 @@
       '</div>';
   }
   function formSoldeDepart(mois, dp, mouvementsAuj) {
+    var dejaVerse = salaireDejaVerse(mois), vu = Math.round((dp.valeur + dejaVerse) * 100) / 100;
     ouvrir('<h3>Solde au 1er ' + h(nomMoisLong(mois)) + '</h3>' +
-      '<p class="petit" style="margin:0 4px 12px">Ce qu\'il y a sur votre compte au 1er du mois, avant le salaire et les prélèvements du mois. Mettez un signe moins si vous êtes à découvert (ex. -250). Les mois suivants reprendront ce chiffre automatiquement.</p>' +
-      '<div class="champ"><label for="sdVal">Montant (€)</label><input id="sdVal" type="text" inputmode="decimal" placeholder="ex. -250 ou 1200" value="' + (dp.aucun ? '' : String(dp.valeur).replace('.', ',')) + '"></div>' +
+      '<p class="petit" style="margin:0 4px 12px">Ce qu\'il y a sur votre compte au 1er du mois, avant les prélèvements du mois' + (dejaVerse ? ', <b>salaire déjà versé compris</b> (' + euros(dejaVerse) + ')' : ' et avant le salaire') + '. Mettez un signe moins si vous êtes à découvert (ex. -250). Les mois suivants reprendront ce chiffre automatiquement.</p>' +
+      '<div class="champ"><label for="sdVal">Montant (€)</label><input id="sdVal" type="text" inputmode="decimal" placeholder="ex. -250 ou 1200" value="' + (dp.aucun ? '' : String(vu).replace('.', ',')) + '"></div>' +
       (mouvementsAuj !== null && mouvementsAuj !== undefined ? '<p class="petit" style="margin:4px 4px 8px;text-align:center">— ou plus simple —</p>' +
         '<div class="champ"><label for="sdBanque">Ce qu\'affiche ta banque aujourd\'hui (€)</label><input id="sdBanque" type="text" inputmode="decimal" placeholder="ex. -53,43"></div>' +
         '<p class="petit" style="margin:-4px 4px 12px">L\'appli recalcule toute seule le solde du 1er à partir de ce chiffre et des mouvements déjà passés.</p>' : '') +
@@ -1158,7 +1165,7 @@
       }
       var t = el('sdVal').value.replace(/[\s\u00a0\u202f€]/g, '').replace(/[−–]/g, '-').replace(',', '.');
       if (!/^-?\d+(\.\d{1,2})?$/.test(t)) { message('Écrivez un montant, ex. -250 ou 1200,50'); return; }
-      sauver(Number(t));
+      sauver(Math.round((Number(t) - dejaVerse) * 100) / 100);   // on garde en interne le solde « avant salaire »
     };
     if (el('sdEffacer')) el('sdEffacer').onclick = function () { sauver(null); };
   }
