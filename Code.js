@@ -121,6 +121,14 @@ function doGet(e) {
     journalAchat_(texte, prm);
     return ContentService.createTextOutput(texte).setMimeType(ContentService.MimeType.TEXT);
   }
+  // Raccourci « Ajouter » : …/exec?ajout=<clé>&type=depense|recette&m=<montant>&lib=<libellé> → noté, réponse en texte.
+  if (prm.ajout) {
+    let texte;
+    const email = verifierJeton_(prm.ajout);
+    if (!email || JETON_EN_COURS_.num.indexOf(RACCOURCI_) !== 0 || JETON_EN_COURS_.num !== raccourciActuel_()) texte = 'Raccourci désactivé : recrée la clé dans l\'appli Maison, Réglages, Raccourci Siri.';
+    else { try { texte = noteAjout(prm.type, prm.m, prm.lib); } catch (er) { texte = 'Rien noté. ' + String((er && er.message) || er); } }
+    return ContentService.createTextOutput(texte).setMimeType(ContentService.MimeType.TEXT);
+  }
   if (typeof PROJET_SERVEUR !== 'undefined') return texteHtml_('Accès refusé.');
   const email = emailGoogle_();
   // Compte d'une copie séparée arrivé ici par erreur (icône d'écran d'accueil, ancien lien) : on le renvoie vers SON appli.
@@ -970,6 +978,29 @@ function noteAchat(montant, commercant) {
   });
   cache.put(cle, '1', 120);
   return 'Dépense notée : ' + String(m.toFixed(2)).replace('.', ',') + ' € · ' + nom + ' (' + NOMS_CATEGORIES_[cat] + ').';
+}
+// Dépense ou recette notée depuis le raccourci « Ajouter » (sans ouvrir l'appli). Catégorie devinée d'après le libellé.
+const NOMS_RECETTES_ = { salaire: 'Salaire', remboursement: 'Remboursements', prime: 'Primes', allocations: 'Allocations / CAF', vente: 'Ventes', autre: 'Autres' };
+function noteAjout(type, montant, libelle) {
+  const recette = /^r/i.test(String(type || '').trim());
+  const m = Math.round(Math.abs(montantAchat_(montant)) * 100) / 100;
+  if (!(m > 0 && m < 100000)) throw new Error('Montant non compris : ' + montant);
+  const lib = String(libelle || '').trim().slice(0, 80) || (recette ? 'Recette' : 'Dépense');
+  const t = lib.toLowerCase();
+  const cat = recette
+    ? (/salaire|paie\b|paye\b/.test(t) ? 'salaire' : /remb|rembours/.test(t) ? 'remboursement' : /prime|bonus|13e/.test(t) ? 'prime' : /caf\b|alloc/.test(t) ? 'allocations' : /vente|vinted|leboncoin|bon ?coin/.test(t) ? 'vente' : 'autre')
+    : categorieCommercant_(lib);
+  const table = recette ? 'recettes' : 'depenses';
+  const cache = CacheService.getScriptCache(), cle = 'ajout_' + Utilities.base64EncodeWebSafe(table + '|' + lib + '|' + m).slice(0, 200);
+  const euros = String(m.toFixed(2)).replace('.', ',') + ' €';
+  if (cache.get(cle)) return 'Déjà noté : ' + euros + ' · ' + lib + '.';
+  viderCache_();
+  verrou_(() => {
+    const o = { id: nouvelId_(), date: aujourdhui_(), categorie: cat, libelle: lib, montant: m, note: 'Raccourci', cree: new Date().toISOString() };
+    ajouterLignes_(table, [ligne_(table, o)]);
+  });
+  cache.put(cle, '1', 120);
+  return (recette ? 'Recette notée : +' : 'Dépense notée : ') + euros + ' · ' + lib + ' (' + (recette ? NOMS_RECETTES_[cat] : NOMS_CATEGORIES_[cat] || 'Autres') + ').';
 }
 function notePlein(montant, litres, km, prixLitre) {
   const m = Math.round(nombre_(montant) * 100) / 100, l = Math.round(nombre_(litres) * 100) / 100, k = Math.round(nombre_(km)), pl = Math.round(nombre_(prixLitre) * 1000) / 1000;

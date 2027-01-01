@@ -372,4 +372,23 @@ test('Apple Pay : paiement noté avec la clé du raccourci, catégorie devinée,
   assert.strictEqual(l[avant][2], 'courses');
 });
 
+test('Raccourci « Ajouter » : dépense ou recette notée avec la clé, catégorie devinée', () => {
+  const g = fauxGoogle(copie(), { proprietes: PROPS_REELLES });
+  g.api.toutLire();
+  const appli = g.api.creerJeton_('djephx57@gmail.com');
+  const post = (jeton, fn, args) => g.api.doPost({ postData: { contents: JSON.stringify({ jeton, fn, args }) } }).texte;
+  const cle = JSON.parse(post(appli, 'cleRaccourci', [])).resultat.cle;
+  const get = (prm) => g.api.doGet({ parameter: prm }).texte;
+  const dep0 = g.classeur.getSheetByName('depenses').l.length, rec0 = g.classeur.getSheetByName('recettes').l.length;
+  assert.strictEqual(get({ ajout: cle, type: 'Dépense', m: '12,50', lib: 'Boulangerie Paul' }), 'Dépense notée : 12,50 € · Boulangerie Paul (Repas).');
+  assert.ok(/Déjà noté/.test(get({ ajout: cle, type: 'Dépense', m: '12,50', lib: 'Boulangerie Paul' })), 'doublon ignoré');
+  assert.strictEqual(get({ ajout: cle, type: 'Recette', m: '45', lib: 'Remboursement Vinted' }), 'Recette notée : +45,00 € · Remboursement Vinted (Remboursements).');
+  assert.ok(/Rien noté/.test(get({ ajout: cle, type: 'Recette', m: 'zéro', lib: 'x' })));
+  assert.ok(/désactivé/.test(get({ ajout: appli, type: 'Dépense', m: '5', lib: 'x' })));
+  assert.strictEqual(g.classeur.getSheetByName('depenses').l.length, dep0 + 1);
+  const r = g.classeur.getSheetByName('recettes').l;
+  assert.strictEqual(r.length, rec0 + 1);
+  assert.strictEqual(r[rec0][2], 'remboursement');
+});
+
 console.log('\n' + n + ' tests réussis.');

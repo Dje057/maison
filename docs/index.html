@@ -637,7 +637,20 @@
           etape(2, '<b>Encoder l\'URL</b> · touche « URL » et choisis <b>Entrée du raccourci</b>, puis touche-la et choisis <b>Commerçant</b>.') +
           etape(3, '<b>Obtenir le contenu de l\'URL</b> · dans l\'URL : <b>colle le lien Apple Pay</b>, puis ajoute <b>Entrée du raccourci → Montant</b>, puis tape <b>&qui=</b>, puis <b>URL encodée</b>.') +
           etape(4, '<b>Afficher la notification</b> · <b>Contenu de l\'URL</b> (tu vois « Dépense notée… »).') +
-          '</div>'
+          '</div>' +
+          // Raccourci « Ajouter » (même clé) : dépense ou recette sans ouvrir l'appli
+          '<h3 style="margin:22px 0 8px">➕ Ajouter sans ouvrir l\'appli</h3><p class="info">Un raccourci « Ajouter » : tu choisis Dépense ou Recette, tu dis ou tapes pour quoi et le montant, et c\'est noté. À mettre sur l\'écran d\'accueil, dans le Centre de contrôle ou sur le bouton Action.</p>' +
+          '<div class="champ"><label>Lien « Ajouter »</label><textarea id="ajCle" readonly style="font-size:11px;height:74px">' + h(SERVEUR + '?ajout=' + encodeURIComponent(cle) + '&type=') + '</textarea></div>' +
+          '<div class="actions" style="margin-bottom:10px"><button type="button" class="btn principal" id="ajCopier">📋 Copier le lien « Ajouter »</button></div>' +
+          '<div class="carte" style="font-size:14px"><b>Dans Raccourcis</b> : touche <b>+</b> en haut à droite, puis ajoute ces 7 actions :' +
+          etape(1, '<b>Liste</b> · 2 lignes : « Dépense » et « Recette ».') +
+          etape(2, '<b>Choisir dans la liste</b> · invite : « Dépense ou recette ? »') +
+          etape(3, '<b>Demander une saisie</b> · type <b>Texte</b> · question : « Pour quoi ? »') +
+          etape(4, '<b>Encoder l\'URL</b> · il prend tout seul <b>Saisie fournie</b>.') +
+          etape(5, '<b>Demander une saisie</b> · type <b>Nombre</b> · question : « Combien ? »') +
+          etape(6, '<b>Obtenir le contenu de l\'URL</b> · dans l\'URL : <b>colle le lien</b>, ajoute <b>Élément choisi</b>, tape <b>&m=</b>, ajoute <b>Saisie fournie</b>, tape <b>&lib=</b>, ajoute <b>URL encodée</b>.') +
+          etape(7, '<b>Afficher la notification</b> · <b>Contenu de l\'URL</b> (tu vois « Dépense notée… »).') +
+          '<p class="petit" style="margin:8px 0 0">Nomme-le « Ajouter ». Ensuite : appui long sur le raccourci → <b>Partager</b> → <b>Sur l\'écran d\'accueil</b>.</p></div>'
           : '<div class="actions"><button type="button" class="btn principal" id="siriCreer">' + (o.actif ? '🔄 Recréer la clé' : '🔑 Créer la clé du raccourci') + '</button></div>' +
             (o.actif ? '<p class="petit" style="margin:10px 4px">Un raccourci est actif. Recréer une clé désactive l\'ancienne.</p>' : '')) +
         (o.actif ? '<div class="actions" style="margin-top:12px"><button type="button" class="btn danger" id="siriStop">⛔ Désactiver le raccourci</button></div>' : '');
@@ -649,6 +662,10 @@
       if (el('siriCopier')) el('siriCopier').onclick = function () {
         var t = el('siriCle'); t.focus(); t.select(); t.setSelectionRange(0, 99999);
         (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function () { message('Lien copié'); }, function () { try { document.execCommand('copy'); message('Lien copié'); } catch (e) { message('Sélectionne la clé puis Copier'); } });
+      };
+      if (el('ajCopier')) el('ajCopier').onclick = function () {
+        var t = el('ajCle'); t.focus(); t.select(); t.setSelectionRange(0, 99999);
+        (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function () { message('Lien « Ajouter » copié'); }, function () { try { document.execCommand('copy'); message('Lien « Ajouter » copié'); } catch (e) { message('Sélectionne le lien puis Copier'); } });
       };
       if (el('apCopier')) el('apCopier').onclick = function () {
         var t = el('apCle'); t.focus(); t.select(); t.setSelectionRange(0, 99999);
